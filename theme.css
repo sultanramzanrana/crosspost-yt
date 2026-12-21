@@ -3,7 +3,7 @@
 html{scroll-behavior:smooth}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0;color:var(--ink);background:#fff;line-height:1.65;-webkit-font-smoothing:antialiased}
 a{color:var(--orange-deep)}
-img{max-width:100%}
+img{max-width:100%;height:auto}.brand img,.footer-brand img{width:48px!important;height:48px!important;flex:0 0 48px}
 .site-header{position:sticky;top:0;background:#fff;border-bottom:3px solid var(--black);z-index:10}
 .header-inner{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--black);margin-right:auto}
@@ -83,3 +83,5 @@ img{max-width:100%}
 .status-row p{margin:2px 0 0;color:var(--muted);font-size:.95rem}
 .queue-note{color:var(--muted);font-size:.95rem;margin:14px 0 0}
 @media(min-width:860px){.dash-grid{grid-template-columns:1.1fr .9fr}.dash-panel{border-top:0}.dash-panel+.dash-panel{border-left:1px solid var(--line)}.publish-row{grid-template-columns:1fr 1fr}}
+
+@media(max-width:560px){.hero h1{font-size:2.15rem}.wrap{padding:38px 16px}.hero-inner{padding:40px 16px 48px}.header-inner{padding:10px 16px}.site-nav a{padding:7px 9px;font-size:.92rem}.step{padding:18px}.status-row{flex-direction:column}.account-row{flex-wrap:wrap}.account-row .state{margin-left:0}}
