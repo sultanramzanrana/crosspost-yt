@@ -161,6 +161,11 @@ if (typeof document !== "undefined") {
     } catch (e) { /* demo state is optional */ }
 
     function $(id) { return document.getElementById(id); }
+    var params = new URLSearchParams(window.location.search);
+    if (params.get("ownership") === "google" && isValidHandle(params.get("youtube_handle") || "")) {
+      state.youtube = normalizeHandle(params.get("youtube_handle"));
+      state.youtubeTitle = params.get("youtube_title") || "";
+    }
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
@@ -174,7 +179,7 @@ if (typeof document !== "undefined") {
     }
     function refresh() {
       $("state-youtube").textContent = state.youtube
-        ? "@" + state.youtube + " connected (demo)" : "Not connected";
+        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google" : "Not connected";
       $("state-tiktok").textContent = state.tiktok
         ? "@" + state.tiktok + " connected (demo) · AI label on" : "Not connected · AI label on";
       var match = sameHandle(state);
@@ -371,7 +376,21 @@ if (typeof document !== "undefined") {
 
     $("btn-connect-youtube").addEventListener("click", function () { openPanel("youtube"); });
     $("btn-connect-tiktok").addEventListener("click", function () { openPanel("tiktok"); });
-    $("btn-do-connect-youtube").addEventListener("click", function () { doConnect("youtube"); });
+    $("btn-do-connect-youtube").addEventListener("click", function () {
+      // Ownership only via Google OAuth (mine=true), never handle alone.
+      setMsg($("msg-youtube"), "Opening Google sign-in to confirm your channel...", true);
+      fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start", { redirect: "manual" })
+        .then(function (r) {
+          if (r.status === 503 || r.status === 404) {
+            setMsg($("msg-youtube"), "Google login setup needed: OAuth client is not configured yet. Sultan step guide: GOOGLE-OAUTH-SETUP.md. Handle alone does not connect YouTube.", false);
+          } else {
+            window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start";
+          }
+        })
+        .catch(function () {
+          setMsg($("msg-youtube"), "Google login setup needed: connector backend is not deployed yet. Handle alone does not connect YouTube.", false);
+        });
+    });
     $("btn-do-connect-tiktok").addEventListener("click", function () { doConnect("tiktok"); });
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
     $("btn-schedule").addEventListener("click", function () { doPost("schedule"); });
