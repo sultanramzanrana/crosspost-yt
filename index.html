@@ -7,7 +7,8 @@
 <meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos from your YouTube channel to your TikTok account with the exact same handle, with AI-generated content labelled.">
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
+<script src="app.js?v=1" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -27,42 +28,69 @@
 <div class="hero-card" id="connect">
 <h2>Connect your accounts</h2>
 <p>Connect both accounts once. CrossPost96 checks that both handles match exactly before anything can post.</p>
-<a class="button" href="#connect-youtube">Connect YouTube</a>
-<a class="button secondary" href="#connect-tiktok">Connect TikTok</a>
-<p class="button-note">Nothing posts without your explicit confirmation.</p>
+<button class="button" type="button" id="btn-connect-youtube">Connect YouTube</button>
+<button class="button secondary" type="button" id="btn-connect-tiktok">Connect TikTok</button>
+<p class="button-note">Demo flow: try the full connect and posting flow here. Real TikTok login and posting open after TikTok approval. Nothing posts without your explicit confirmation.</p>
 </div>
 </div>
+</section>
+
+<section class="wrap" id="connect-section">
+<h2 class="section-title">Connect your accounts</h2>
+<p class="section-lead">Demo flow: enter the exact same handle on both accounts and CrossPost96 checks it before anything can post. Real TikTok Login Kit sign-in opens after TikTok approval. MSR 4096 fingerprint approval (96) is not installed yet.</p>
+<div class="connect-grid">
+<div class="connect-panel" id="panel-youtube" hidden>
+<h3>YouTube</h3>
+<div class="field"><label for="input-youtube">YouTube handle</label>
+<input class="text-input" id="input-youtube" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
+<button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
+<p class="msg" id="msg-youtube" hidden></p>
+</div>
+<div class="connect-panel" id="panel-tiktok" hidden>
+<h3>TikTok</h3>
+<div class="field"><label for="input-tiktok">TikTok handle</label>
+<input class="text-input" id="input-tiktok" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
+<button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
+<p class="msg" id="msg-tiktok" hidden></p>
+</div>
+</div>
+<p class="msg" id="handle-check-result" hidden></p>
 </section>
 
 <section class="wrap" id="dashboard">
 <h2 class="section-title">One composer. Every post under control.</h2>
 <p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard shows the status of every post, per platform, with its live link.</p>
 <div class="dashboard">
-<div class="dash-bar"><strong>CrossPost96 Dashboard</strong><span class="dash-pill">Preview</span></div>
+<div class="dash-bar"><strong>CrossPost96 Dashboard</strong><span class="dash-pill">Demo flow</span></div>
 <div class="dash-grid">
 <div class="dash-panel">
 <h3>New post</h3>
-<div class="upload-box"><span class="big">＋</span>Add your finished video file</div>
-<div class="field"><label>Caption</label><div class="input">Write your caption once...</div></div>
+<div class="field"><label for="input-title">Video title</label>
+<input class="text-input" id="input-title" type="text" placeholder="Your Short title" autocomplete="off"></div>
+<div class="field"><label for="input-caption">Caption</label>
+<textarea class="text-input" id="input-caption" rows="3" placeholder="Write your caption once..."></textarea></div>
 <div class="field"><label>Post to</label>
-<div class="account-row"><span class="dot"></span>YouTube<span class="state">Same handle checked</span></div>
-<div class="account-row"><span class="dot"></span>TikTok<span class="state">AI label on</span></div>
+<div class="account-row"><span class="dot"></span>YouTube<span class="state" id="state-youtube">Not connected</span></div>
+<div class="account-row"><span class="dot"></span>TikTok<span class="state" id="state-tiktok">Not connected · AI label on</span></div>
 </div>
+<label class="confirm-row"><input type="checkbox" id="input-confirm"> I confirm this exact video and caption, with the AI-generated content label on.</label>
 <div class="publish-row">
-<a class="button" href="#connect">Publish now</a>
-<a class="button secondary" href="#connect">Schedule</a>
+<button class="button" type="button" id="btn-publish">Publish now</button>
+<button class="button secondary" type="button" id="btn-schedule">Schedule</button>
 </div>
-<p class="queue-note">Publish and Schedule always ask for your explicit confirmation first.</p>
+<p class="msg" id="msg-post" hidden></p>
+<p class="queue-note">Demo flow: Publish and Schedule add a status entry here only after both accounts are connected with the same handle and you tick confirmation. Real posting opens after TikTok approval.</p>
 </div>
 <div class="dash-panel">
 <h3>Queue and post status</h3>
-<div class="status-list">
+<div class="status-list" id="status-list">
+<div class="status-row" id="status-empty"><span class="badge">Demo</span><div><strong>No posts yet</strong><p>Connect both accounts, add a title and caption, confirm, then Publish or Schedule. Your entry appears here.</p></div></div>
 <div class="status-row"><span class="badge">Queued</span><div><strong>Next scheduled post</strong><p>Waiting in your queue for its time slot. You can review it before it posts.</p></div></div>
 <div class="status-row"><span class="badge">Posting</span><div><strong>Publishing to TikTok</strong><p>Upload in progress. CrossPost96 waits for TikTok to confirm before reporting success.</p></div></div>
 <div class="status-row"><span class="badge">Live</span><div><strong>Published post</strong><p>Live link saved in your dashboard and ledger, so the same video never posts twice.</p></div></div>
 <div class="status-row"><span class="badge">Calendar</span><div><strong>Your posting calendar</strong><p>See scheduled posts by day and time, and move a post before it goes live.</p></div></div>
 </div>
-<p class="queue-note">This is a preview of the dashboard layout. Real account connection opens after TikTok approval.</p>
+<p class="queue-note">Demo flow. Real account connection and posting open after TikTok approval.</p>
 </div>
 </div>
 </div>
