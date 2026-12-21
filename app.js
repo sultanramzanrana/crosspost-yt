@@ -398,17 +398,7 @@ if (typeof document !== "undefined") {
     $("btn-do-connect-youtube").addEventListener("click", function () {
       // Ownership only via Google OAuth (mine=true), never handle alone.
       setMsg($("msg-youtube"), "Opening Google sign-in to confirm your channel...", true);
-      fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start", { redirect: "manual" })
-        .then(function (r) {
-          if (r.status === 503 || r.status === 404) {
-            setMsg($("msg-youtube"), "Google login setup needed: OAuth client is not configured yet. Sultan step guide: GOOGLE-OAUTH-SETUP.md. Handle alone does not connect YouTube.", false);
-          } else {
-            window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start";
-          }
-        })
-        .catch(function () {
-          setMsg($("msg-youtube"), "Google login setup needed: connector backend is not deployed yet. Handle alone does not connect YouTube.", false);
-        });
+      window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start";
     });
     $("btn-do-connect-tiktok").addEventListener("click", function () { doConnect("tiktok"); });
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
