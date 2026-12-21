@@ -311,11 +311,11 @@ if (typeof document !== "undefined") {
         return;
       }
       setMsg($("msg-post"), "Loading Shorts for @" + handle + "...", true);
-      fetch("/api/youtube/channel?handle=" + encodeURIComponent(handle))
+      fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/api/youtube/channel?handle=" + encodeURIComponent(handle))
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           if (!res.ok || !res.d.channel) throw new Error("backend");
-          return fetch("/api/youtube/shorts?channel_id=" +
+          return fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/api/youtube/shorts?channel_id=" +
             encodeURIComponent(res.d.channel.channel_id));
         })
         .then(function (r) { return r.json(); })
