@@ -7,8 +7,8 @@
 <meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos from your YouTube channel to your TikTok account with the exact same handle, with AI-generated content labelled.">
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=4">
-<script src="app.js?v=1" defer></script>
+<link rel="stylesheet" href="theme.css?v=5">
+<script src="app.js?v=2" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -65,6 +65,21 @@
 <div class="dash-grid">
 <div class="dash-panel">
 <h3>New post</h3>
+<div class="field"><label>Select video</label>
+<button class="button" type="button" id="btn-load-shorts">Load my YouTube Shorts</button>
+<div class="shorts-list" id="shorts-list"></div>
+<div class="field"><label for="input-short-url">Or paste a YouTube Shorts link</label>
+<input class="text-input" id="input-short-url" type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
+<button class="button secondary" type="button" id="btn-use-short-url">Use this Short</button>
+<iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" allowfullscreen hidden></iframe>
+</div>
+<div class="field"><label for="input-video">Or choose a video file</label>
+<input class="file-input" id="input-video" type="file" accept="video/*">
+<button class="button secondary" type="button" id="btn-select-video">Choose video file</button>
+<video class="video-preview" id="video-preview" controls playsinline hidden></video>
+<p class="video-meta" id="video-meta" hidden></p>
+<button class="button secondary" type="button" id="btn-remove-video" hidden>Remove selected video</button>
+<p class="queue-note">Demo flow: the selected video stays on your device for preview only. It is not uploaded. Real TikTok posting opens after TikTok approval.</p></div>
 <div class="field"><label for="input-title">Video title</label>
 <input class="text-input" id="input-title" type="text" placeholder="Your Short title" autocomplete="off"></div>
 <div class="field"><label for="input-caption">Caption</label>
@@ -79,12 +94,12 @@
 <button class="button secondary" type="button" id="btn-schedule">Schedule</button>
 </div>
 <p class="msg" id="msg-post" hidden></p>
-<p class="queue-note">Demo flow: Publish and Schedule add a status entry here only after both accounts are connected with the same handle and you tick confirmation. Real posting opens after TikTok approval.</p>
+<p class="queue-note">Demo flow: Publish and Schedule add a status entry here only after both accounts are connected with the same handle, a video is selected, and you tick confirmation. Real posting opens after TikTok approval.</p>
 </div>
 <div class="dash-panel">
 <h3>Queue and post status</h3>
 <div class="status-list" id="status-list">
-<div class="status-row" id="status-empty"><span class="badge">Demo</span><div><strong>No posts yet</strong><p>Connect both accounts, add a title and caption, confirm, then Publish or Schedule. Your entry appears here.</p></div></div>
+<div class="status-row" id="status-empty"><span class="badge">Demo</span><div><strong>No posts yet</strong><p>Connect both accounts, select a video, add a title and caption, confirm, then Publish or Schedule. Your entry appears here.</p></div></div>
 <div class="status-row"><span class="badge">Queued</span><div><strong>Next scheduled post</strong><p>Waiting in your queue for its time slot. You can review it before it posts.</p></div></div>
 <div class="status-row"><span class="badge">Posting</span><div><strong>Publishing to TikTok</strong><p>Upload in progress. CrossPost96 waits for TikTok to confirm before reporting success.</p></div></div>
 <div class="status-row"><span class="badge">Live</span><div><strong>Published post</strong><p>Live link saved in your dashboard and ledger, so the same video never posts twice.</p></div></div>

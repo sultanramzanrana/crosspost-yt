@@ -55,6 +55,43 @@ function connect(state, platform, rawHandle) {
   };
 }
 
+function isVideoFile(file) {
+  if (!file || !file.name) return false;
+  if (file.type && String(file.type).indexOf("video/") === 0) return true;
+  return /\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(String(file.name));
+}
+
+function formatBytes(bytes) {
+  var n = Number(bytes) || 0;
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function formatDuration(seconds) {
+  if (seconds === null || seconds === undefined || seconds === "") return "duration unknown";
+  var n = Number(seconds);
+  if (!isFinite(n) || n < 0) return "duration unknown";
+  var total = Math.round(n);
+  var m = Math.floor(total / 60);
+  var sec = total % 60;
+  return m + ":" + (sec < 10 ? "0" : "") + sec;
+}
+
+function parseYouTubeShortUrl(raw) {
+  var text = String(raw || "").trim();
+  var m = text.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/) ||
+    text.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/) ||
+    text.match(/youtube\.com\/watch\?[^#]*v=([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+
+function hasSelectedVideo(video) {
+  if (!video) return false;
+  if (video.source === "youtube") return !!parseYouTubeShortUrl(video.youtubeUrl || "");
+  return isVideoFile(video);
+}
+
 function publishErrors(state, draft) {
   var errors = [];
   if (!state.youtube) errors.push("Connect YouTube first.");
@@ -63,6 +100,7 @@ function publishErrors(state, draft) {
     errors.push("Handles do not match: YouTube @" + state.youtube +
       " vs TikTok @" + state.tiktok + ". Posting blocked.");
   }
+  if (!draft || !hasSelectedVideo(draft.video)) errors.push("Select a video first: a YouTube Short or a video file.");
   if (!draft || !String(draft.title || "").trim()) errors.push("Enter a video title.");
   if (!draft || !String(draft.caption || "").trim()) errors.push("Enter a caption.");
   if (!draft || draft.confirmed !== true) {
@@ -80,6 +118,11 @@ function createPost(state, draft, mode) {
     title: String(draft.title).trim(),
     caption: String(draft.caption).trim(),
     handle: state.tiktok,
+    videoName: draft.video.name || draft.video.youtubeUrl,
+    videoSource: draft.video.source || "file",
+    youtubeUrl: draft.video.youtubeUrl || "",
+    videoSize: draft.video.size || 0,
+    videoDuration: draft.video.duration || null,
     aiLabel: true,
     note: mode === "schedule"
       ? "Demo queue entry. Real scheduling opens after TikTok approval."
@@ -96,6 +139,11 @@ if (typeof module !== "undefined" && module.exports) {
     createState: createState,
     sameHandle: sameHandle,
     connect: connect,
+    isVideoFile: isVideoFile,
+    parseYouTubeShortUrl: parseYouTubeShortUrl,
+    hasSelectedVideo: hasSelectedVideo,
+    formatBytes: formatBytes,
+    formatDuration: formatDuration,
     publishErrors: publishErrors,
     createPost: createPost
   };
@@ -104,6 +152,8 @@ if (typeof module !== "undefined" && module.exports) {
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", function () {
     var state = createState();
+    var selectedVideo = null;
+    var previewUrl = null;
     try {
       var saved = JSON.parse(localStorage.getItem("crosspost96-demo") || "{}");
       if (isValidHandle(saved.youtube || "")) state.youtube = saved.youtube;
@@ -158,6 +208,7 @@ if (typeof document !== "undefined") {
     }
     function doPost(mode) {
       var draft = {
+        video: selectedVideo,
         title: $("input-title").value,
         caption: $("input-caption").value,
         confirmed: $("input-confirm").checked
@@ -180,7 +231,9 @@ if (typeof document !== "undefined") {
       var title = document.createElement("strong");
       title.textContent = result.entry.title + " → @" + result.entry.handle;
       var detail = document.createElement("p");
-      detail.textContent = result.entry.caption +
+      detail.textContent = result.entry.videoName + " (" +
+        formatBytes(result.entry.videoSize) + ", " +
+        formatDuration(result.entry.videoDuration) + ") · " + result.entry.caption +
         " · AI label on · " + result.entry.note;
       body.appendChild(title);
       body.appendChild(detail);
@@ -191,6 +244,130 @@ if (typeof document !== "undefined") {
       setMsg(msg, result.entry.status + ": \"" + result.entry.title +
         "\" added to your status list (demo).", true);
     }
+
+    function clearVideo() {
+      selectedVideo = null;
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      var preview = $("video-preview");
+      preview.removeAttribute("src");
+      preview.hidden = true;
+      $("video-meta").hidden = true;
+      var frame = $("video-embed");
+      frame.removeAttribute("src");
+      frame.hidden = true;
+      $("btn-remove-video").hidden = true;
+      $("input-video").value = "";
+    }
+    function showVideoMeta() {
+      if (!selectedVideo) return;
+      var meta = $("video-meta");
+      meta.textContent = selectedVideo.name + " · " + formatBytes(selectedVideo.size) +
+        " · " + formatDuration(selectedVideo.duration);
+      meta.hidden = false;
+    }
+    function selectYouTubeShort(videoId, title) {
+      clearVideo();
+      selectedVideo = {
+        source: "youtube",
+        name: title || ("YouTube Short " + videoId),
+        youtubeUrl: "https://youtube.com/shorts/" + videoId,
+        videoId: videoId, size: 0, duration: null
+      };
+      var frame = $("video-embed");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + videoId;
+      frame.hidden = false;
+      $("btn-remove-video").hidden = false;
+      var meta = $("video-meta");
+      meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
+      meta.hidden = false;
+      if (title && !$("input-title").value.trim()) $("input-title").value = title;
+      setMsg($("msg-post"), "YouTube Short selected (demo). Real posting opens after TikTok approval.", true);
+    }
+    $("btn-use-short-url").addEventListener("click", function () {
+      var id = parseYouTubeShortUrl($("input-short-url").value);
+      if (!id) {
+        setMsg($("msg-post"), "Paste a valid YouTube Shorts link, for example https://youtube.com/shorts/VIDEO_ID", false);
+        return;
+      }
+      selectYouTubeShort(id, "");
+      fetch("https://www.youtube.com/oembed?url=" +
+        encodeURIComponent("https://youtube.com/shorts/" + id) + "&format=json")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.title && selectedVideo && selectedVideo.videoId === id) {
+            selectedVideo.name = data.title;
+            if (!$("input-title").value.trim() || $("input-title").value.indexOf("YouTube Short") === 0) {
+              $("input-title").value = data.title;
+            }
+            $("video-meta").textContent = data.title + " · " + selectedVideo.youtubeUrl +
+              (data.author_name ? " · " + data.author_name : "");
+          }
+        }).catch(function () { /* title stays manual */ });
+    });
+    $("btn-load-shorts").addEventListener("click", function () {
+      var handle = state.youtube || normalizeHandle($("input-youtube").value);
+      if (!isValidHandle(handle || "")) {
+        setMsg($("msg-post"), "Connect YouTube first, then load your Shorts.", false);
+        return;
+      }
+      setMsg($("msg-post"), "Loading Shorts for @" + handle + "...", true);
+      fetch("/api/youtube/channel?handle=" + encodeURIComponent(handle))
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.d.channel) throw new Error("backend");
+          return fetch("/api/youtube/shorts?channel_id=" +
+            encodeURIComponent(res.d.channel.channel_id));
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var list = $("shorts-list");
+          list.innerHTML = "";
+          (data.shorts || []).forEach(function (short) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "short-item";
+            btn.textContent = short.title || short.youtube_url;
+            btn.addEventListener("click", function () {
+              selectYouTubeShort(short.video_id, short.title);
+            });
+            list.appendChild(btn);
+          });
+          setMsg($("msg-post"), (data.shorts || []).length +
+            " Shorts loaded. Tap one to select it.", true);
+        })
+        .catch(function () {
+          setMsg($("msg-post"),
+            "Shorts list backend is not deployed yet. Paste your Shorts link below, or choose a video file. Real list loads after the free Worker deploy.", false);
+        });
+    });
+
+    $("btn-select-video").addEventListener("click", function () { $("input-video").click(); });
+    $("btn-remove-video").addEventListener("click", clearVideo);
+    $("input-video").addEventListener("change", function (event) {
+      var file = event.target.files && event.target.files[0];
+      if (!file) { clearVideo(); return; }
+      if (!isVideoFile(file)) {
+        clearVideo();
+        setMsg($("msg-post"), "That file is not a video. Select a video file.", false);
+        return;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      selectedVideo = { name: file.name, size: file.size, type: file.type, duration: null };
+      var preview = $("video-preview");
+      preview.src = previewUrl;
+      preview.hidden = false;
+      $("btn-remove-video").hidden = false;
+      showVideoMeta();
+      preview.onloadedmetadata = function () {
+        if (selectedVideo) selectedVideo.duration = preview.duration;
+        showVideoMeta();
+      };
+      if (!$("input-title").value.trim()) {
+        $("input-title").value = file.name.replace(/\.[^.]+$/, "");
+      }
+      setMsg($("msg-post"), "Video selected: " + file.name + " (demo preview only, not uploaded).", true);
+    });
 
     $("btn-connect-youtube").addEventListener("click", function () { openPanel("youtube"); });
     $("btn-connect-tiktok").addEventListener("click", function () { openPanel("tiktok"); });
