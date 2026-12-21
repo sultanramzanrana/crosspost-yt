@@ -61,3 +61,25 @@ img{max-width:100%}
 .steps{grid-template-columns:1fr 1fr}
 .cards{grid-template-columns:repeat(3,1fr)}
 }
+.dashboard{background:#fff;border:2px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.10)}
+.dash-bar{background:var(--black);color:#fff;padding:16px 22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dash-bar strong{font-size:1.1rem}
+.dash-pill{background:var(--orange);color:var(--black);font-weight:800;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:999px}
+.dash-grid{display:grid;gap:0}
+.dash-panel{padding:24px;border-top:1px solid var(--line)}
+.dash-panel h3{margin:0 0 14px;font-size:1.1rem}
+.upload-box{border:3px dashed #d1d5db;border-radius:16px;padding:28px 18px;text-align:center;color:var(--muted);font-weight:700;background:#f9fafb}
+.upload-box .big{font-size:2rem;color:var(--black);display:block;line-height:1.2}
+.field{margin-top:16px}
+.field label{display:block;font-weight:800;margin-bottom:7px}
+.field .input{border:2px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--muted);background:#fff}
+.account-row{display:flex;align-items:center;gap:13px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;font-weight:700}
+.account-row .dot{width:14px;height:14px;border-radius:50%;background:var(--orange);flex:0 0 auto}
+.account-row .state{margin-left:auto;color:var(--muted);font-size:.9rem;font-weight:700}
+.publish-row{display:grid;gap:12px;margin-top:18px}
+.status-list{display:grid;gap:12px}
+.status-row{display:flex;gap:13px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:15px 16px}
+.status-row .badge{flex:0 0 auto;background:var(--black);color:var(--orange);font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px}
+.status-row p{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.queue-note{color:var(--muted);font-size:.95rem;margin:14px 0 0}
+@media(min-width:860px){.dash-grid{grid-template-columns:1.1fr .9fr}.dash-panel{border-top:0}.dash-panel+.dash-panel{border-left:1px solid var(--line)}.publish-row{grid-template-columns:1fr 1fr}}
