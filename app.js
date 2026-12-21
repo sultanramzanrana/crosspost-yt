@@ -13,6 +13,14 @@ function isValidHandle(handle) {
   return /^[a-z0-9._]{2,30}$/.test(handle);
 }
 
+var SHORTS_PER_PAGE = 5;
+function batchPage(items, page, perPage) {
+  var list = Array.isArray(items) ? items : [];
+  var size = perPage || SHORTS_PER_PAGE;
+  var pages = Math.max(1, Math.ceil(list.length / size));
+  var current = Math.min(Math.max(1, page || 1), pages);
+  return { items: list.slice((current-1)*size, current*size), page: current, pages: pages, total: list.length, hasPrev: current>1, hasNext: current<pages };
+}
 function createState() {
   return { youtube: null, tiktok: null, posts: [] };
 }
@@ -134,6 +142,7 @@ function createPost(state, draft, mode) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+    batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
     normalizeHandle: normalizeHandle,
     isValidHandle: isValidHandle,
     createState: createState,
@@ -309,6 +318,25 @@ if (typeof document !== "undefined") {
           }
         }).catch(function () { /* title stays manual */ });
     });
+    var allShorts = [], shortsPage = 1;
+    function renderShortsPage() {
+      var batch = batchPage(allShorts, shortsPage, SHORTS_PER_PAGE);
+      shortsPage = batch.page;
+      var list = $("shorts-list"); list.innerHTML = "";
+      batch.items.forEach(function (short) {
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "short-item";
+        btn.textContent = short.title || short.youtube_url;
+        btn.addEventListener("click", function () { selectYouTubeShort(short.video_id, short.title); });
+        list.appendChild(btn);
+      });
+      $("shorts-pager").hidden = batch.total === 0;
+      $("shorts-page-count").textContent = "Page " + batch.page + " of " + batch.pages + " · " + batch.total + " Shorts";
+      $("btn-shorts-prev").disabled = !batch.hasPrev;
+      $("btn-shorts-next").disabled = !batch.hasNext;
+    }
+    $("btn-shorts-prev").addEventListener("click", function () { shortsPage -= 1; renderShortsPage(); });
+    $("btn-shorts-next").addEventListener("click", function () { shortsPage += 1; renderShortsPage(); });
     $("btn-load-shorts").addEventListener("click", function () {
       var handle = state.youtube || normalizeHandle($("input-youtube").value);
       if (!isValidHandle(handle || "")) {
@@ -325,20 +353,11 @@ if (typeof document !== "undefined") {
         })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          var list = $("shorts-list");
-          list.innerHTML = "";
-          (data.shorts || []).forEach(function (short) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "short-item";
-            btn.textContent = short.title || short.youtube_url;
-            btn.addEventListener("click", function () {
-              selectYouTubeShort(short.video_id, short.title);
-            });
-            list.appendChild(btn);
-          });
-          setMsg($("msg-post"), (data.shorts || []).length +
-            " Shorts loaded. Tap one to select it.", true);
+          allShorts = data.shorts || [];
+          shortsPage = 1;
+          renderShortsPage();
+          setMsg($("msg-post"), allShorts.length +
+            " Shorts loaded, 5 at a time. Tap one to select it, Next for more.", true);
         })
         .catch(function () {
           setMsg($("msg-post"),

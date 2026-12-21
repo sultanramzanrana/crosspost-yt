@@ -7,8 +7,8 @@
 <meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos from your YouTube channel to your TikTok account with the exact same handle, with AI-generated content labelled.">
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=5">
-<script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="theme.css?v=6">
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -68,6 +68,11 @@
 <div class="field"><label>Select video</label>
 <button class="button" type="button" id="btn-load-shorts">Load my YouTube Shorts</button>
 <div class="shorts-list" id="shorts-list"></div>
+<div class="shorts-pager" id="shorts-pager" hidden>
+<button class="button secondary" type="button" id="btn-shorts-prev">Previous</button>
+<span class="shorts-page-count" id="shorts-page-count">Page 1 of 1</span>
+<button class="button secondary" type="button" id="btn-shorts-next">Next</button>
+</div>
 <div class="field"><label for="input-short-url">Or paste a YouTube Shorts link</label>
 <input class="text-input" id="input-short-url" type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
 <button class="button secondary" type="button" id="btn-use-short-url">Use this Short</button>
