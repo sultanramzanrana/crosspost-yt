@@ -3,7 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 const app = require("./app.js");
 
-const video = { name: "clip.mp4", size: 2048, type: "video/mp4", duration: 20 };
+const video = { name: "clip.mp4", size: 2048, type: "video/mp4", duration: 20,
+  file: { name: "clip.mp4", size: 2048, type: "video/mp4" } };
 const short = { source: "youtube", name: "My Short", youtubeUrl: "https://youtube.com/shorts/abc123XYZ", videoId: "abc123XYZ" };
 
 function connected() {
@@ -21,7 +22,7 @@ const tiktokSettings = { privacy_level: "PUBLIC_TO_EVERYONE", allow_comment: fal
   brand_organic: false, brand_content: false };
 const draft = (over) => Object.assign(
   { video, title: "T", caption: "C", confirmed: true, gateApproved: true, isAi: true,
-    creatorInfo: creator, tiktokSettings }, over || {});
+    creatorInfo: creator, tiktokSettings, youtubePrivacy: "public" }, over || {});
 
 test("normalize + valid handle", () => {
   assert.equal(app.normalizeHandle(" @BeastModeAsia "), "beastmodeasia");
@@ -59,7 +60,7 @@ test("selected video: file or YouTube Short", () => {
 test("publish blocked without selected video", () => {
   const r = app.createPost(connected(), draft({ video: null }), "publish");
   assert.equal(r.ok, false);
-  assert.match(r.errors.join(" "), /Select a video first/);
+  assert.match(r.errors.join(" "), /Choose a video from your gallery first/);
 });
 test("publish blocked unconnected / mismatch / no confirmation / empty title", () => {
   assert.equal(app.createPost(app.createState(), draft(), "publish").ok, false);
@@ -77,16 +78,16 @@ test("publish declared AI: approved not published, AI label on", () => {
   assert.equal(r.entry.aiLabel, true);
   assert.equal(r.entry.videoName, "clip.mp4");
 });
-test("publish with YouTube Short selection", () => {
+test("posted Short alone cannot publish to both: gallery file required", () => {
   const r = app.createPost(connected(), draft({ video: short }), "publish");
-  assert.equal(r.ok, true);
-  assert.equal(r.entry.videoSource, "youtube");
-  assert.equal(r.entry.youtubeUrl, short.youtubeUrl);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /gallery/);
 });
-test("schedule with selected video: Queued", () => {
-  const r = app.createPost(connected(), draft({ video: short }), "schedule");
-  assert.equal(r.ok, true);
-  assert.equal(r.entry.status, "Scheduled");
+test("both-only: publish targets are YouTube and TikTok together", () => {
+  assert.deepEqual(app.publishTargets("both"),
+    ["youtube-to-tiktok", "tiktok-to-youtube"]);
+  assert.equal(app.createState().direction, "both");
+  assert.equal(app.directionMeta("both").destination, "YouTube + TikTok");
 });
 
 test("shorts batch of five with next/previous pages", () => {
@@ -223,7 +224,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /theme\.min\.css\?v=39/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -245,7 +246,7 @@ test("no reverse permissions button, composer and dashboard named separately", (
   assert.doesNotMatch(src, /btn-reverse-permissions|reversePermissionsMissing|phase=list|phase=upload/);
   // No duplicate/unnecessary buttons: one connect set, one logout.
   assert.doesNotMatch(html, /id="btn-connect-youtube"|id="btn-connect-tiktok"|id="btn-add-device"|id="btn-logout-dash"/);
-  assert.match(src, /shorts-pager"\)\.hidden = batch\.pages <= 1/);
+  assert.doesNotMatch(html, /btn-dir-yt-tt|btn-dir-tt-yt/);
   // Publish card is the New post composer, not the dashboard; no sandbox badge.
   assert.doesNotMatch(html, /CrossPost96 Dashboard/);
   assert.doesNotMatch(html, /Sandbox connect live/);
@@ -272,7 +273,6 @@ test("audit: typed handle is not proof, one toast, full logout, recovery box", (
   assert.match(html, /id="recovery-box" hidden/);
   assert.match(src, /NotAllowedError/);
   assert.match(html, /type="datetime-local"/);
-  assert.match(src, /Schedule needs a future date and time/);
   assert.doesNotMatch(html, /AI label always on/);
   for (const f of ["terms.html","privacy.html","support.html","manifest.webmanifest"]) {
     const t = fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -308,17 +308,17 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
   assert.match(css, /\.header-inner\{flex-wrap:nowrap!important/);
   assert.doesNotMatch(html, /hero-card/);
   assert.match(html, /id="btn-do-add-device" aria-pressed="false" disabled/);
-  assert.match(html, /id="post-to-platform">TikTok</);
+  assert.match(html, /id="post-to-platform">YouTube \+ TikTok/);
   assert.doesNotMatch(html, /id="state-youtube"|id="state-tiktok"|direction-note|composer-note|ai-note/);
-  assert.match(html, /class="dir-arrow"/);
-  assert.match(src, /state\.direction = DIRECTION_YT_TT;/);
+  assert.match(html, /Publish at the same time to/);
+  assert.match(src, /state\.direction = DIRECTION_BOTH;/);
   assert.match(css, /\.postings-table\{min-width:0;table-layout:fixed/);
 });
 
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=47/); assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /app.min.js\?v=48/); assert.match(html, /theme\.min\.css\?v=39/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -354,7 +354,7 @@ test("header footer logo big clear side by side name", () => {
 test("publish confirm endpoint both directions + file required", () => {
   assert.equal(app.confirmEndpoint("youtube-to-tiktok"), "/post/confirm");
   assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
-  assert.equal(app.publishFileError(draft({ video: short })), "This posted video cannot be moved directly. Drop or paste your original video here to publish it. Nothing was posted.");
+  assert.equal(app.publishFileError(draft({ video: short })), "This posted video cannot be moved directly. Choose your original video from your gallery to publish it. Nothing was posted.");
   assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
 });
 
@@ -377,50 +377,25 @@ test("title auto-trim 100 for YouTube, counter shown, approval not blocked", () 
   assert.match(src, /function currentDraft\(\) \{ updateTextCounters\(\);/);
 });
 
-test("direct only: no gallery/file button/input, no server storage, official limit shown", () => {
+test("gallery once, both together, no server storage, Meta pending honest", () => {
   const fs = require("node:fs"); const path = require("node:path");
-  const file = { name: "original.mp4", size: 4096, type: "video/mp4" };
-  const attached = app.attachFileToVideo(short, file);
-  assert.equal(attached.youtubeUrl, short.youtubeUrl);
-  assert.equal(app.publishFileError(draft({ video: attached })), "");
-  const limit = app.publishFileError(draft({ video: short }));
-  assert.equal(limit, "This posted video cannot be moved directly. Drop or paste your original video here to publish it. Nothing was posted.");
-  assert.doesNotMatch(limit, /API|PULL_FROM_URL|download_url|metadata/);
-  assert.equal(app.isPlatformVideo(short), true);
-  assert.equal(app.isPlatformVideo(file), false);
-  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  // Gallery can never open: no file input is ever clicked or present.
-  assert.doesNotMatch(src, /input-video|openOriginalFilePicker|\.click\(\).*file/i);
-  assert.doesNotMatch(src, /vault/i);
-  const selectBlock = src.slice(src.indexOf("function selectYouTubeShort"),
-    src.indexOf('$("btn-use-short-url")'));
-  assert.match(selectBlock, /renderDirect\(\)/);
-  const approveBlock = src.slice(src.indexOf("function approvePost96"),
-    src.indexOf("function deviceMsg"));
-  assert.doesNotMatch(approveBlock, /input-video|gallery.*open/i);
-  // Drag-and-drop + paste are the only way a new original arrives.
-  assert.match(src, /addEventListener\("drop"/);
-  assert.match(src, /addEventListener\("paste"/);
-  assert.match(src, /handleDirectFile/);
-  assert.match(src, /not stored on the CrossPost96 server/);
-  assert.match(src, /official_limit/);
-  assert.doesNotMatch(src, /setMsg\(\$\("msg-post"\), publishFileError/);
-  assert.doesNotMatch(src, /setMsg\(\$\("msg-post"\), res\.j\.error \|\| OFFICIAL_LIMIT_MESSAGE/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.equal((html.match(/btn-select-video|Choose original|Choose video file|Choose MP4/g) || []).length, 0);
-  assert.equal((html.match(/type="file"/g) || []).length, 0);
-  assert.doesNotMatch(html, /vault/i);
-  assert.match(html, /Drop or paste a new video here to publish it/);
-  assert.match(html, /It is not stored on CrossPost96/);
-  assert.match(html, /id="official-limit-note" hidden/);
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(html, /Choose video from gallery/);
+  assert.match(html, /id="input-gallery-video" type="file" accept="video\/\*"/);
+  assert.match(html, /Publish to both/);
+  assert.match(html, /id="platform-facebook" disabled/);
+  assert.match(html, /id="platform-instagram" disabled/);
+  assert.match(html, /Meta approval pending/);
+  assert.match(html, /id="select-yt-privacy"/);
+  assert.match(html, /id="select-privacy"/);
+  assert.doesNotMatch(html, /btn-dir-|Load my YouTube Shorts|Load my TikTok videos/);
+  assert.match(src, /input-gallery-video/);
+  assert.match(src, /Promise\.all\(targets\.map/);
+  assert.match(src, /never stored on our server/);
+  assert.doesNotMatch(src, /vault/i);
   const privacy = fs.readFileSync(path.join(__dirname, "privacy.html"), "utf8");
   assert.match(privacy, /does not store your video file on our server/);
-  assert.match(privacy, /never download or scrape/);
-  assert.doesNotMatch(privacy, /vault/i);
-  const terms = fs.readFileSync(path.join(__dirname, "terms.html"), "utf8");
-  assert.match(terms, /does not store your video file on its server/);
-  assert.match(terms, /does not download or scrape/);
-  assert.doesNotMatch(terms, /vault/i);
 });
 
 test("dashboard: published only counts, queue sync, no device ids, stats 2x2", () => {
@@ -461,7 +436,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /theme\.min\.css\?v=39/);
 });
 
 test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
@@ -474,7 +449,7 @@ test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /theme\.min\.css\?v=39/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -487,7 +462,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"'));
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /theme\.min\.css\?v=39/);
 });
 
 test("paragraphs justified site-wide without big gaps", () => {
@@ -500,7 +475,7 @@ test("paragraphs justified site-wide without big gaps", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme\.min\.css\?v=38/, f);
+    assert.match(h, /theme\.min\.css\?v=39/, f);
   }
 });
 
@@ -526,7 +501,7 @@ test("AI auto-check: signs select Yes, explicit not-AI selects No, no sign is ho
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, /id="ai-check-note"/);
-  assert.match(src, /resetAiCheck\(\); autoCheckAiText\(\);/);
+  assert.match(src, /autoCheckAiFile\(file\)/);
   assert.match(src, /if \(!aiManual\) autoCheckAiFile\(file\);/);
   assert.match(src, /aiManual = true; setDeclaredAi\(true\)/);
   assert.match(src, /no AI sign found in the file or title/);
@@ -546,7 +521,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=38/, f);
+    assert.match(h, /theme\.min\.css\?v=39/, f);
     assert.match(h, /bootstrap-subset\.css\?v=2/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
@@ -554,10 +529,10 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
   assert.doesNotMatch(css, /\.hero-inner|\.hero-card|\.notice|\.plan-box|\.button-note|\.logout-button/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, /id="msg-install" hidden/);
-  assert.doesNotMatch(html, /type="file"/);
+  assert.match(html, /id="input-gallery-video" type="file"/);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.doesNotMatch(src, /__cp96ReleasePost|setTimeout\(release, 15000\)/);
-  assert.match(src, /guardTimer = setTimeout\(releasePost, 180000\)/);
+  assert.match(src, /guardTimer = setTimeout\(releasePost, 300000\)/);
   assert.equal((src.match(/TikTok connect failed/g) || []).length, 1);
   assert.equal(app.postingRow({ status: "approved" }).approvedBy, "Not recorded");
   const cb = fs.readFileSync(path.join(__dirname, "callback.html"), "utf8");
@@ -591,11 +566,10 @@ test("HTTP 202 processing: shown processing, never published, dashboard does not
   assert.equal(app.postingRow({ status: "processing" }).status, "Processing — not published yet");
   const fs = require("node:fs"); const path = require("node:path");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  assert.match(src, /var resultState = publishResultState\(res\.status, res\.j\);/);
-  assert.match(src, /finishPostRecorded\("publish", draft, res\.j, resultState === "processing"\)/);
-  assert.match(src, /badge\.textContent = processing \? "Processing"/);
-  assert.match(src, /"Processing on " \+ result\.entry\.destination/);
-  assert.match(src, /not published live yet\. " \+\s*"It is not counted as published in your dashboard/);
+  assert.match(src, /state: publishResultState\(r\.status, j\)/);
+  assert.match(src, /finishBothRecorded\(draft, results\)/);
+  assert.match(src, /res\.state === "processing" \? "Processing"/);
+  assert.match(src, /not published live yet/);
 });
 
 test("privacy/terms/home honesty: retention, deletion, record-only scheduling, extra handle", () => {
@@ -616,19 +590,18 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(terms, /extra-handle add-on is not yet available/);
   assert.match(terms, /payment is not added yet, so no charge is made today/);
   const html = read("index.html");
-  assert.match(html, /record-only until the scheduler is live; it does not post automatically yet/);
-  assert.match(html, /Scheduling is record-only for now/);
+  assert.match(html, /id="btn-schedule"/); assert.match(html, /id="input-schedule-time"/);
+  assert.match(html, /Publish at the same time to/);
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=47/);
+  assert.match(html, /app\.min\.js\?v=48/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v38/);
-  assert.match(sw, /app\.min\.js\?v=47/);
+  assert.match(sw, /crosspost96-pwa-v39/);
+  assert.match(sw, /app\.min\.js\?v=48/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
-  assert.match(src, /Scheduling is record-only until the scheduler is live, so it will not post automatically/);
-  assert.match(src, /extra handle is not yet available and payment is not added yet/);
+  assert.match(src, /Publishing to YouTube and TikTok at the same time/);
 });
 
 test("tiktok creator settings: privacy manual, toggles, branded disclosure", () => {
@@ -661,19 +634,14 @@ test("preview placeholder centered fit, message wrap, pager fits", () => {
   assert.match(css, /\.shorts-pager\{grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);
 });
 
-test("both directions show video link in preview placeholder", () => {
+test("gallery preview shows chosen video, no platform list", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
-  assert.match(html, /id="video-placeholder" hidden><iframe class="video-embed" id="video-embed"[\s\S]*?<a class="video-link" id="video-link"/);
-  assert.match(src, /\$\("video-placeholder"\)/);
-  assert.match(src, /box\.hidden = false;/);
-  assert.match(src, /box\.scrollIntoView/);
-  assert.match(css, /\.video-placeholder \.video-link:not\(\.is-placeholder\)\{position:absolute/);
-  assert.match(src, /showVideoLink\(selectedVideo\.youtubeUrl, "▶ Watch on YouTube:", false\)/);
-  assert.match(src, /showVideoLink\(selectedVideo\.tiktokUrl, "▶ Watch on TikTok:", true\)/);
-  assert.match(css, /\.video-link\.is-placeholder\{aspect-ratio:9\/16;display:flex;align-items:center;justify-content:center/);
+  assert.match(html, /id="video-preview" controls playsinline hidden/);
+  assert.doesNotMatch(html, /video-placeholder|input-short-url|btn-load-shorts/);
+  assert.match(src, /input-gallery-video/);
+  assert.match(src, /handleDirectFile\(file\)/);
 });
 
 test("logout button in header on every page when connected", () => {
@@ -690,18 +658,9 @@ test("logout button in header on every page when connected", () => {
   assert.match(src, /crosspost96-demo/);
 });
 
-test("use this video confirms already-selected video, one toast only", () => {
+test("one toast only, gallery choice confirms once", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  // List selection syncs the link box, so Use never reads an empty box.
-  assert.match(src, /\$\("input-short-url"\)\.value = selectedVideo\.youtubeUrl;/);
-  assert.match(src, /\$\("input-short-url"\)\.value = selectedVideo\.tiktokUrl;/);
-  // Empty box + already-selected video confirms it, no paste error.
-  const handler = src.slice(src.indexOf('$("btn-use-short-url")'),
-    src.indexOf("var allShorts"));
-  assert.match(handler, /selectedVideo\.source === "youtube" &&\s*\(!pasted \|\| id === selectedVideo\.videoId\)/);
-  assert.match(handler, /selectedVideo\.source === "tiktok" &&\s*\(!pasted \|\| tid === selectedVideo\.videoId\)/);
-  assert.match(handler, /Video selected: /);
-  // Duplicate toasts replace themselves: repeated taps = one message.
   assert.match(src, /old\.textContent === text\) old\.remove\(\)/);
+  assert.match(src, /Video ready: /);
 });

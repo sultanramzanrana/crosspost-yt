@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CrossPost96 - Publish your Shorts to your same-handle TikTok</title>
-<meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos between your YouTube channel and TikTok account with the exact same handle, both directions, with AI-generated content labelled.">
+<title>CrossPost96 - One gallery video to YouTube, TikTok, Facebook and Instagram</title>
+<meta name="description" content="CrossPost96 by Sultan Ramzan: choose one gallery video and publish it at the same time to YouTube, TikTok, Facebook and Instagram with the same title and caption, AI content labelled.">
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg?v=3">
 <meta name="theme-color" content="#0a0a0a">
@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=38">
-<script src="app.min.js?v=47" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=39">
+<script src="app.min.js?v=48" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
@@ -35,7 +35,7 @@
 <h1>Your Shorts. Your handle. <span>Posted right.</span></h1>
 </div>
 <div class="hero-little">
-<p class="hero-lead">CrossPost96 publishes your own original short videos between your YouTube channel and your TikTok account with the exact same handle, in either direction. No mismatched accounts, no silent posting. AI videos carry the AI label; non-AI videos do not.</p>
+<p class="hero-lead">Choose one video from your gallery and CrossPost96 publishes it to YouTube, TikTok, Facebook and Instagram at the same time, like Facebook and Instagram crossposting. Facebook and Instagram open after Meta approval. No mismatched accounts, no silent posting. AI videos carry the AI label on both; non-AI videos do not.</p>
 <button class="button install-button btn w-100" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
 <p class="msg ok" id="msg-install" hidden></p>
 </div>
@@ -46,7 +46,7 @@
 <section class="wrap container-fluid" id="connect-section">
 <p class="kicker">Start here</p>
 <h2 class="section-title">Connect your accounts</h2>
-<p class="section-lead">Step 1 connect YouTube with Google, step 2 connect TikTok Login Kit, step 3 add this device. CrossPost96 checks the exact same handle on the server before anything can post.</p>
+<p class="section-lead">Connect YouTube, TikTok, Facebook and Instagram once. One gallery video then publishes to all connected platforms at the same time. Facebook and Instagram open after Meta approval.</p>
 <div class="connect-grid row g-3">
 <div class="connect-panel col-6 col-md-4" id="panel-youtube">
 <h3><span class="step-dot" aria-hidden="true">1</span>YouTube<span class="step-status" id="status-step-youtube">Not connected</span></h3>
@@ -60,9 +60,19 @@
 <button class="button secondary btn w-100" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
 <p class="msg" id="msg-tiktok" hidden></p>
 </div>
+<div class="connect-panel col-6 col-md-4" id="panel-facebook">
+<h3><span class="step-dot" aria-hidden="true">3</span>Facebook<span class="step-status" id="status-step-facebook">Meta approval pending</span></h3>
+<p class="queue-note">Publishes to your Facebook Page as a Reel. Opens after Meta App Review and Business Verification.</p>
+<button class="button secondary btn w-100" type="button" id="btn-do-connect-facebook" disabled>Connect Facebook — approval pending</button>
+</div>
+<div class="connect-panel col-6 col-md-4" id="panel-instagram">
+<h3><span class="step-dot" aria-hidden="true">4</span>Instagram<span class="step-status" id="status-step-instagram">Meta approval pending</span></h3>
+<p class="queue-note">Publishes to your Instagram Business or Creator account as a Reel. Opens after Meta App Review and Business Verification.</p>
+<button class="button secondary btn w-100" type="button" id="btn-do-connect-instagram" disabled>Connect Instagram — approval pending</button>
+</div>
 <div class="connect-panel col-12 col-md-4" id="panel-device">
-<h3><span class="step-dot" aria-hidden="true">3</span>Add device<span class="step-status" id="status-step-device">Waiting</span></h3>
-<p>After both accounts link. Fingerprint operated.</p>
+<h3><span class="step-dot" aria-hidden="true">5</span>Add device<span class="step-status" id="status-step-device">Waiting</span></h3>
+<p>After your accounts link. Fingerprint operated.</p>
 <button class="button btn w-100" type="button" id="btn-do-add-device" aria-pressed="false" disabled>Add device</button>
 <p class="msg" id="msg-device-panel" hidden></p>
 <div id="recovery-box" hidden>
@@ -79,46 +89,42 @@
 <section class="wrap container-fluid" id="publish">
 <p class="kicker">Publish</p>
 <h2 class="section-title">One composer. Every post under control.</h2>
-<p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish, or save a scheduled record (record-only until the scheduler is live; it does not post automatically yet). Your dashboard below shows your usage and the status of every post.</p>
+<p class="section-lead">Connect your accounts once with official login, choose one video from your gallery, write the title and caption once, then publish to YouTube and TikTok together. Your video is not stored on CrossPost96. Your dashboard below shows your usage and the status of every post.</p>
 <div class="dashboard">
 <div class="dash-bar"><strong>New post</strong><span class="dash-pill">Fingerprint operated</span></div>
 <div class="dash-grid row g-0">
 <div class="dash-panel col-12 col-lg-7">
 <h3>Composer</h3>
-<div class="field"><span class="field-label" id="label-direction">Direction</span>
-<div class="direction-switch" role="group" aria-labelledby="label-direction">
-<button class="direction-btn is-active" type="button" id="btn-dir-yt-tt" aria-pressed="true">YouTube <span class="dir-arrow" aria-hidden="true">→</span> TikTok</button>
-<button class="direction-btn" type="button" id="btn-dir-tt-yt" aria-pressed="false">TikTok <span class="dir-arrow" aria-hidden="true">→</span> YouTube</button>
-</div>
-</div>
+<div class="field"><span class="field-label">Post to YouTube + TikTok together</span>
+<p class="queue-note">One gallery video, one title, one caption. Both platforms publish at the same time.</p></div>
 <p class="queue-note" id="composer-locked-note">Connect YouTube and TikTok with the same handle to unlock the composer.</p>
 <div id="composer-controls" hidden>
-<div class="field"><span class="field-label">Select video</span>
-<button class="button btn w-100" type="button" id="btn-load-shorts" disabled>Load my YouTube Shorts</button>
-<div class="shorts-list" id="shorts-list"></div>
-<div class="shorts-pager" id="shorts-pager" hidden>
-<button class="button secondary btn w-100" type="button" id="btn-shorts-prev">Previous</button>
-<span class="shorts-page-count" id="shorts-page-count">Page 1 of 1</span>
-<button class="button secondary btn w-100" type="button" id="btn-shorts-next">Next</button>
+<div class="field"><span class="field-label">Publish at the same time to</span>
+<div class="platform-row">
+<label class="platform-chip"><input type="checkbox" id="platform-youtube" checked disabled> YouTube</label>
+<label class="platform-chip"><input type="checkbox" id="platform-tiktok" checked disabled> TikTok</label>
+<label class="platform-chip is-pending"><input type="checkbox" id="platform-facebook" disabled> Facebook <span class="platform-note">Meta approval pending</span></label>
+<label class="platform-chip is-pending"><input type="checkbox" id="platform-instagram" disabled> Instagram <span class="platform-note">Meta approval pending</span></label>
 </div>
-<div class="field"><label for="input-short-url" id="label-short-url">Or paste a YouTube Shorts link</label>
-<input class="text-input form-control" id="input-short-url" disabled type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
-<button class="button secondary btn w-100" type="button" id="btn-use-short-url" disabled>Use this video</button>
-<div class="video-placeholder" id="video-placeholder" hidden><iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><a class="video-link" id="video-link" target="_blank" rel="noopener noreferrer" hidden></a></div>
+</div>
+<div class="field" id="gallery-panel"><span class="field-label">Your video</span>
+<label class="button btn w-100 gallery-btn" for="input-gallery-video">Choose video from gallery</label>
+<input class="gallery-input" id="input-gallery-video" type="file" accept="video/*" disabled>
+<p class="queue-note">Choose once from your gallery. The same video publishes to YouTube and TikTok together. It is not stored on CrossPost96.</p>
 </div>
 <div class="field" id="direct-panel"><span class="field-label">Direct to platform, not stored</span>
 <p class="queue-note" id="official-limit-note" hidden></p>
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
 <button class="button secondary btn w-100" type="button" id="btn-remove-video" hidden>Remove selected video</button>
-<p class="queue-note">Drop or paste a new video here to publish it. It is not stored on CrossPost96.</p>
+
 </div>
 <div class="field"><label for="input-title">Video title</label>
 <input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="2200"><div class="char-counter" id="title-counter" aria-live="polite">0 / 2200 characters</div></div>
 <div class="field"><label for="input-caption">Caption</label>
 <textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea><div class="char-counter" id="caption-counter" aria-live="polite">0 / 2200 characters</div></div>
 <div class="field"><span class="field-label">Post to</span>
-<div class="account-row"><span class="dot"></span><span id="post-to-platform">TikTok</span><span class="state" id="state-destination">Not connected</span></div>
+<div class="account-row"><span class="dot"></span><span id="post-to-platform">YouTube + TikTok (Facebook + Instagram after Meta approval)</span><span class="state" id="state-destination">Not connected</span></div>
 </div>
 <div class="field"><span class="field-label" id="label-ai">Is this video AI-generated?</span>
 <div class="direction-switch" role="group" aria-labelledby="label-ai">
@@ -148,14 +154,19 @@
 </div>
 <p class="queue-note">By posting, you agree to TikTok's Music Usage Confirmation.</p>
 </div>
+<div class="field" id="youtube-settings"><span class="field-label">Post to YouTube settings</span>
+<div class="field"><label for="select-yt-privacy">Who can watch this video on YouTube?</label>
+<select class="text-input form-control" id="select-yt-privacy" disabled><option value="public" selected>Public</option><option value="private">Private (only me)</option></select></div>
+<p class="queue-note">The AI answer above is applied on YouTube too: AI video, label on; not AI, no label.</p>
+</div>
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
-<div class="field"><label for="input-schedule-time">Schedule date and time</label>
+<div class="field"><label for="input-schedule-time">Schedule date and time (all platforms, same time)</label>
 <input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local">
-<p class="queue-note">Scheduling is record-only for now: it saves your approved queue entry and does not post automatically until the scheduler is live. Publish it yourself at the scheduled time.</p></div>
+<p class="queue-note">One schedule, same title and caption for every platform. Scheduling saves the approved post for that time; your video file is not stored on CrossPost96, so keep it ready and tap Publish to both at the scheduled time until automatic scheduling is live.</p></div>
 <div class="publish-row row g-2">
-<button class="button btn col-6" type="button" id="btn-publish" disabled>Publish now</button>
-<button class="button secondary btn col-6" type="button" id="btn-schedule" disabled>Schedule</button>
+<button class="button btn col-6" type="button" id="btn-publish" disabled>Publish to both</button>
+<button class="button secondary btn col-6" type="button" id="btn-schedule" disabled>Schedule both</button>
 </div>
 <p class="msg" id="msg-post" hidden></p>
 </div>
@@ -194,7 +205,7 @@
 <div class="meter"><span id="plan-both-bar"></span></div>
 <div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">Not started</strong></div>
 <div class="meter"><span id="plan-schedule-bar"></span></div>
-<p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5 (not yet available). Payment is not added yet, so no charge is made today.</p>
+<p class="dash-foot">Then $9 a month for YouTube + TikTok together. Extra handle +$5 (not yet available). Payment is not added yet, so no charge is made today.</p>
 </div>
 <div class="dash-card col-6">
 <h4>Direction split</h4>
@@ -225,7 +236,7 @@
 <div class="step col-6" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Sign in with TikTok Login Kit. CrossPost96 never sees your password.</p></div></div>
 <div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
 <div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
-<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Selecting an already-posted video never opens your gallery. Official APIs give no downloadable copy of an already-posted video, so direct platform-to-platform transfer of that posted copy is not possible; drop or paste your own original and it streams directly to the destination platform, never stored on our server. Nothing posts on its own.</p></div></div>
+<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Choose one video from your gallery, check the title and caption, and confirm. The same video publishes to YouTube and TikTok together and is never stored on our server. Nothing posts on its own.</p></div></div>
 <div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>CrossPost96 auto-checks the video on select and sets the AI label for you; you can change it. AI videos publish with the label on; non-AI without it.</p></div></div>
 <div class="step col-6"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
 </div>
@@ -236,9 +247,9 @@
 <h2 class="section-title">Pricing</h2>
 <p class="section-lead">Start free. Pay only when your free period ends. Payment is not added yet, so no charge is made today.</p>
 <div class="cards row g-3">
-<div class="card col-6 col-lg-3"><div class="mark">$5</div><h3>One direction</h3><p>YouTube → TikTok or TikTok → YouTube. Free for 3 months, then $5/month.</p></div>
-<div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">+$3</div><h3>Scheduling</h3><p>Save scheduled post records ahead. Record-only until the scheduler is live: it does not post automatically yet. Free for 15 days, then +$3/month.</p></div>
+<div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>YouTube + TikTok</h3><p>One gallery video publishes to both at the same time. Free for 1 month, then $9/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">4</div><h3>Facebook + Instagram</h3><p>Same-time posting to all four platforms opens after Meta App Review and Business Verification.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">0</div><h3>No server storage</h3><p>Your gallery video streams directly to each platform. It is never stored on CrossPost96.</p></div>
 <div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Not yet available. Planned: add another same-handle account pair for +$5/month when it opens.</p></div>
 </div>
 </section>
