@@ -442,3 +442,41 @@ section.wrap .dashboard{border:0;box-shadow:none}
   #pricing .cards.row>.card{flex-basis:calc(25% - 9px);width:calc(25% - 9px);max-width:calc(25% - 9px)}
   .cards.three.row>.card,.cards.three.row>.card:last-child{flex-basis:calc(33.333333% - 8px);width:calc(33.333333% - 8px);max-width:calc(33.333333% - 8px)}
 }
+
+/* Equal 2-column grids everywhere: cards fill full width, no empty side */
+.connect-grid.row,.kpi-grid.row,.dash-columns.row{display:flex;flex-wrap:wrap;gap:12px;margin:0}
+.connect-grid.row>.connect-panel,.kpi-grid.row>.kpi-card,.dash-columns.row>.dash-card{flex:0 0 calc(50% - 6px);width:calc(50% - 6px);max-width:calc(50% - 6px);height:auto}
+.connect-grid.row>#panel-device{flex-basis:100%;width:100%;max-width:100%}
+.kpi-grid.row{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.dash-columns.row{margin-top:12px}
+.dash-columns.row>.dash-card{padding:14px 12px}
+.dash-columns .meter-row{font-size:.86rem;gap:6px}
+.dash-columns .dash-foot{font-size:.82rem}
+.kpi-card{padding:14px 12px}
+.kpi-value{font-size:1.7rem}
+/* Odd last card fills the row compact, never an empty side */
+.steps.row>.step:last-child{flex-basis:100%;width:100%;max-width:100%;flex-direction:row;align-items:flex-start}
+.cards.three.row>.card:last-child{flex-basis:100%;width:100%;max-width:100%}
+/* Queue compact */
+.status-list{display:grid;gap:8px}
+.status-row{flex-direction:row;gap:10px;padding:10px 12px;border-radius:12px;align-items:flex-start}
+.status-row .badge{font-size:.68rem;padding:4px 8px;white-space:nowrap}
+.status-row strong{font-size:.92rem}
+.status-row p{font-size:.84rem;margin-top:1px}
+/* Footer: brand + links side by side, links compact 2x2 */
+.footer-inner.row{display:flex;flex-wrap:wrap;gap:10px 14px;margin:0 auto;align-items:center}
+.footer-brand{flex:0 0 auto}
+.footer-nav{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;justify-content:end}
+.footer-nav a{text-align:center;padding:7px 8px;font-size:.84rem;white-space:nowrap}
+.footer-note{flex:0 0 100%;width:100%;text-align:center;font-size:.82rem;margin:0}
+@media(max-width:640px){
+  .footer-brand img{width:48px;height:48px;flex-basis:48px}
+  .footer-brand-name{font-size:1.12rem}
+  .connect-panel{padding:14px 12px}
+  .connect-panel h3{font-size:1rem}
+}
+@media(min-width:768px){
+  .connect-grid.row>.connect-panel,.connect-grid.row>#panel-device{flex-basis:calc(33.333333% - 8px);width:calc(33.333333% - 8px);max-width:calc(33.333333% - 8px)}
+  .kpi-grid.row>.kpi-card{flex-basis:calc(25% - 9px);width:calc(25% - 9px);max-width:calc(25% - 9px)}
+  .footer-nav{display:flex;flex-wrap:wrap;justify-content:flex-end}
+}

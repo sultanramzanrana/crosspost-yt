@@ -215,7 +215,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme.min.css\?v=28/);
+  assert.match(html, /theme.min.css\?v=29/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -310,7 +310,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=38/); assert.match(html, /theme\.min\.css\?v=28/);
+  assert.match(html, /app\.min\.js\?v=38/); assert.match(html, /theme\.min\.css\?v=29/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -429,5 +429,18 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=28/);
+  assert.match(html, /theme\.min\.css\?v=29/);
+});
+
+test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  assert.match(css, /\.connect-grid\.row>\.connect-panel,\.kpi-grid\.row>\.kpi-card,\.dash-columns\.row>\.dash-card\{flex:0 0 calc\(50% - 6px\)/);
+  assert.match(css, /\.connect-grid\.row>#panel-device\{flex-basis:100%/);
+  assert.match(css, /\.cards\.three\.row>\.card:last-child\{flex-basis:100%/);
+  assert.match(css, /\.footer-nav\{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr/);
+  assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /about-cards/);
+  assert.match(html, /theme\.min\.css\?v=29/);
 });
