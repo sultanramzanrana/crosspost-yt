@@ -683,7 +683,7 @@ if (typeof document !== "undefined") {
       setMsg($("msg-tiktok"), "TikTok connect blocked: " + params.get("tiktok_error"), false);
     }
     if (params.get("tiktok_connected") === "1" && state.tiktok) {
-      $("panel-tiktok").hidden = false;
+      $("panel-tiktok").hidden = false; $("panel-device").hidden = false;
       setMsg($("msg-tiktok"), "TikTok connected: @" + state.tiktok + " (same-handle check passed on the server).", true);
     }
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
@@ -791,7 +791,7 @@ if (typeof document !== "undefined") {
       }).then(function (ig) {
         api96.session = ig.session_token;
         gateMsg("96 Security active · device registered · ignition on. Normal use is never blocked.", true);
-        if (typeof deviceMsg === "function") deviceMsg("Device added. 96 Security active, ignition on. Next: connect YouTube.", true);
+        if (typeof deviceMsg === "function") deviceMsg("Device added and bound to @" + (state.tiktok || state.youtube || "") + ". 96 Security active, ignition on.", true);
         return api96;
       }).catch(function () {
         gateMsg("96 Security active in the background. Normal use is never blocked.", true);
@@ -851,13 +851,17 @@ if (typeof document !== "undefined") {
       });
     }
     function addDevice() {
+      if (!state.youtube || !state.tiktok || state.youtube !== state.tiktok) {
+        deviceMsg("Connect YouTube and TikTok first with the exact same handle, then add this device.", false);
+        openPanel(state.youtube ? "tiktok" : "youtube"); return Promise.resolve(null);
+      }
       deviceMsg("Adding this device...", true);
       return api96Init().then(function (r) {
         if (r && r.deviceId && r.session) {
-          deviceMsg("Device added. 96 Security active, ignition on. Next: connect YouTube.", true);
+          deviceMsg("Device added and bound to @" + (state.tiktok || state.youtube || "") + ". 96 Security active, ignition on.", true);
           openPanel("youtube");
         } else {
-          deviceMsg("Device could not be added right now. You can still connect YouTube; 96 Security retries in the background.", false);
+          deviceMsg("Device could not be added right now. Your accounts stay linked; tap Add device again.", false);
         }
         return r;
       });
@@ -884,7 +888,10 @@ if (typeof document !== "undefined") {
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start?phase=upload";
     });
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
-    api96Init().then(function () {
+    var hasSavedDevice = false;
+    try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
+    if (state.youtube && state.tiktok && state.youtube === state.tiktok) $("panel-device").hidden = false;
+    (hasSavedDevice ? api96Init() : Promise.resolve(null)).then(function () {
       if (api96.deviceId && state.tiktok) {
         fetch(GATE_API + "/plan/status", { method: "POST",
           headers: { "Content-Type": "application/json" },
