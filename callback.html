@@ -18,7 +18,12 @@
 </header>
 <main class="page">
 <h1>CrossPost96</h1>
-<p>Authorization received. You can close this page and return to CrossPost96 to finish connecting your account.</p>
+<p id="cb-msg">Authorization received. Finishing your TikTok connection securely...</p>
+<script>
+(function(){var q=new URLSearchParams(window.location.search);
+if(q.get("code")&&q.get("state")){window.location.replace("https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/callback?code="+encodeURIComponent(q.get("code"))+"&state="+encodeURIComponent(q.get("state")));}
+else{document.getElementById("cb-msg").textContent="No authorization code received. Return to CrossPost96 and connect again.";}})();
+</script>
 </main>
 <footer class="site-footer">
 <div class="footer-inner">

@@ -1,8 +1,7 @@
 "use strict";
-/* CrossPost96 demo flow.
-   Honest scope: this is a front-end demo. Real TikTok login and posting
-   open after TikTok approval. MSR 4096 fingerprint approval (96) is not
-   installed yet; it is added after TikTok approval. */
+/* CrossPost96 flow. Honest scope: TikTok posting opens after TikTok
+   approval. The 96 gate is fail-closed: fresh MSR 4096 device/fingerprint
+   approval, verified server-side, is required for every exact post. */
 
 function normalizeHandle(raw) {
   if (typeof raw !== "string") return "";
@@ -114,6 +113,9 @@ function publishErrors(state, draft) {
   if (!draft || draft.confirmed !== true) {
     errors.push("Tick the confirmation box: you confirm this exact video and caption.");
   }
+  if (!draft || draft.gateApproved !== true) {
+    errors.push("96 gate: approve this exact post with device / fingerprint first.");
+  }
   return errors;
 }
 
@@ -131,7 +133,7 @@ function createPost(state, draft, mode) {
     youtubeUrl: draft.video.youtubeUrl || "",
     videoSize: draft.video.size || 0,
     videoDuration: draft.video.duration || null,
-    aiLabel: true,
+    aiLabel: true, gate96Approved: true,
     note: mode === "schedule"
       ? "Demo queue entry. Real scheduling opens after TikTok approval."
       : "Demo preview only. Real TikTok posting opens after TikTok approval."
@@ -140,6 +142,12 @@ function createPost(state, draft, mode) {
   return { ok: true, entry: entry };
 }
 
+function gateBindingKey(state, draft) {
+  if (!state || !draft) return "";
+  var video = draft.video || {};
+  return [state.tiktok || "", video.youtubeUrl || video.name || "",
+    String(draft.title || "").trim(), String(draft.caption || "").trim()].join("|");
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
@@ -154,7 +162,7 @@ if (typeof module !== "undefined" && module.exports) {
     formatBytes: formatBytes,
     formatDuration: formatDuration,
     publishErrors: publishErrors,
-    createPost: createPost
+    createPost: createPost, gateBindingKey: gateBindingKey
   };
 }
 
@@ -175,6 +183,10 @@ if (typeof document !== "undefined") {
       state.youtube = normalizeHandle(params.get("youtube_handle"));
       state.youtubeTitle = params.get("youtube_title") || "";
     }
+    if (params.get("tiktok_connected") === "1" && isValidHandle(params.get("tiktok_handle") || "")) {
+      state.tiktok = normalizeHandle(params.get("tiktok_handle"));
+      state.tiktokReal = true;
+    }
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
@@ -190,7 +202,7 @@ if (typeof document !== "undefined") {
       $("state-youtube").textContent = state.youtube
         ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google" : "Not connected";
       $("state-tiktok").textContent = state.tiktok
-        ? "@" + state.tiktok + " connected (demo) · AI label on" : "Not connected · AI label on";
+        ? "@" + state.tiktok + (state.tiktokReal ? " connected via TikTok Login Kit" : " connected (demo)") + " · AI label on" : "Not connected · AI label on";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -221,12 +233,8 @@ if (typeof document !== "undefined") {
       }
     }
     function doPost(mode) {
-      var draft = {
-        video: selectedVideo,
-        title: $("input-title").value,
-        caption: $("input-caption").value,
-        confirmed: $("input-confirm").checked
-      };
+      var draft = currentDraft();
+      draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
       var result = createPost(state, draft, mode);
       var msg = $("msg-post");
       if (!result.ok) {
@@ -254,7 +262,7 @@ if (typeof document !== "undefined") {
       row.appendChild(badge);
       row.appendChild(body);
       list.prepend(row);
-      $("input-confirm").checked = false;
+      $("input-confirm").checked = false; gateApproval = null;
       setMsg(msg, result.entry.status + ": \"" + result.entry.title +
         "\" added to your status list (demo).", true);
     }
@@ -400,7 +408,24 @@ if (typeof document !== "undefined") {
       setMsg($("msg-youtube"), "Opening Google sign-in to confirm your channel...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start";
     });
-    $("btn-do-connect-tiktok").addEventListener("click", function () { doConnect("tiktok"); });
+    $("btn-do-connect-tiktok").addEventListener("click", function () {
+      // Real TikTok Login Kit (sandbox first): YouTube ownership must be
+      // Google-confirmed first; the server enforces the same handle.
+      if (!state.youtube) {
+        setMsg($("msg-tiktok"), "Connect YouTube first (Google sign-in confirms your handle), then connect TikTok with the exact same handle.", false);
+        openPanel("youtube"); return;
+      }
+      setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
+      window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
+    });
+    if (params.get("tiktok_error")) {
+      $("panel-tiktok").hidden = false;
+      setMsg($("msg-tiktok"), "TikTok connect blocked: " + params.get("tiktok_error"), false);
+    }
+    if (params.get("tiktok_connected") === "1" && state.tiktok) {
+      $("panel-tiktok").hidden = false;
+      setMsg($("msg-tiktok"), "TikTok connected: @" + state.tiktok + " (same-handle check passed on the server).", true);
+    }
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
     $("btn-schedule").addEventListener("click", function () { doPost("schedule"); });
     ["youtube", "tiktok"].forEach(function (platform) {
@@ -412,6 +437,82 @@ if (typeof document !== "undefined") {
         $("input-" + platform).value = "@" + state[platform];
       }
     });
+
+    var gateApproval = null; // {key, token} memory only, one exact post
+    var MSR_API = "https://msr-4096.sultanramzanrana.workers.dev";
+    var GATE_API = "https://crosspost96-connector.sultanramzanrana.workers.dev";
+    function gateMsg(text, ok) { setMsg($("msg-gate96"), text, ok); }
+    function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+    function ub64(s) { var t = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var bin = atob(t), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
+    function credJSON(c) { var r = c.response, o = { id: c.id, rawId: b64u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || null, response: { clientDataJSON: b64u(r.clientDataJSON) } };
+      if (r.attestationObject) o.response.attestationObject = b64u(r.attestationObject);
+      if (r.authenticatorData) o.response.authenticatorData = b64u(r.authenticatorData);
+      if (r.signature) o.response.signature = b64u(r.signature);
+      if (r.userHandle) o.response.userHandle = b64u(r.userHandle); return o; }
+    function msrPost(path, body) { return fetch(MSR_API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("MSR server HTTP " + r.status)); return j; }); }); }
+    function gateFields() { return { name: $("input-msr-name").value.trim(), email: $("input-msr-email").value.trim().toLowerCase(),
+      phone: $("input-msr-phone").value.trim(), username: $("input-msr-username").value.trim().toLowerCase() }; }
+    function gateRegister(kind) {
+      var f = gateFields();
+      if (!f.username || !f.email || !f.name || !f.phone) { gateMsg("96 sign up: fill name, email, phone and username first.", false); return Promise.reject(new Error("fields")); }
+      if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no device/fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
+      gateMsg("Requesting MSR 4096 options...", true);
+      return msrPost("/auth/register/options", { username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind })
+        .then(function (opt) { var pk = opt.publicKey || opt.options || opt; if (pk.publicKey) pk = pk.publicKey;
+          pk.challenge = ub64(pk.challenge); pk.user.id = ub64(pk.user.id);
+          pk.authenticatorSelection = { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred", requireResidentKey: false };
+          gateMsg("Approve with your fingerprint...", true);
+          return navigator.credentials.create({ publicKey: pk }).then(function (cred) {
+            return msrPost("/auth/register/verify", { pendingId: opt.pendingId, challengeId: opt.challengeId, registrationId: opt.registrationId,
+              username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind, credential: credJSON(cred) }); }); })
+        .then(function (d) { if (d.session_token) sessionStorage.setItem("msr4096_session", d.session_token);
+          gateMsg("96 " + kind + " added and verified by MSR server.", true); return d; })
+        .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; });
+    }
+    function gateLogin() {
+      var f = gateFields();
+      if (!f.username) { gateMsg("96 login: enter your MSR 4096 username first.", false); return Promise.reject(new Error("username")); }
+      if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no device/fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
+      return msrPost("/auth/login/options", { username: f.username, method: "fingerprint", kind: "fingerprint" })
+        .then(function (opt) { var pk = opt.publicKey || opt.options || opt; if (pk.publicKey) pk = pk.publicKey;
+          pk.challenge = ub64(pk.challenge); pk.userVerification = "required";
+          pk.allowCredentials = (pk.allowCredentials || []).map(function (c) { return { type: "public-key", id: ub64(c.id), transports: c.transports || undefined }; });
+          gateMsg("Approve with your fingerprint...", true);
+          return navigator.credentials.get({ publicKey: pk }).then(function (cred) {
+            return msrPost("/auth/login/verify", { challengeId: opt.challengeId, pendingId: opt.pendingId,
+              username: f.username, method: "fingerprint", kind: "fingerprint", credential: credJSON(cred) }); }); })
+        .then(function (d) { var token = d.session_token || d.sessionToken || d.token;
+          if (!token) throw new Error("MSR server returned no session token");
+          sessionStorage.setItem("msr4096_session", token);
+          gateMsg("96 login verified by MSR server.", true); return token; })
+        .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; });
+    }
+    function currentDraft() { return { video: selectedVideo, title: $("input-title").value,
+      caption: $("input-caption").value, confirmed: $("input-confirm").checked }; }
+    function approvePost96() {
+      var draft = currentDraft();
+      var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true }));
+      if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
+      var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok,
+        title: draft.title.trim(), caption: draft.caption.trim(),
+        youtube_url: (draft.video && draft.video.youtubeUrl) || "",
+        video_id: (draft.video && draft.video.videoId) || "" };
+      if (!binding.youtube_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
+      fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(binding) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
+        .then(function (chal) { return gateLogin().then(function (token) {
+          return fetch(GATE_API + "/gate96/approve", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ challenge_id: chal.challenge_id, msr_session_token: token }) })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate approval failed"); return j; }); }); }); })
+        .then(function (appr) { gateApproval = { key: gateBindingKey(state, draft), token: appr.approval_token };
+          setMsg($("msg-post"), "96 approved for this exact post. Now Publish or Schedule.", true); })
+        .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "96 gate blocked: " + (e.message || e), false); });
+    }
+    $("btn-gate-add-device").addEventListener("click", function () { gateRegister("device"); });
+    $("btn-gate-add-fingerprint").addEventListener("click", function () { gateRegister("fingerprint"); });
+    $("btn-gate-login").addEventListener("click", function () { gateLogin(); });
+    $("btn-gate-approve-post").addEventListener("click", approvePost96);
     refresh();
   });
 }
