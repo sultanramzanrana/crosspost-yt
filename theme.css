@@ -426,3 +426,19 @@ section.wrap .dashboard{border:0;box-shadow:none}
 .kpi-grid.row>.kpi-card{flex:0 0 50%;width:50%}
 @media(min-width:768px){.row>.col-md-3{width:25%}.row>.col-md-4{width:33.33333333%}.kpi-grid.row>.kpi-card{flex-basis:25%;width:25%}}
 @media(min-width:992px){.row>.col-lg-3{width:25%}.row>.col-lg-4{width:33.33333333%}.row>.col-lg-5{width:41.66666667%}.row>.col-lg-7{width:58.33333333%}}
+
+/* How-it-works + pricing: proper cards inside their box, 2 columns on phone */
+.steps.row,.cards.row{display:flex;flex-wrap:wrap;gap:12px;margin:0;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:12px}
+.steps.row>.step,.cards.row>.card{flex:0 0 calc(50% - 6px);width:calc(50% - 6px);max-width:calc(50% - 6px);height:auto;padding:14px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.steps.row>.step{flex-direction:column;gap:8px}
+.steps.row>.step:last-child{flex-basis:100%;width:100%;max-width:100%;flex-direction:row;align-items:flex-start}
+.cards.three.row>.card:last-child{flex-basis:100%;width:100%;max-width:100%}
+.step-num{width:36px;height:36px;flex-basis:36px;border-radius:11px;font-size:1rem}
+.step h3,.card h3{font-size:.98rem;margin:2px 0 4px}
+.step p,.card p{font-size:.88rem;line-height:1.45}
+.card .mark{font-size:1.55rem}
+.card.featured{background:var(--black);border-color:var(--black)}
+@media(min-width:992px){
+  #pricing .cards.row>.card{flex-basis:calc(25% - 9px);width:calc(25% - 9px);max-width:calc(25% - 9px)}
+  .cards.three.row>.card,.cards.three.row>.card:last-child{flex-basis:calc(33.333333% - 8px);width:calc(33.333333% - 8px);max-width:calc(33.333333% - 8px)}
+}
