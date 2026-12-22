@@ -624,7 +624,7 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
   assert.match(html, /app\.min\.js\?v=44/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v34/);
+  assert.match(sw, /crosspost96-pwa-v35/);
   assert.match(sw, /app\.min\.js\?v=44/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=42/);
   const src = read("app.js");
@@ -671,4 +671,18 @@ test("both directions show video link in preview placeholder", () => {
   assert.match(src, /showVideoLink\(selectedVideo\.youtubeUrl, "▶ Watch on YouTube:", false\)/);
   assert.match(src, /showVideoLink\(selectedVideo\.tiktokUrl, "▶ Watch on TikTok:", true\)/);
   assert.match(css, /\.video-link\.is-placeholder\{aspect-ratio:9\/16;display:flex;align-items:center;justify-content:center/);
+});
+
+test("logout button in header on every page when connected", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
+    const h = fs.readFileSync(path.join(__dirname, f), "utf8");
+    assert.match(h, /class="nav-logout" type="button" id="btn-logout" hidden>Log out<\/button>/, f);
+  }
+  for (const f of ["privacy.html","terms.html","support.html","callback.html","offline.html"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /logout\.min\.js\?v=1/, f);
+  }
+  const src = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
+  assert.match(src, /btn\.hidden = !connected/);
+  assert.match(src, /crosspost96-demo/);
 });
