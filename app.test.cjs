@@ -333,7 +333,7 @@ test("header footer logo big clear side by side name", () => {
   assert.match(css, /@media\(max-width:640px\)\{[\s\S]*\.brand img\{width:50px;height:50px/);
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
-    assert.match(h, /width="56" height="56" alt="CrossPost96 cross-post arrows logo"><span class="brand-text"><span class="brand-name">CrossPost<span>96<\/span>/, f);
-    assert.match(h, /width="64" height="64" alt="CrossPost96 cross-post arrows logo"><span class="footer-brand-name">CrossPost<span>96<\/span>/, f);
+    assert.match(h, /width="56" height="56" alt="CrossPost96 shield 96 logo"><span class="brand-text"><span class="brand-name">CrossPost<span>96<\/span>/, f);
+    assert.match(h, /width="64" height="64" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96<\/span>/, f);
   }
 });
