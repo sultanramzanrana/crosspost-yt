@@ -181,7 +181,7 @@ function gateBindingKey(state, draft) {
 // One direction free 3 months, both directions free 1 month,
 // scheduling free 15 days. Habit: streak, queue ready, reminders,
 // saved defaults. No payment yet; expiry shows a clear upgrade prompt.
-var PLAN = { singleDays: 90, bothDays: 30, scheduleDays: 15 };
+var PLAN = { singleDays: 90, bothDays: 30, scheduleDays: 15, oneDirectionUsd: 5, bothDirectionsUsd: 9, scheduleAddonUsd: 3, extraHandleUsd: 5 };
 function daysLeft(untilMs, nowMs) {
   if (!untilMs) return null;
   return Math.max(0, Math.ceil((untilMs - (nowMs || Date.now())) / 86400000));
@@ -436,7 +436,7 @@ if (typeof document !== "undefined") {
             if (res.j && res.j.plan) setMsg($("msg-plan"), planSummary(res.j.plan), res.status !== 402);
             if (res.status === 402) {
               setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
-                "Free trial ended for this. Upgrade to keep posting (payment is not added yet).", false);
+                "Free trial ended for this. Upgrade: one direction $5/month, both directions $9/month, scheduling +$3/month, extra handle +$5/month (payment is not added yet, no charge is made).", false);
               return;
             }
             finishPost(mode, draft);
