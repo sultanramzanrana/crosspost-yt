@@ -1,14 +1,14 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v14";
+var CACHE = "crosspost96-pwa-v15";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./bootstrap-subset.css?v=1", "./theme.min.css?v=22", "./app.min.js?v=34", "./pwa.min.js?v=3", "./logo.svg",
+  "./bootstrap-subset.css?v=1", "./theme.min.css?v=22", "./app.min.js?v=34", "./pwa.min.js?v=3", "./logo.svg?v=2",
   "./privacy.html", "./terms.html", "./support.html",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png"
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=2",
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=2",
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png?v=2"
 ];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {

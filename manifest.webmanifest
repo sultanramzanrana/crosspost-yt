@@ -17,25 +17,25 @@
   ],
   "icons": [
     {
-      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
+      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png",
+      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png",
+      "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "logo.svg",
+      "src": "logo.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -47,7 +47,7 @@
       "url": "./index.html#connect",
       "icons": [
         {
-          "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
+          "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=2",
           "sizes": "192x192"
         }
       ]
@@ -57,7 +57,7 @@
       "url": "./index.html#usage-dashboard",
       "icons": [
         {
-          "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
+          "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=2",
           "sizes": "192x192"
         }
       ]
