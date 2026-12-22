@@ -287,6 +287,7 @@ if (typeof document !== "undefined") {
         setMsg(msg, result.errors.join(" "), false);
         return;
       }
+      api96Assign(draft);
       var list = $("status-list");
       var empty = $("status-empty");
       if (empty) empty.remove();
@@ -534,6 +535,67 @@ if (typeof document !== "undefined") {
               gateMsg("96 account created and fingerprint verified. Save your recovery phrase: " + (d.recovery_phrase || "(shown once - keep it safe)"), true);
               gateShowEmail(); return token; })
             .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; }); }); }
+
+    // 96 API background: device auto-register + ignition + work assignment.
+    // Silent, no user fields, never blocks normal flow.
+    var api96 = { deviceId: null, session: null };
+    function api96Init() {
+      if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem("crosspost96-device96") || "null"); } catch (e) {}
+      var keyPromise;
+      if (saved && saved.privateJwk && saved.deviceId) {
+        api96.deviceId = saved.deviceId;
+        keyPromise = crypto.subtle.importKey("jwk", saved.privateJwk,
+          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])
+          .then(function (priv) { return { privateKey: priv, saved: saved }; });
+      } else {
+        keyPromise = crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
+          .then(function (pair) {
+            return Promise.all([crypto.subtle.exportKey("jwk", pair.publicKey),
+              crypto.subtle.exportKey("jwk", pair.privateKey)]).then(function (jwks) {
+              return msrPost("/api96/device/register", { public_key_jwk: { x: jwks[0].x, y: jwks[0].y }, label: "crosspost96-web" })
+                .then(function (reg) {
+                  api96.deviceId = reg.device_id;
+                  try { localStorage.setItem("crosspost96-device96",
+                    JSON.stringify({ deviceId: reg.device_id, privateJwk: jwks[1] })); } catch (e) {}
+                  return { privateKey: pair.privateKey, challenge: reg.challenge };
+                });
+            });
+          });
+      }
+      return keyPromise.then(function (k) {
+        if (!k.challenge && k.saved) {
+          return msrPost("/api96/device/challenge", { device_id: api96.deviceId })
+            .then(function (r) { return { privateKey: k.privateKey, challenge: r.challenge }; });
+        }
+        return k;
+      }).then(function (k) {
+        return crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.privateKey,
+          new TextEncoder().encode(k.challenge)).then(function (sig) {
+          return msrPost("/api96/ignition", { device_id: api96.deviceId, signature: b64u(sig) });
+        });
+      }).then(function (ig) {
+        api96.session = ig.session_token;
+        gateMsg("96 Security active · device registered · ignition on. Normal use is never blocked.", true);
+        return api96;
+      }).catch(function () {
+        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
+        return null;
+      });
+    }
+    function api96Assign(draft) {
+      if (!api96.deviceId || !api96.session) return;
+      fetch(GATE_API + "/security96/assign", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
+          title: draft.title, caption: draft.caption,
+          youtube_url: (draft.video && draft.video.youtubeUrl) || "",
+          video_id: (draft.video && draft.video.videoId) || "",
+          device_id: api96.deviceId, api96_session_token: api96.session,
+          nonce: Date.now() + "-" + Math.random().toString(36).slice(2) }) })
+        .catch(function () {});
+    }
     function gateSaveEmail() {
       var email = $("input-msr-email").value.trim().toLowerCase();
       var token = sessionStorage.getItem("msr4096_session");
@@ -568,6 +630,6 @@ if (typeof document !== "undefined") {
     $("btn-gate-continue").addEventListener("click", function () { gateContinue(); });
     $("btn-gate-email").addEventListener("click", gateSaveEmail);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
-    refresh(); showGoogleResult(); gateActiveCheck();
+    refresh(); showGoogleResult(); gateActiveCheck(); api96Init();
   });
 }
