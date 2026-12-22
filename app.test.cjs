@@ -223,7 +223,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme.min.css\?v=34/);
+  assert.match(html, /theme\.min\.css\?v=35/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -318,7 +318,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=42/); assert.match(html, /theme.min.css\?v=34/);
+  assert.match(html, /app.min.js\?v=43/); assert.match(html, /theme\.min\.css\?v=35/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -354,7 +354,7 @@ test("header footer logo big clear side by side name", () => {
 test("publish confirm endpoint both directions + file required", () => {
   assert.equal(app.confirmEndpoint("youtube-to-tiktok"), "/post/confirm");
   assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
-  assert.match(app.publishFileError(draft({ video: short })), /original MP4/);
+  assert.match(app.publishFileError(draft({ video: short })), /not possible through official APIs/);
   assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
 });
 
@@ -377,26 +377,51 @@ test("title auto-trim 100 for YouTube, counter shown, approval not blocked", () 
   assert.match(src, /function currentDraft\(\) \{ updateTextCounters\(\);/);
 });
 
-test("selected link + original MP4 attach, picker auto-opens and resumes", () => {
+test("direct only: no gallery/file button/input, no server storage, official limit shown", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const file = { name: "original.mp4", size: 4096, type: "video/mp4" };
   const attached = app.attachFileToVideo(short, file);
   assert.equal(attached.youtubeUrl, short.youtubeUrl);
-  assert.equal(attached.name, short.name);
-  assert.equal(attached.fileName, "original.mp4");
   assert.equal(app.publishFileError(draft({ video: attached })), "");
-  assert.equal(app.publishFileError(draft({ video: short })),
-    "Choose the original MP4 for this selected video.");
+  const limit = app.publishFileError(draft({ video: short }));
+  assert.match(limit, /YouTube Data API provides metadata only and has no video download endpoint/);
+  assert.match(limit, /TikTok Display API returns metadata only with no download_url or file/);
+  assert.match(limit, /PULL_FROM_URL only accepts a domain or URL prefix verified as owned by the app/);
+  assert.match(limit, /drop or paste your own original/);
+  assert.match(limit, /not stored on the CrossPost96 server/);
+  assert.equal(app.isPlatformVideo(short), true);
+  assert.equal(app.isPlatformVideo(file), false);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  assert.match(src, /function openOriginalFilePicker\(action\)/);
-  assert.match(src, /openOriginalFilePicker\("publish"\)/);
-  assert.match(src, /openOriginalFilePicker\("approve"\)/);
-  assert.match(src, /resume === "approve"[\s\S]*approvePost96\(\)/);
-  assert.match(src, /resume === "publish"[\s\S]*doPost\(resume\)/);
-  assert.match(src, /Picker cancelled: keep the selected video/);
-  assert.doesNotMatch(src, /cannot download it/);
+  // Gallery can never open: no file input is ever clicked or present.
+  assert.doesNotMatch(src, /input-video|openOriginalFilePicker|\.click\(\).*file/i);
+  assert.doesNotMatch(src, /vault/i);
+  const selectBlock = src.slice(src.indexOf("function selectYouTubeShort"),
+    src.indexOf('$("btn-use-short-url")'));
+  assert.match(selectBlock, /renderDirect\(\)/);
+  const approveBlock = src.slice(src.indexOf("function approvePost96"),
+    src.indexOf("function deviceMsg"));
+  assert.doesNotMatch(approveBlock, /input-video|gallery.*open/i);
+  // Drag-and-drop + paste are the only way a new original arrives.
+  assert.match(src, /addEventListener\("drop"/);
+  assert.match(src, /addEventListener\("paste"/);
+  assert.match(src, /handleDirectFile/);
+  assert.match(src, /not stored on the CrossPost96 server/);
+  assert.match(src, /official_limit/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, />Choose original MP4<\/button>/);
+  assert.equal((html.match(/btn-select-video|Choose original|Choose video file|Choose MP4/g) || []).length, 0);
+  assert.equal((html.match(/type="file"/g) || []).length, 0);
+  assert.doesNotMatch(html, /vault/i);
+  assert.match(html, /Drop or paste a new video onto this composer/);
+  assert.match(html, /not uploaded to or stored on the CrossPost96 server/);
+  assert.match(html, /id="official-limit-note" hidden/);
+  const privacy = fs.readFileSync(path.join(__dirname, "privacy.html"), "utf8");
+  assert.match(privacy, /does not store your video file on our server/);
+  assert.match(privacy, /never download or scrape/);
+  assert.doesNotMatch(privacy, /vault/i);
+  const terms = fs.readFileSync(path.join(__dirname, "terms.html"), "utf8");
+  assert.match(terms, /does not store your video file on its server/);
+  assert.match(terms, /does not download or scrape/);
+  assert.doesNotMatch(terms, /vault/i);
 });
 
 test("dashboard: published only counts, queue sync, no device ids, stats 2x2", () => {
@@ -437,7 +462,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme.min.css\?v=34/);
+  assert.match(html, /theme\.min\.css\?v=35/);
 });
 
 test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
@@ -450,7 +475,7 @@ test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme.min.css\?v=34/);
+  assert.match(html, /theme\.min\.css\?v=35/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -463,7 +488,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"'));
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme.min.css\?v=34/);
+  assert.match(html, /theme\.min\.css\?v=35/);
 });
 
 test("paragraphs justified site-wide without big gaps", () => {
@@ -476,7 +501,7 @@ test("paragraphs justified site-wide without big gaps", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme.min.css\?v=34/, f);
+    assert.match(h, /theme\.min\.css\?v=35/, f);
   }
 });
 
@@ -503,7 +528,7 @@ test("AI auto-check: signs select Yes, explicit not-AI selects No, no sign is ho
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, /id="ai-check-note"/);
   assert.match(src, /resetAiCheck\(\); autoCheckAiText\(\);/);
-  assert.match(src, /if \(!resume && !aiManual\) autoCheckAiFile\(file\);/);
+  assert.match(src, /if \(!aiManual\) autoCheckAiFile\(file\);/);
   assert.match(src, /aiManual = true; setDeclaredAi\(true\)/);
   assert.match(src, /no AI sign found in the file or title/);
 });
@@ -522,7 +547,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=34/, f);
+    assert.match(h, /theme\.min\.css\?v=35/, f);
     assert.match(h, /bootstrap-subset\.css\?v=2/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
@@ -530,7 +555,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
   assert.doesNotMatch(css, /\.hero-inner|\.hero-card|\.notice|\.plan-box|\.button-note|\.logout-button/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, /id="msg-install" hidden/);
-  assert.match(html, /id="input-video" type="file" accept="video\/\*" tabindex="-1"/);
+  assert.doesNotMatch(html, /type="file"/);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.doesNotMatch(src, /__cp96ReleasePost|setTimeout\(release, 15000\)/);
   assert.match(src, /guardTimer = setTimeout\(releasePost, 180000\)/);
@@ -597,11 +622,11 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=42/);
+  assert.match(html, /app\.min\.js\?v=43/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v31/);
-  assert.match(sw, /app\.min\.js\?v=42/);
-  assert.doesNotMatch(html + sw, /app\.min\.js\?v=40/);
+  assert.match(sw, /crosspost96-pwa-v32/);
+  assert.match(sw, /app\.min\.js\?v=43/);
+  assert.doesNotMatch(html + sw, /app\.min\.js\?v=42/);
   const src = read("app.js");
   assert.match(src, /Scheduling is record-only until the scheduler is live, so it will not post automatically/);
   assert.match(src, /extra handle is not yet available and payment is not added yet/);

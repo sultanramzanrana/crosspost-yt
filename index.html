@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=34">
-<script src="app.min.js?v=42" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=35">
+<script src="app.min.js?v=43" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
@@ -106,12 +106,12 @@
 <button class="button secondary btn w-100" type="button" id="btn-use-short-url" disabled>Use this video</button>
 <iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
 </div>
-<div class="field"><span class="field-label">Original MP4 file</span>
-<input class="file-input" id="input-video" type="file" accept="video/*" tabindex="-1" aria-hidden="true">
-<button class="button secondary btn w-100" type="button" id="btn-select-video" disabled>Choose original MP4</button>
+<div class="field" id="direct-panel"><span class="field-label">Direct to platform, not stored</span>
+<p class="queue-note" id="official-limit-note" hidden></p>
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
 <button class="button secondary btn w-100" type="button" id="btn-remove-video" hidden>Remove selected video</button>
+<p class="queue-note">Drop or paste a new video onto this composer to publish it: it stays in your browser and streams directly to the destination platform in the publish request. It is not uploaded to or stored on the CrossPost96 server. There is no gallery button, and selecting a video never opens your gallery.</p>
 </div>
 <div class="field"><label for="input-title">Video title</label>
 <input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="2200"><div class="char-counter" id="title-counter" aria-live="polite">0 / 2200 characters</div></div>
@@ -225,7 +225,7 @@
 <div class="step col-6" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Sign in with TikTok Login Kit. CrossPost96 never sees your password.</p></div></div>
 <div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
 <div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
-<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Nothing posts on its own.</p></div></div>
+<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Selecting an already-posted video never opens your gallery. Official APIs give no downloadable copy of an already-posted video, so direct platform-to-platform transfer of that posted copy is not possible; drop or paste your own original and it streams directly to the destination platform, never stored on our server. Nothing posts on its own.</p></div></div>
 <div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>CrossPost96 auto-checks the video on select and sets the AI label for you; you can change it. AI videos publish with the label on; non-AI without it.</p></div></div>
 <div class="step col-6"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
 </div>

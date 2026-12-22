@@ -172,8 +172,8 @@ function publishErrors(state, draft) {
   }
   if (!draft || !hasSelectedVideo(draft.video)) {
     errors.push(normalizeDirection(state && state.direction) === DIRECTION_TT_YT
-      ? "Select a video first: a TikTok video or a video file."
-      : "Select a video first: a YouTube Short or a video file.");
+      ? "Select a video first: one of your TikTok videos."
+      : "Select a video first: one of your YouTube Shorts.");
   }
   if (!draft || !String(draft.title || "").trim()) errors.push("Enter a video title.");
   if (!draft || !String(draft.caption || "").trim()) errors.push("Enter a caption.");
@@ -230,9 +230,25 @@ function publishResultState(httpStatus, body) {
       body.processing === true) return "processing";
   return "published";
 }
+// Direct-to-platform only: CrossPost96 stores no video file on its
+// server. Selecting an already-posted video, or tapping Approve or
+// Publish, never opens a gallery (there is no gallery/file button and
+// no file input at all). Direct transfer of an already-posted video is
+// not available through official APIs, so that exact limit is shown
+// plainly; a new original is dropped or pasted onto the composer, stays
+// in browser memory, and streams directly to the destination platform
+// in the publish request.
+var OFFICIAL_LIMIT_MESSAGE =
+  "Direct transfer of an already-posted video is not possible through official APIs: " +
+  "the YouTube Data API provides metadata only and has no video download endpoint (YouTube Developer Policies prohibit downloading or storing YouTube audiovisual content without prior written approval), " +
+  "the TikTok Display API returns metadata only with no download_url or file, and TikTok PULL_FROM_URL only accepts a domain or URL prefix verified as owned by the app, so youtube.com and tiktok.com links cannot be pulled. " +
+  "Nothing was posted. To publish this video to the other platform, drop or paste your own original here: it streams directly to the destination platform and is not stored on the CrossPost96 server.";
 function publishFileError(draft) {
   if (draft && draft.video && draft.video.file) return "";
-  return "Choose the original MP4 for this selected video.";
+  return OFFICIAL_LIMIT_MESSAGE;
+}
+function isPlatformVideo(video) {
+  return !!(video && (video.youtubeUrl || video.tiktokUrl));
 }
 // A selected Short/TikTok link carries title + URL only; the upload
 // APIs need the original file bytes, and neither platform API offers
@@ -389,7 +405,7 @@ if (typeof module !== "undefined" && module.exports) {
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
     formatDuration: formatDuration,
-    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo,
+    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo, OFFICIAL_LIMIT_MESSAGE: OFFICIAL_LIMIT_MESSAGE, isPlatformVideo: isPlatformVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
@@ -407,14 +423,11 @@ if (typeof document !== "undefined") {
     var state = createState();
     var selectedVideo = null;
     var previewUrl = null;
-    var pendingFileAction = null; // "approve" | "publish" | "schedule"
-    function openOriginalFilePicker(action) {
-      pendingFileAction = action || null;
-      setMsg($("msg-post"),
-        "Choose the original MP4 for this selected video. " +
-        (action === "approve" ? "Approval continues right after."
-          : action ? "Publishing continues right after." : ""), true);
-      $("input-video").click();
+    function renderDirect() {
+      var note = $("official-limit-note"); if (!note) return;
+      var show = isPlatformVideo(selectedVideo) && !selectedVideo.file;
+      note.hidden = !show;
+      if (show) note.textContent = OFFICIAL_LIMIT_MESSAGE;
     }
     try {
       var saved = JSON.parse(localStorage.getItem("crosspost96-demo") || "{}");
@@ -603,7 +616,7 @@ if (typeof document !== "undefined") {
       var ready = bothLinked;
       var cc = $("composer-controls"); if (cc) cc.hidden = !ready;
       var cn = $("composer-locked-note"); if (cn) cn.hidden = ready;
-      ["btn-load-shorts","btn-use-short-url","btn-select-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","btn-schedule","input-short-url","input-title","input-caption","input-schedule-time","input-confirm"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
+      ["btn-load-shorts","btn-use-short-url","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","btn-schedule","input-short-url","input-title","input-caption","input-schedule-time","input-confirm"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
       var ytState = $("youtube-connect-state");
       if (ytState) ytState.textContent = state.youtube
         ? "Connected @" + state.youtube + " - Google confirmed."
@@ -743,9 +756,12 @@ if (typeof document !== "undefined") {
       }
       if (mode === "publish" && !publishErrors(state, draft).length &&
           publishFileError(draft)) {
-        // No dead-end toast: open the picker now, publish resumes
-        // automatically once the original MP4 is chosen.
-        openOriginalFilePicker("publish");
+        // Already-posted video with no dropped/pasted original: show the
+        // exact official limit. No gallery, no fake publish, no prepare.
+        renderDirect();
+        setMsg($("msg-post"), publishFileError(draft), false);
+        var note = $("official-limit-note");
+        if (note) note.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
       postInFlight = true;
@@ -828,12 +844,20 @@ if (typeof document !== "undefined") {
       var form = new FormData();
       form.append("confirmation_token", token);
       form.append("confirmed", "true");
-      form.append("video", draft.video.file, draft.video.file.name || draft.video.name || "video.mp4");
+      // The dropped/pasted original streams in this request directly to
+      // the destination platform; it is not stored on our server.
+      if (draft.video && draft.video.file)
+        form.append("video", draft.video.file, draft.video.file.name || draft.video.name || "video.mp4");
       fetch(GATE_API + confirmEndpoint(state.direction), { method: "POST", body: form })
         .then(function (r) { return r.json().catch(function () { return {}; })
           .then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
           loadPostings();
+          if (res.j && res.j.official_limit) {
+            renderDirect();
+            setMsg($("msg-post"), res.j.error || OFFICIAL_LIMIT_MESSAGE, false);
+            releasePost(); return;
+          }
           var resultState = publishResultState(res.status, res.j);
           if (resultState === "failed") {
             setMsg($("msg-post"), "Publish failed on " + dest + " (HTTP " + res.status + "): " +
@@ -916,7 +940,7 @@ if (typeof document !== "undefined") {
 
     function clearVideo() {
       selectedVideo = null;
-      pendingFileAction = null;
+
       if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
       var preview = $("video-preview");
       preview.removeAttribute("src");
@@ -926,7 +950,7 @@ if (typeof document !== "undefined") {
       frame.removeAttribute("src");
       frame.hidden = true;
       $("btn-remove-video").hidden = true;
-      $("input-video").value = "";
+      renderDirect();
     }
     function showVideoMeta() {
       if (!selectedVideo) return;
@@ -952,7 +976,7 @@ if (typeof document !== "undefined") {
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
-      openOriginalFilePicker(null);
+      renderDirect();
     }
     function selectTikTokVideo(videoId, title, url) {
       clearVideo(); invalidateDraft();
@@ -966,7 +990,7 @@ if (typeof document !== "undefined") {
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
-      openOriginalFilePicker(null);
+      renderDirect();
     }
     $("btn-use-short-url").addEventListener("click", function () {
       if (normalizeDirection(state.direction) === DIRECTION_TT_YT) {
@@ -1075,63 +1099,56 @@ if (typeof document !== "undefined") {
         .catch(function (e) {
           setMsg($("msg-post"),
             "Shorts list could not load: " + ((e && e.message) || "server error") +
-            ". Paste your Shorts link below, or choose a video file. No fake list was shown.", false);
+            ". Paste your Shorts link below. No fake list was shown.", false);
         });
     });
 
-    $("btn-select-video").addEventListener("click", function () {
-      pendingFileAction = null; $("input-video").click();
-    });
-    $("btn-remove-video").addEventListener("click", function () { clearVideo(); resetAiCheck(); });
-    $("input-video").addEventListener("change", function (event) {
-      var file = event.target.files && event.target.files[0];
-      if (!file) {
-        // Picker cancelled: keep the selected video, title, AI choice
-        // and confirmation exactly as they were.
-        pendingFileAction = null;
-        if (selectedVideo) setMsg($("msg-post"),
-          "No file chosen. Your selected video is kept; tap Approve or Publish and the picker opens again.", false);
+    // No gallery, no file button, no file input: a new original arrives
+    // only by drag-and-drop or paste onto the composer. It stays in
+    // browser memory and streams directly to the destination platform
+    // in the publish request; it is never stored on our server.
+    function handleDirectFile(file) {
+      if (!file) return;
+      if (!isVideoFile(file)) {
+        setMsg($("msg-post"), "That is not a video. Your selected video is kept; nothing was posted.", false);
         return;
       }
-      if (!isVideoFile(file)) {
-        pendingFileAction = null;
-        setMsg($("msg-post"), "That file is not a video. Your selected video is kept; choose an MP4.", false);
-        event.target.value = "";
-        return;
+      if (!selectedVideo) {
+        selectedVideo = { source: "file", name: file.name.replace(/\.[^.]+$/, ""),
+          size: file.size, duration: null };
+        if (!$("input-title").value.trim()) {
+          $("input-title").value = selectedVideo.name; updateTextCounters();
+        }
       }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      var resume = pendingFileAction;
-      pendingFileAction = null;
-      // Resuming approve/publish keeps the confirmation tick and any
-      // fingerprint approval (binding is URL+title+caption+AI, all
-      // unchanged); a fresh manual file choice invalidates them.
-      if (!resume) invalidateDraft();
       previewUrl = URL.createObjectURL(file);
       selectedVideo = attachFileToVideo(selectedVideo, file);
       var preview = $("video-preview");
-      preview.src = previewUrl;
-      preview.hidden = false;
+      preview.src = previewUrl; preview.hidden = false;
       $("btn-remove-video").hidden = false;
       showVideoMeta();
       preview.onloadedmetadata = function () {
         if (selectedVideo) selectedVideo.duration = preview.duration;
         showVideoMeta();
       };
-      if (!$("input-title").value.trim()) {
-        $("input-title").value = file.name.replace(/\.[^.]+$/, "");
-        updateTextCounters();
-      }
-      if (!resume && !aiManual) autoCheckAiFile(file);
-      if (resume === "approve") {
-        setMsg($("msg-post"), "Original MP4 attached: " + file.name + ". Continuing fingerprint approval...", true);
-        approvePost96();
-      } else if (resume === "publish" || resume === "schedule") {
-        setMsg($("msg-post"), "Original MP4 attached: " + file.name + ". Continuing publish...", true);
-        doPost(resume);
-      } else {
-        setMsg($("msg-post"), "Original MP4 attached: " + file.name +
-          ". Now approve with fingerprint, tick confirmation and tap Publish now.", true);
-      }
+      if (!aiManual) autoCheckAiFile(file);
+      renderDirect();
+      setMsg($("msg-post"), "Original ready: " + file.name +
+        ". It will publish directly to the destination platform and is not stored on the CrossPost96 server. Tick confirmation and tap Publish now.", true);
+    }
+    $("btn-remove-video").addEventListener("click", function () { clearVideo(); resetAiCheck(); });
+    var composerEl = $("composer-controls");
+    if (composerEl) {
+      composerEl.addEventListener("dragover", function (e) { e.preventDefault(); });
+      composerEl.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleDirectFile(file);
+      });
+    }
+    document.addEventListener("paste", function (e) {
+      var items = (e.clipboardData && e.clipboardData.files) || [];
+      if (items.length) handleDirectFile(items[0]);
     });
 
     $("btn-do-connect-youtube").addEventListener("click", function () {
@@ -1345,7 +1362,8 @@ if (typeof document !== "undefined") {
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
       if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
-      if (publishFileError(draft)) { openOriginalFilePicker("approve"); return; }
+      // Fingerprint approval never opens the gallery and does not need
+      // the file: it binds this exact video, title, caption and AI choice.
       var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
         direction: state.direction,
         title: draft.title.trim(), caption: draft.caption.trim(),
