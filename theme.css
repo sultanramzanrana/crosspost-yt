@@ -403,3 +403,19 @@ section.wrap .dashboard{border:0;box-shadow:none}
   .footer-brand img{width:64px;height:64px;flex-basis:64px}
   .footer-brand-name{font-size:1.5rem}
 }
+
+/* Phone header fix: brand + Log out first row, nav full second row, nothing cut */
+.brand-text{gap:1px}
+.brand-name{line-height:1.02}
+.brand-sub{line-height:1.1;margin-top:1px}
+@media(max-width:640px){
+  .header-inner{flex-wrap:wrap!important;padding:8px 12px 4px;gap:2px 8px}
+  .brand{order:1;flex:1 1 auto;gap:9px;min-width:0}
+  .brand img{width:52px;height:52px;flex:0 0 52px;border-radius:13px}
+  .brand-name{font-size:1.18rem}
+  .brand-sub{display:block;font-size:.52rem;letter-spacing:.08em;line-height:1.1;margin-top:1px}
+  .nav-logout{order:2!important;margin-left:auto;font-size:.85rem;padding:7px 12px}
+  .site-nav{order:3!important;flex:1 1 100%;min-width:0;overflow:visible;justify-content:space-between;gap:0}
+  .site-nav a{padding:7px 6px;font-size:.88rem}
+  section[id]{scroll-margin-top:112px}
+}
