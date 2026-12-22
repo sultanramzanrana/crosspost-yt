@@ -217,6 +217,19 @@ function habitReminder(habit, today) {
   if (streak > 0) return streak + "-day streak. Queue tomorrow's post now so it is ready.";
   return "Start your streak: queue one post today, your defaults are saved for next time.";
 }
+function postingRow(p) {
+  p = p || {};
+  var approved = p.approved_by || {};
+  return {
+    post: p.post || p.video_id || "",
+    cross: p.cross || ((p.source || "") + " -> " + (p.destination || "")),
+    title: p.title || "",
+    date: p.date || (p.created_at ? new Date(p.created_at).toISOString() : ""),
+    approvedBy: "@" + (approved.handle || p.handle || "") +
+      (approved.device_id ? " · device " + approved.device_id : ""),
+    status: p.status || ""
+  };
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
@@ -236,7 +249,7 @@ if (typeof module !== "undefined" && module.exports) {
     parseTikTokVideoUrl: parseTikTokVideoUrl,
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
-    streakCount: streakCount, habitReminder: habitReminder
+    streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow
   };
 }
 
@@ -435,6 +448,31 @@ if (typeof document !== "undefined") {
     }
     function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
+      var errors0 = publishErrors(state, draft);
+      if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false); return; }
+      // Record every approved posting on the server dashboard first.
+      fetch(GATE_API + "/post/prepare", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
+          direction: state.direction, title: draft.title, caption: draft.caption,
+          youtube_url: (draft.video && draft.video.youtubeUrl) || "",
+          tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
+          source_url: (draft.video && (draft.video.youtubeUrl || draft.video.tiktokUrl)) ||
+            (draft.video && draft.video.name ? "file:" + draft.video.name : ""),
+          video_id: (draft.video && draft.video.videoId) || "",
+          device_id: api96.deviceId || "", mode: mode,
+          scheduled_at: mode === "schedule" ? (($("input-schedule-time") || {}).value || null) : null,
+          gate96_approval_token: draft.gateApproved && gateApproval ? gateApproval.token : undefined }) })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          if (res.status === 402) { setMsg($("msg-post"), res.j.error || "Free trial ended. Upgrade to keep posting.", false); return; }
+          if (!res.j.ok) { setMsg($("msg-post"), "Posting not approved: " + (res.j.error || "server check failed"), false); return; }
+          finishPostRecorded(mode, draft);
+          loadPostings();
+        })
+        .catch(function () { setMsg($("msg-post"), "Posting record server unreachable; nothing was approved or recorded. Try again.", false); });
+    }
+    function finishPostRecorded(mode, draft) {
       var result = createPost(state, draft, mode);
       var msg = $("msg-post");
       if (!result.ok) {
@@ -858,8 +896,18 @@ if (typeof document !== "undefined") {
       deviceMsg("Adding this device...", true);
       return api96Init().then(function (r) {
         if (r && r.deviceId && r.session) {
-          deviceMsg("Device added and bound to @" + (state.tiktok || state.youtube || "") + ". 96 Security active, ignition on.", true);
-          openPanel("youtube");
+          return fetch(GATE_API + "/device/add", { method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ device_id: r.deviceId, youtube_handle: state.youtube,
+              tiktok_handle: state.tiktok }) })
+            .then(function (resp) { return resp.json().then(function (j) { return { status: resp.status, j: j }; }); })
+            .then(function (res) {
+              if (!res.j.ok) { deviceMsg("Device not added: " + (res.j.error || "handle check failed"), false); return null; }
+              deviceMsg("Device added and bound to @" + state.tiktok + ". Handle and plan stay the same on every device. 96 Security active, ignition on.", true);
+              renderPostings(res.j); loadPostings();
+              return r;
+            })
+            .catch(function () { deviceMsg("Device check server unreachable; tap Add device again.", false); return null; });
         } else {
           deviceMsg("Device could not be added right now. Your accounts stay linked; tap Add device again.", false);
         }
@@ -891,6 +939,41 @@ if (typeof document !== "undefined") {
     var hasSavedDevice = false;
     try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
     if (state.youtube && state.tiktok && state.youtube === state.tiktok) $("panel-device").hidden = false;
+    function renderPostings(j) {
+      var body = $("postings-body"); if (!body) return;
+      var rows = (j && j.postings) || [];
+      body.innerHTML = "";
+      if (!rows.length) {
+        var tr = document.createElement("tr"); var td = document.createElement("td");
+        td.colSpan = 6; td.style.padding = "6px";
+        td.textContent = "No approved postings yet. Every approved posting will be recorded here.";
+        tr.appendChild(td); body.appendChild(tr);
+      }
+      rows.forEach(function (p) {
+        var r = postingRow(p); var tr = document.createElement("tr");
+        [r.post, r.cross, r.title, r.date, r.approvedBy, r.status].forEach(function (v) {
+          var td = document.createElement("td"); td.style.padding = "6px";
+          td.textContent = v; tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      var devs = (j && j.devices) || [];
+      var dh = $("devices-history");
+      if (dh) dh.textContent = devs.length
+        ? "Devices: " + devs.map(function (d) {
+            return d.device_id + " (" + d.status + ", added " +
+              new Date(d.added_at).toISOString().slice(0, 10) + ")"; }).join(" · ")
+        : "Devices: none added yet";
+    }
+    function loadPostings() {
+      if (!state.tiktok) { renderPostings(null); return Promise.resolve(null); }
+      return fetch(GATE_API + "/postings/list", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle: state.tiktok }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { renderPostings(j); renderUsage(j); return j; })
+        .catch(function () { return null; });
+    }
     function renderUsage(j) {
       var u = (j && j.usage) || {}, plan = (j && j.plan) || {};
       var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
@@ -913,8 +996,9 @@ if (typeof document !== "undefined") {
           body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
             direction: state.direction, mode: "publish", touch: false }) })
           .then(function (r) { return r.json(); })
-          .then(function (j) { if (j.plan) setMsg($("msg-plan"), planSummary(j.plan), true); renderUsage(j); })
+          .then(function (j) { if (j.plan) setMsg($("msg-plan"), planSummary(j.plan), true); renderUsage(j); renderPostings(j); })
           .catch(function () {});
+        loadPostings();
       }
     });
   });
