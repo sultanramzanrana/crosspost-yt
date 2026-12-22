@@ -13,7 +13,7 @@ function connected() {
   return s;
 }
 const draft = (over) => Object.assign(
-  { video, title: "T", caption: "C", confirmed: true, gateApproved: true }, over || {});
+  { video, title: "T", caption: "C", confirmed: true, gateApproved: true, isAi: true }, over || {});
 
 test("normalize + valid handle", () => {
   assert.equal(app.normalizeHandle(" @BeastModeAsia "), "beastmodeasia");
@@ -62,7 +62,7 @@ test("publish blocked unconnected / mismatch / no confirmation / empty title", (
   assert.equal(app.createPost(connected(), draft({ title: "" }), "publish").ok, false);
   assert.equal(app.createPost(connected(), draft({ caption: "" }), "publish").ok, false);
 });
-test("publish with local file: Live preview, AI label on", () => {
+test("publish declared AI: Live preview, AI label on", () => {
   const r = app.createPost(connected(), draft(), "publish");
   assert.equal(r.ok, true);
   assert.equal(r.entry.status, "Live preview");
@@ -182,4 +182,21 @@ test("dashboard KPI, toast vanish, logout clears session", () => {
   assert.match(src, /localStorage\.removeItem\("crosspost96-demo"\)/);
   assert.match(src, /localStorage\.removeItem\("crosspost96-device96"\)/);
   assert.match(src, /\/device\/revoke/);
+});
+
+test("AI declaration per post: AI label only if AI", () => {
+  const ai = app.createPost(connected(), draft({ isAi: true }), "publish");
+  assert.equal(ai.entry.aiLabel, true); assert.equal(ai.entry.isAi, true);
+  const notAi = app.createPost(connected(), draft({ isAi: false }), "publish");
+  assert.equal(notAi.ok, true);
+  assert.equal(notAi.entry.aiLabel, false); assert.equal(notAi.entry.isAi, false);
+  const undeclared = app.createPost(connected(), draft({ isAi: null }), "publish");
+  assert.equal(undeclared.ok, false);
+  assert.match(undeclared.errors.join(" "), /Declare if this video is AI/);
+  assert.equal(app.postingRow({ ai_label: "off", is_ai: false }).aiLabel, "Off (not AI)");
+  assert.equal(app.postingRow({ ai_label: "on", is_ai: true }).aiLabel, "On (AI)");
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.ok(html.includes('id="btn-ai-yes"') && html.includes('id="btn-ai-no"'));
+  assert.doesNotMatch(html, /AI label always on/);
 });

@@ -30,11 +30,11 @@ function directionMeta(direction) {
     ? { direction: DIRECTION_TT_YT, source: "TikTok", destination: "YouTube",
         loadLabel: "Load my TikTok videos", pasteLabel: "Or paste a TikTok video link",
         pastePlaceholder: "https://www.tiktok.com/@handle/video/VIDEO_ID",
-        note: "Posting your TikTok video to your same-handle YouTube as a Short, AI label on. Needs TikTok video.list and YouTube youtube.upload permissions." }
+        note: "Posting your TikTok video to your same-handle YouTube as a Short. Needs TikTok video.list and YouTube youtube.upload permissions." }
     : { direction: DIRECTION_YT_TT, source: "YouTube", destination: "TikTok",
         loadLabel: "Load my YouTube Shorts", pasteLabel: "Or paste a YouTube Shorts link",
         pastePlaceholder: "https://youtube.com/shorts/VIDEO_ID",
-        note: "Posting your YouTube Short to your same-handle TikTok, AI label on." };
+        note: "Posting your YouTube Short to your same-handle TikTok." };
 }
 function parseTikTokVideoUrl(raw) {
   var m = String(raw || "").trim().match(/tiktok\.com\/@[A-Za-z0-9._-]+\/video\/(\d{6,})/);
@@ -135,6 +135,9 @@ function publishErrors(state, draft) {
   }
   if (!draft || !String(draft.title || "").trim()) errors.push("Enter a video title.");
   if (!draft || !String(draft.caption || "").trim()) errors.push("Enter a caption.");
+  if (!draft || typeof draft.isAi !== "boolean") {
+    errors.push("Declare if this video is AI: Yes (label on) or No (no label).");
+  }
   if (!draft || draft.confirmed !== true) {
     errors.push("Tick the confirmation box: you confirm this exact video and caption.");
   }
@@ -158,7 +161,7 @@ function createPost(state, draft, mode) {
     tiktokUrl: draft.video.tiktokUrl || "",
     videoSize: draft.video.size || 0,
     videoDuration: draft.video.duration || null,
-    aiLabel: true, security96: "background", gate96Approved: draft.gateApproved === true,
+    isAi: draft.isAi === true, aiLabel: draft.isAi === true, security96: "background", gate96Approved: draft.gateApproved === true,
     note: meta.direction === DIRECTION_TT_YT
       ? "Demo preview only. Real TikTok to YouTube posting needs TikTok video.list and YouTube youtube.upload permissions; no fake post was made."
       : (mode === "schedule"
@@ -174,7 +177,8 @@ function gateBindingKey(state, draft) {
   var video = draft.video || {};
   return [normalizeDirection(state.direction), state.tiktok || "",
     video.youtubeUrl || video.tiktokUrl || video.name || "",
-    String(draft.title || "").trim(), String(draft.caption || "").trim()].join("|");
+    String(draft.title || "").trim(), String(draft.caption || "").trim(),
+    draft.isAi === true ? "ai" : draft.isAi === false ? "not-ai" : "undeclared"].join("|");
 }
 
 // ---- Plan / habit (Sultan pricing lock, 2026-12-22) ----
@@ -227,6 +231,7 @@ function postingRow(p) {
     date: p.date || (p.created_at ? new Date(p.created_at).toISOString() : ""),
     approvedBy: "@" + (approved.handle || p.handle || "") +
       (approved.device_id ? " · device " + approved.device_id : ""),
+    aiLabel: p.ai_label === "on" || p.is_ai === true ? "On (AI)" : "Off (not AI)",
     status: p.status || ""
   };
 }
@@ -347,7 +352,7 @@ if (typeof document !== "undefined") {
         ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google"
         : (state.youtubeTitle ? state.youtubeTitle + " (no @handle on channel; add a handle on YouTube, then reconnect)" : "Not connected");
       $("state-tiktok").textContent = state.tiktok
-        ? "@" + state.tiktok + (state.tiktokReal ? " connected via TikTok Login Kit" : " connected (demo)") + " · AI label on" : "Not connected · AI label on";
+        ? "@" + state.tiktok + (state.tiktokReal ? " connected via TikTok Login Kit" : " connected (demo)") : "Not connected";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -386,7 +391,7 @@ if (typeof document !== "undefined") {
           "Connect reverse permissions (" + missing.join(" + ") + ")";
       }
       $("composer-note").textContent = reverse
-        ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short, AI label on. Permissions are asked only when you connect them; nothing posts without confirmation."
+        ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short. Permissions are asked only when you connect them; nothing posts without confirmation."
         : "Demo flow: the selected video stays on your device for preview only. It is not uploaded. Real TikTok posting opens after TikTok approval.";
       save();
     }
@@ -483,7 +488,7 @@ if (typeof document !== "undefined") {
       fetch(GATE_API + "/post/prepare", { method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
-          direction: state.direction, title: draft.title, caption: draft.caption,
+          direction: state.direction, title: draft.title, caption: draft.caption, is_ai: draft.isAi === true,
           youtube_url: (draft.video && draft.video.youtubeUrl) || "",
           tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
           source_url: (draft.video && (draft.video.youtubeUrl || draft.video.tiktokUrl)) ||
@@ -525,13 +530,13 @@ if (typeof document !== "undefined") {
       detail.textContent = result.entry.videoName + " (" +
         formatBytes(result.entry.videoSize) + ", " +
         formatDuration(result.entry.videoDuration) + ") · " + result.entry.caption +
-        " · AI label on · " + result.entry.note;
+        " · AI label " + (result.entry.aiLabel ? "on (declared AI)" : "off (declared not AI)") + " · " + result.entry.note;
       body.appendChild(title);
       body.appendChild(detail);
       row.appendChild(badge);
       row.appendChild(body);
       list.prepend(row);
-      $("input-confirm").checked = false; gateApproval = null;
+      $("input-confirm").checked = false; gateApproval = null; setDeclaredAi(null);
       if (!habit.days.includes(todayKey())) habit.days.push(todayKey());
       if (mode === "schedule") habit.queue.push({ title: result.entry.title,
         direction: result.entry.direction, at: ($("input-schedule-time") || {}).value || "" });
@@ -870,7 +875,7 @@ if (typeof document !== "undefined") {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
           direction: state.direction,
-          title: draft.title, caption: draft.caption,
+          title: draft.title, caption: draft.caption, is_ai: draft.isAi === true,
           youtube_url: (draft.video && draft.video.youtubeUrl) || "",
           tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
           video_id: (draft.video && draft.video.videoId) || "",
@@ -888,13 +893,27 @@ if (typeof document !== "undefined") {
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; }); })
         .then(function () { gateMsg("Email saved for recovery.", true); $("gate-email-box").hidden = true; })
         .catch(function (e) { gateMsg("Email not saved: " + (e.message || e), false); }); }
+    var declaredAi = null;
+    function setDeclaredAi(value) {
+      declaredAi = value;
+      $("btn-ai-yes").className = "direction-btn" + (value === true ? " is-active" : "");
+      $("btn-ai-no").className = "direction-btn" + (value === false ? " is-active" : "");
+      $("btn-ai-yes").setAttribute("aria-pressed", value === true ? "true" : "false");
+      $("btn-ai-no").setAttribute("aria-pressed", value === false ? "true" : "false");
+      $("ai-note").textContent = value === true
+        ? "Declared AI: this post will carry the AI-generated content label."
+        : value === false
+          ? "Declared not AI: this post will not carry an AI label."
+          : "Choose one for this post. AI label is applied only if you declare AI.";
+    }
     function currentDraft() { return { video: selectedVideo, title: $("input-title").value,
-      caption: $("input-caption").value, confirmed: $("input-confirm").checked }; }
+      caption: $("input-caption").value, confirmed: $("input-confirm").checked,
+      isAi: declaredAi }; }
     function approvePost96() {
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true }));
       if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
-      var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok,
+      var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
         direction: state.direction,
         title: draft.title.trim(), caption: draft.caption.trim(),
         youtube_url: (draft.video && draft.video.youtubeUrl) || "",
@@ -972,6 +991,8 @@ if (typeof document !== "undefined") {
       setMsg($("msg-post"), "Opening Google sign-in to allow YouTube upload (youtube.upload)...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start?phase=upload";
     });
+    $("btn-ai-yes").addEventListener("click", function () { setDeclaredAi(true); });
+    $("btn-ai-no").addEventListener("click", function () { setDeclaredAi(false); });
     $("btn-logout").addEventListener("click", logout);
     $("btn-logout-dash").addEventListener("click", logout);
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
@@ -987,13 +1008,13 @@ if (typeof document !== "undefined") {
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
-        td.colSpan = 6;
+        td.colSpan = 7;
         td.textContent = "No approved postings yet. Every approved posting will be recorded here.";
         tr.appendChild(td); body.appendChild(tr);
       }
       rows.forEach(function (p) {
         var r = postingRow(p); var tr = document.createElement("tr");
-        [r.post, r.cross, r.title, r.date, r.approvedBy, r.status].forEach(function (v) {
+        [r.post, r.cross, r.title, r.date, r.approvedBy, r.aiLabel, r.status].forEach(function (v) {
           var td = document.createElement("td");
           td.textContent = v; tr.appendChild(td);
         });
