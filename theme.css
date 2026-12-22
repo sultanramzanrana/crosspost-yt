@@ -70,6 +70,7 @@ p{text-wrap:pretty}
 .step-dot{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--orange);color:var(--black);font-size:.95rem;font-weight:850;display:inline-flex;align-items:center;justify-content:center}
 .field{margin-top:16px}
 .field>label{display:block;font-weight:800;font-size:.94rem;margin-bottom:7px}
+.char-counter{margin-top:5px;text-align:right;font-size:.78rem;color:#667085;font-variant-numeric:tabular-nums}
 .text-input{width:100%;min-height:54px;border:1.5px solid #c9ced9;border-radius:13px;padding:13px 15px;font:inherit;font-size:1rem;color:var(--ink);background:#fff}
 .text-input::placeholder{color:var(--faint)}
 .text-input:focus{outline:3px solid rgba(249,115,22,.35);border-color:var(--orange-deep)}

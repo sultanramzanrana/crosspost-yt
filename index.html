@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=1" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=1">
-<link rel="stylesheet" href="theme.min.css?v=25">
-<script src="app.min.js?v=35" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=26">
+<script src="app.min.js?v=36" defer></script>
 <script src="pwa.min.js?v=3" defer></script>
 </head>
 <body>
@@ -110,9 +110,9 @@
 <button class="button secondary btn w-100" type="button" id="btn-remove-video" hidden>Remove selected video</button>
 </div>
 <div class="field"><label for="input-title">Video title</label>
-<input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="100"></div>
+<input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="2200"><div class="char-counter" id="title-counter" aria-live="polite">0 / 2200 characters</div></div>
 <div class="field"><label for="input-caption">Caption</label>
-<textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea></div>
+<textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea><div class="char-counter" id="caption-counter" aria-live="polite">0 / 2200 characters</div></div>
 <div class="field"><span class="field-label">Post to</span>
 <div class="account-row"><span class="dot"></span><span id="post-to-platform">TikTok</span><span class="state" id="state-destination">Not connected</span></div>
 </div>

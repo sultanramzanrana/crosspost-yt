@@ -214,7 +214,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme.min.css\?v=25/);
+  assert.match(html, /theme.min.css\?v=26/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -309,7 +309,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=35/); assert.match(html, /theme\.min\.css\?v=25/);
+  assert.match(html, /app\.min\.js\?v=36/); assert.match(html, /theme\.min\.css\?v=26/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -347,4 +347,23 @@ test("publish confirm endpoint both directions + file required", () => {
   assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
   assert.match(app.publishFileError(draft({ video: short })), /original MP4 file/);
   assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
+});
+
+test("title auto-trim 100 for YouTube, counter shown, approval not blocked", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const long = "A".repeat(150);
+  assert.equal(app.textLimits(app.DIRECTION_TT_YT).title, 100);
+  assert.equal(app.trimmedDraftText(app.DIRECTION_TT_YT, long, "C").title.length, 100);
+  assert.equal(app.trimmedDraftText(app.DIRECTION_YT_TT, long, "C").title.length, 150);
+  const s = connected(); s.direction = app.DIRECTION_TT_YT;
+  const d = draft({ title: long });
+  assert.deepEqual(app.publishErrors(s, d), []);
+  const r = app.createPost(s, d, "publish");
+  assert.equal(r.ok, true); assert.equal(r.entry.title.length, 100);
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /id="title-counter"[^>]*>0 \/ 2200 characters</);
+  assert.match(html, /id="caption-counter"[^>]*>0 \/ 2200 characters</);
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(src, /counter\.textContent = input\.value\.length \+ " \/ " \+ row\[2\] \+ " characters"/);
+  assert.match(src, /function currentDraft\(\) \{ updateTextCounters\(\);/);
 });

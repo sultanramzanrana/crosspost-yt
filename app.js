@@ -37,6 +37,19 @@ function directionMeta(direction) {
         pastePlaceholder: "https://youtube.com/shorts/VIDEO_ID",
         note: "Posting your YouTube Short to your same-handle TikTok." };
 }
+function textLimits(direction) {
+  return normalizeDirection(direction) === DIRECTION_TT_YT
+    ? { title: 100, caption: 5000 } : { title: 2200, caption: 2200 };
+}
+function trimToLimit(value, max) {
+  var text = String(value || "");
+  return text.length > max ? text.slice(0, max).replace(/\s+$/, "") : text;
+}
+function trimmedDraftText(direction, title, caption) {
+  var limits = textLimits(direction);
+  return { title: trimToLimit(String(title || "").trim(), limits.title),
+    caption: trimToLimit(String(caption || "").trim(), limits.caption) };
+}
 function parseTikTokVideoUrl(raw) {
   var m = String(raw || "").trim().match(/tiktok\.com\/@[A-Za-z0-9._-]+\/video\/(\d{6,})/);
   return m ? m[1] : null;
@@ -149,12 +162,13 @@ function createPost(state, draft, mode) {
   var errors = publishErrors(state, draft);
   if (errors.length) return { ok: false, errors: errors };
   var meta = directionMeta(state.direction);
+  var text = trimmedDraftText(state.direction, draft.title, draft.caption);
   var entry = {
     status: mode === "schedule" ? "Queued" : "Live preview",
     mode: mode === "schedule" ? "schedule" : "publish",
     direction: meta.direction, source: meta.source, destination: meta.destination,
-    title: String(draft.title).trim(),
-    caption: String(draft.caption).trim(),
+    title: text.title,
+    caption: text.caption,
     handle: state.tiktok,
     videoName: draft.video.name || draft.video.youtubeUrl || draft.video.tiktokUrl,
     videoSource: draft.video.source || "file",
@@ -186,9 +200,10 @@ function publishFileError(draft) {
 function gateBindingKey(state, draft) {
   if (!state || !draft) return "";
   var video = draft.video || {};
+  var text = trimmedDraftText(state.direction, draft.title, draft.caption);
   return [normalizeDirection(state.direction), state.tiktok || "",
     video.youtubeUrl || video.tiktokUrl || video.name || "",
-    String(draft.title || "").trim(), String(draft.caption || "").trim(),
+    text.title, text.caption,
     draft.isAi === true ? "ai" : draft.isAi === false ? "not-ai" : "undeclared"].join("|");
 }
 
@@ -271,6 +286,7 @@ if (typeof module !== "undefined" && module.exports) {
     formatBytes: formatBytes,
     formatDuration: formatDuration,
     publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishFileError: publishFileError,
+    textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
     parseTikTokVideoUrl: parseTikTokVideoUrl,
@@ -341,7 +357,7 @@ if (typeof document !== "undefined") {
       streakEl.textContent = String(streak);
       $("kpi-queue").textContent = habit.queue.length
         ? "Queue ready: " + habit.queue.length : "Queue empty";
-      if (habit.defaults.caption && !$("input-caption").value) $("input-caption").value = habit.defaults.caption;
+      if (habit.defaults.caption && !$("input-caption").value) { $("input-caption").value = habit.defaults.caption; updateTextCounters(); }
       if (habit.defaults.time && $("input-schedule-time") && !$("input-schedule-time").value)
         $("input-schedule-time").value = habit.defaults.time;
     }
@@ -400,6 +416,17 @@ if (typeof document !== "undefined") {
       var loggedIn = !!(state.youtube || state.tiktok);
       ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
+    function updateTextCounters() {
+      var limits = textLimits(state.direction);
+      [["input-title", "title-counter", limits.title],
+       ["input-caption", "caption-counter", limits.caption]].forEach(function (row) {
+        var input = $(row[0]), counter = $(row[1]);
+        if (!input) return;
+        input.maxLength = row[2];
+        if (input.value.length > row[2]) input.value = trimToLimit(input.value, row[2]);
+        if (counter) counter.textContent = input.value.length + " / " + row[2] + " characters";
+      });
+    }
     function applyDirection() {
       var meta = directionMeta(state.direction);
       var reverse = meta.direction === DIRECTION_TT_YT;
@@ -413,6 +440,7 @@ if (typeof document !== "undefined") {
       $("btn-load-shorts").textContent = meta.loadLabel;
       $("label-short-url").textContent = meta.pasteLabel;
       $("input-short-url").placeholder = meta.pastePlaceholder;
+      updateTextCounters();
       save();
     }
     function invalidateDraft() {
@@ -423,8 +451,6 @@ if (typeof document !== "undefined") {
       state.direction = normalizeDirection(direction);
       allShorts = []; shortsPage = 1; renderShortsPage();
       clearVideo(); invalidateDraft(); setDeclaredAi(null);
-      $("input-title").maxLength = state.direction === DIRECTION_TT_YT ? 100 : 2200;
-      $("input-caption").maxLength = state.direction === DIRECTION_TT_YT ? 5000 : 2200;
       applyDirection();
     }
     function showGoogleResult() {
@@ -681,7 +707,7 @@ if (typeof document !== "undefined") {
       var meta = $("video-meta");
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
-      if (title && !$("input-title").value.trim()) $("input-title").value = title;
+      if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       setMsg($("msg-post"), "YouTube Short selected. To publish, also choose the original MP4 file below, then approve and tap Publish now.", true);
     }
     function selectTikTokVideo(videoId, title, url) {
@@ -694,7 +720,7 @@ if (typeof document !== "undefined") {
       var meta = $("video-meta");
       meta.textContent = selectedVideo.name + " · " + selectedVideo.tiktokUrl;
       meta.hidden = false;
-      if (title && !$("input-title").value.trim()) $("input-title").value = title;
+      if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       setMsg($("msg-post"), "TikTok video selected. It will post to your same-handle YouTube after permissions and confirmation.", true);
     }
     $("btn-use-short-url").addEventListener("click", function () {
@@ -720,7 +746,7 @@ if (typeof document !== "undefined") {
           if (data && data.title && selectedVideo && selectedVideo.videoId === id) {
             selectedVideo.name = data.title;
             if (!$("input-title").value.trim() || $("input-title").value.indexOf("YouTube Short") === 0) {
-              $("input-title").value = data.title;
+              $("input-title").value = data.title; updateTextCounters();
             }
             $("video-meta").textContent = data.title + " · " + selectedVideo.youtubeUrl +
               (data.author_name ? " · " + data.author_name : "");
@@ -832,6 +858,7 @@ if (typeof document !== "undefined") {
       };
       if (!$("input-title").value.trim()) {
         $("input-title").value = file.name.replace(/\.[^.]+$/, "");
+        updateTextCounters();
       }
       setMsg($("msg-post"), "Video file selected: " + file.name + ". It uploads only when you approve and tap Publish now.", true);
     });
@@ -990,8 +1017,10 @@ if (typeof document !== "undefined") {
       $("btn-ai-yes").setAttribute("aria-pressed", value === true ? "true" : "false");
       $("btn-ai-no").setAttribute("aria-pressed", value === false ? "true" : "false");
     }
-    function currentDraft() { return { video: selectedVideo, title: $("input-title").value,
-      caption: $("input-caption").value, confirmed: $("input-confirm").checked,
+    function currentDraft() { updateTextCounters();
+      var text = trimmedDraftText(state.direction, $("input-title").value, $("input-caption").value);
+      return { video: selectedVideo, title: text.title,
+      caption: text.caption, confirmed: $("input-confirm").checked,
       isAi: declaredAi }; }
     function approvePost96() {
       var draft = currentDraft();
@@ -1068,7 +1097,10 @@ if (typeof document !== "undefined") {
     $("btn-dir-tt-yt").addEventListener("click", function () { setDirection(DIRECTION_TT_YT); });
     $("btn-ai-yes").addEventListener("click", function () { setDeclaredAi(true); });
     $("btn-ai-no").addEventListener("click", function () { setDeclaredAi(false); });
-    ["input-title", "input-caption", "input-short-url", "input-schedule-time"].forEach(function (id) {
+    ["input-title", "input-caption"].forEach(function (id) {
+      $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft(); });
+    });
+    ["input-short-url", "input-schedule-time"].forEach(function (id) {
       $(id).addEventListener("input", invalidateDraft);
     });
     $("btn-recovery-copy").addEventListener("click", function () {
