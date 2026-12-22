@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=1" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=1">
-<link rel="stylesheet" href="theme.min.css?v=31">
-<script src="app.min.js?v=38" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=32">
+<script src="app.min.js?v=39" defer></script>
 <script src="pwa.min.js?v=3" defer></script>
 </head>
 <body>
@@ -37,8 +37,8 @@
 <div class="hero-little">
 <p class="hero-lead">CrossPost96 publishes your own original short videos between your YouTube channel and your TikTok account with the exact same handle, in either direction. No mismatched accounts, no silent posting. AI videos carry the AI label; non-AI videos do not.</p>
 <button class="button install-button btn w-100" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
-<div class="trust-row d-flex flex-wrap gap-2"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> when AI</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
 </div>
+<div class="trust-row"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> when AI</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
 </div>
 </section>
 
@@ -124,6 +124,7 @@
 <button class="direction-btn" type="button" id="btn-ai-yes" disabled aria-pressed="false">Yes, AI — label on</button>
 <button class="direction-btn" type="button" id="btn-ai-no" disabled aria-pressed="false">No, not AI — no label</button>
 </div>
+<p class="queue-note" id="ai-check-note">Auto-check runs when you select a video and selects Yes or No for you. You can change it.</p>
 </div>
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
@@ -202,7 +203,7 @@
 <div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
 <div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
 <div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Nothing posts on its own.</p></div></div>
-<div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>You declare if the video is AI. AI videos are published with the AI-generated content label on; non-AI videos without it.</p></div></div>
+<div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>CrossPost96 auto-checks the video on select and sets the AI label for you; you can change it. AI videos publish with the label on; non-AI without it.</p></div></div>
 <div class="step col-6"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
 </div>
 </section>
@@ -225,7 +226,7 @@
 <p class="section-lead">Three rules that never switch off.</p>
 <div class="cards three row g-3">
 <div class="card col-6 col-lg-4"><div class="mark">96</div><h3>Same handle, always</h3><p>Only the exact same handle on YouTube and TikTok can connect and post. Checked at connect and again before publishing.</p></div>
-<div class="card col-6 col-lg-4"><div class="mark">AI</div><h3>AI label when AI</h3><p>You declare per post: AI video, label on. Not AI, no label. Your declaration is saved in your posting record.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">AI</div><h3>AI label when AI</h3><p>Auto-checked on video select, changeable per post: AI video, label on. Not AI, no label. The choice is saved in your posting record.</p></div>
 <div class="card col-6 col-lg-4"><div class="mark">✓</div><h3>You confirm every post</h3><p>Every post needs your explicit confirmation for that exact video and caption. One approval cannot be reused.</p></div>
 </div>
 </section>

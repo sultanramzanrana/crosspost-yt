@@ -303,6 +303,33 @@ function deviceHistoryLabel(devices) {
     (removed.length === 1 ? " previous device removed" : " previous devices removed"));
   return parts.join(" \u00b7 ");
 }
+
+// AI auto-check: strong signs only (content credentials / AI tool
+// metadata / explicit AI wording or hashtags in title, caption or
+// file name). No sign found is reported honestly as no sign, never
+// as proof the video is not AI; the user can always change Yes/No.
+var AI_TOOL_NAMES = ["runway", "pika labs", "kling ai", "luma dream", "dream machine",
+  "openai sora", "sora video", "google veo", "veo 3", "hailuo", "minimax video",
+  "midjourney", "stable diffusion", "stable video", "d-id", "heygen", "synthesia",
+  "elevenlabs", "eleven labs", "capcut ai", "ai avatar", "text to video", "text-to-video"];
+function detectAi(text) {
+  var t = " " + String(text || "").toLowerCase().replace(/[_-]+/g, " ") + " ";
+  if (/\b(not ai|no ai|non ai|real video|100% real|no filter ai)\b/.test(t) &&
+      !/#(ai|aivideo|aigenerated)\b/.test(t)) {
+    return { isAi: false, reason: "the title says not AI" };
+  }
+  if (/c2pa|content ?credentials|trainedalgorithmicmedia|digital ?source ?type|ai generated|aigenerated|generated (with|by) ai|made with ai|ai video|ai generated content/.test(t) ||
+      /#(ai|aivideo|aigenerated|aiart|aishorts|aitools)\b/.test(t)) {
+    return { isAi: true, reason: "AI signs found in the video details" };
+  }
+  for (var i = 0; i < AI_TOOL_NAMES.length; i++) {
+    if (t.indexOf(AI_TOOL_NAMES[i]) !== -1) {
+      return { isAi: true, reason: "AI tool sign found: " + AI_TOOL_NAMES[i] };
+    }
+  }
+  return null;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
@@ -324,7 +351,7 @@ if (typeof module !== "undefined" && module.exports) {
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
     streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
-    deviceHistoryLabel: deviceHistoryLabel, dashboardStats: dashboardStats
+    deviceHistoryLabel: deviceHistoryLabel, dashboardStats: dashboardStats, detectAi: detectAi
   };
 }
 
@@ -490,7 +517,7 @@ if (typeof document !== "undefined") {
     function setDirection(direction) {
       state.direction = normalizeDirection(direction);
       allShorts = []; shortsPage = 1; renderShortsPage();
-      clearVideo(); invalidateDraft(); setDeclaredAi(null);
+      clearVideo(); invalidateDraft(); resetAiCheck();
       applyDirection();
     }
     function showGoogleResult() {
@@ -702,7 +729,7 @@ if (typeof document !== "undefined") {
       row.appendChild(badge);
       row.appendChild(body);
       list.prepend(row);
-      $("input-confirm").checked = false; gateApproval = null; setDeclaredAi(null);
+      $("input-confirm").checked = false; gateApproval = null; resetAiCheck();
       if (!habit.days.includes(todayKey())) habit.days.push(todayKey());
       if (mode === "schedule") habit.queue.push({ title: result.entry.title,
         direction: result.entry.direction, at: ($("input-schedule-time") || {}).value || "" });
@@ -756,6 +783,7 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
+      resetAiCheck(); autoCheckAiText();
       openOriginalFilePicker(null);
     }
     function selectTikTokVideo(videoId, title, url) {
@@ -769,6 +797,7 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.tiktokUrl;
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
+      resetAiCheck(); autoCheckAiText();
       openOriginalFilePicker(null);
     }
     $("btn-use-short-url").addEventListener("click", function () {
@@ -798,6 +827,7 @@ if (typeof document !== "undefined") {
             }
             $("video-meta").textContent = data.title + " · " + selectedVideo.youtubeUrl +
               (data.author_name ? " · " + data.author_name : "");
+            if (!aiManual) autoCheckAiText();
           }
         }).catch(function () { /* title stays manual */ });
     });
@@ -884,7 +914,7 @@ if (typeof document !== "undefined") {
     $("btn-select-video").addEventListener("click", function () {
       pendingFileAction = null; $("input-video").click();
     });
-    $("btn-remove-video").addEventListener("click", clearVideo);
+    $("btn-remove-video").addEventListener("click", function () { clearVideo(); resetAiCheck(); });
     $("input-video").addEventListener("change", function (event) {
       var file = event.target.files && event.target.files[0];
       if (!file) {
@@ -923,6 +953,7 @@ if (typeof document !== "undefined") {
         $("input-title").value = file.name.replace(/\.[^.]+$/, "");
         updateTextCounters();
       }
+      if (!resume && !aiManual) autoCheckAiFile(file);
       if (resume === "approve") {
         setMsg($("msg-post"), "Original MP4 attached: " + file.name + ". Continuing fingerprint approval...", true);
         approvePost96();
@@ -1089,6 +1120,56 @@ if (typeof document !== "undefined") {
       $("btn-ai-yes").setAttribute("aria-pressed", value === true ? "true" : "false");
       $("btn-ai-no").setAttribute("aria-pressed", value === false ? "true" : "false");
     }
+    var aiManual = false;
+    function applyAiCheck(result) {
+      // A manual Yes/No tap always wins over the auto-check.
+      if (aiManual) return;
+      var note = $("ai-check-note");
+      if (result) {
+        setDeclaredAi(result.isAi);
+        if (note) note.textContent = "Auto-check: " + result.reason + " — " +
+          (result.isAi ? "Yes, AI label on" : "No, no label") + " selected for you. You can change it.";
+      } else {
+        var prevAi = Array.isArray(lastPostings) && lastPostings.some(function (r) {
+          return r && r.aiLabel === "On (AI)"; });
+        if (prevAi) {
+          setDeclaredAi(true);
+          if (note) note.textContent = "Auto-check: no AI sign in this video, but your earlier posts were AI — Yes, AI label on selected. You can change it.";
+        } else {
+          setDeclaredAi(false);
+          if (note) note.textContent = "Auto-check: no AI sign found in the file or title — No, no label selected. If this video is AI, tap Yes.";
+        }
+      }
+      invalidateDraft();
+    }
+    function autoCheckAiText() {
+      var v = selectedVideo || {};
+      applyAiCheck(detectAi([v.name || "", v.fileName || "",
+        $("input-title").value, $("input-caption").value].join(" ")));
+    }
+    function autoCheckAiFile(file) {
+      if (!file || !file.slice) { autoCheckAiText(); return; }
+      var note = $("ai-check-note");
+      if (note && !aiManual) note.textContent = "Auto-check: checking the video file for AI signs...";
+      var head = file.slice(0, 2 * 1024 * 1024);
+      var tail = file.size > 4 * 1024 * 1024 ? file.slice(file.size - 2 * 1024 * 1024) : null;
+      var read = function (blob) {
+        return blob ? blob.arrayBuffer().then(function (buf) {
+          return new TextDecoder("iso-8859-1").decode(buf); }).catch(function () { return ""; })
+          : Promise.resolve("");
+      };
+      Promise.all([read(head), read(tail)]).then(function (parts) {
+        if (aiManual) return;
+        var v = selectedVideo || {};
+        applyAiCheck(detectAi([file.name, v.name || "",
+          $("input-title").value, $("input-caption").value, parts.join(" ")].join(" ")));
+      }).catch(function () { autoCheckAiText(); });
+    }
+    function resetAiCheck() {
+      aiManual = false; setDeclaredAi(null);
+      var note = $("ai-check-note");
+      if (note) note.textContent = "Auto-check runs when you select a video and selects Yes or No for you. You can change it.";
+    }
     function currentDraft() { updateTextCounters();
       var text = trimmedDraftText(state.direction, $("input-title").value, $("input-caption").value);
       return { video: selectedVideo, title: text.title,
@@ -1168,10 +1249,11 @@ if (typeof document !== "undefined") {
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
     $("btn-dir-yt-tt").addEventListener("click", function () { setDirection(DIRECTION_YT_TT); });
     $("btn-dir-tt-yt").addEventListener("click", function () { setDirection(DIRECTION_TT_YT); });
-    $("btn-ai-yes").addEventListener("click", function () { setDeclaredAi(true); });
-    $("btn-ai-no").addEventListener("click", function () { setDeclaredAi(false); });
+    $("btn-ai-yes").addEventListener("click", function () { aiManual = true; setDeclaredAi(true); invalidateDraft(); });
+    $("btn-ai-no").addEventListener("click", function () { aiManual = true; setDeclaredAi(false); invalidateDraft(); });
     ["input-title", "input-caption"].forEach(function (id) {
-      $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft(); });
+      $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft();
+        if (!aiManual && selectedVideo) autoCheckAiText(); });
     });
     ["input-short-url", "input-schedule-time"].forEach(function (id) {
       $(id).addEventListener("input", invalidateDraft);
