@@ -574,3 +574,13 @@ html,body{overflow-x:clip}
 #composer-controls .gallery-btn{min-height:58px;font-size:.98rem;padding:10px 6px}
 #composer-controls .confirm-row{font-size:.85rem;align-items:flex-start}
 #btn-gate-approve-post{width:100%}
+
+/* Publish + Schedule side by side, 2 columns, never stacked (Sultan 2026-12-23) */
+#composer-controls>.publish-row{display:flex;flex-wrap:nowrap;gap:10px;margin:0}
+#composer-controls>.publish-row>.button{flex:1 1 0;min-width:0;width:auto;margin-top:0;padding:14px 6px;font-size:.98rem}
+/* Composer workflow order (Sultan 2026-12-23): video, title/caption,
+   platform, AI, privacy, schedule, fingerprint/confirm, publish/schedule.
+   2 columns inside the same box; box unchanged. */
+#composer-controls>#btn-gate-approve-post{margin-top:0;min-height:56px}
+#composer-controls>.confirm-row{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:12px;min-height:56px;align-items:center}
+#composer-controls .platform-row{display:flex;flex-wrap:wrap;gap:8px}

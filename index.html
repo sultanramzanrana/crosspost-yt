@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=40">
-<script src="app.min.js?v=49" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=41">
+<script src="app.min.js?v=50" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
@@ -99,14 +99,6 @@
 <p class="queue-note">One gallery video, one title, one caption, one schedule. All connected platforms publish at the same time.</p></div>
 <p class="queue-note" id="composer-locked-note">Connect YouTube and TikTok with the same handle to unlock the composer.</p>
 <div id="composer-controls" hidden>
-<div class="field composer-wide"><span class="field-label">Publish at the same time to</span>
-<div class="platform-row">
-<label class="platform-chip"><input type="checkbox" id="platform-youtube" checked disabled> YouTube</label>
-<label class="platform-chip"><input type="checkbox" id="platform-tiktok" checked disabled> TikTok</label>
-<label class="platform-chip is-pending"><input type="checkbox" id="platform-facebook" disabled> Facebook <span class="platform-note">Meta approval pending</span></label>
-<label class="platform-chip is-pending"><input type="checkbox" id="platform-instagram" disabled> Instagram <span class="platform-note">Meta approval pending</span></label>
-</div>
-</div>
 <div class="field" id="gallery-panel"><span class="field-label">Your video</span>
 <label class="button btn w-100 gallery-btn" for="input-gallery-video">Choose video from gallery</label>
 <input class="gallery-input" id="input-gallery-video" type="file" accept="video/*" disabled>
@@ -123,6 +115,14 @@
 <input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="2200"><div class="char-counter" id="title-counter" aria-live="polite">0 / 2200 characters</div></div>
 <div class="field"><label for="input-caption">Caption</label>
 <textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea><div class="char-counter" id="caption-counter" aria-live="polite">0 / 2200 characters</div></div>
+<div class="field composer-wide"><span class="field-label">Publish at the same time to</span>
+<div class="platform-row">
+<label class="platform-chip"><input type="checkbox" id="platform-youtube" checked disabled> YouTube</label>
+<label class="platform-chip"><input type="checkbox" id="platform-tiktok" checked disabled> TikTok</label>
+<label class="platform-chip is-pending"><input type="checkbox" id="platform-facebook" disabled> Facebook <span class="platform-note">Meta approval pending</span></label>
+<label class="platform-chip is-pending"><input type="checkbox" id="platform-instagram" disabled> Instagram <span class="platform-note">Meta approval pending</span></label>
+</div>
+</div>
 <div class="field"><span class="field-label">Post to</span>
 <div class="account-row"><span class="dot"></span><span id="post-to-platform">YouTube + TikTok (Facebook + Instagram after Meta approval)</span><span class="state" id="state-destination">Not connected</span></div>
 </div>
@@ -159,11 +159,11 @@
 <select class="text-input form-control" id="select-yt-privacy" disabled><option value="public" selected>Public</option><option value="private">Private (only me)</option></select></div>
 <p class="queue-note">The AI answer above is applied on YouTube too: AI video, label on; not AI, no label.</p>
 </div>
-<button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
-<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
 <div class="field composer-wide"><label for="input-schedule-time">Schedule date and time (all platforms, same time)</label>
 <input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local">
 <p class="queue-note">One schedule, same title and caption for every platform. Scheduling saves the approved post for that time; your video file is not stored on CrossPost96, so keep it ready and tap Publish to both at the scheduled time until automatic scheduling is live.</p></div>
+<button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
 <div class="publish-row row g-2">
 <button class="button btn col-6" type="button" id="btn-publish" disabled>Publish to both</button>
 <button class="button secondary btn col-6" type="button" id="btn-schedule" disabled>Schedule both</button>

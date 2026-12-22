@@ -895,10 +895,19 @@ if (typeof document !== "undefined") {
           }
           setMsg($("msg-post"),
             "Approved. Publishing to YouTube and TikTok at the same time. Keep this page open...", true);
-          // Both uploads start together from the same gallery file.
-          return Promise.all(targets.map(function (d, idx) {
-            return confirmOne(d, prepared[idx].j.confirmation_token, draft);
-          }));
+          // One upload at a time from the same gallery file: sending
+          // the same large file to both platforms in parallel from a
+          // phone saturates the connection and both fail to fetch.
+          // Sequential keeps one tap = both platforms, reliably.
+          var results = [];
+          var chain = Promise.resolve();
+          targets.forEach(function (d, idx) {
+            chain = chain.then(function () {
+              return confirmOne(d, prepared[idx].j.confirmation_token, draft)
+                .then(function (r) { results.push(r); });
+            });
+          });
+          return chain.then(function () { return results; });
         })
         .then(function (results) {
           if (!results) return;
@@ -1199,15 +1208,11 @@ if (typeof document !== "undefined") {
         if (note) note.textContent = "Auto-check: " + result.reason + " — " +
           (result.isAi ? "Yes, AI label on" : "No, no label") + " selected for you. You can change it.";
       } else {
-        var prevAi = Array.isArray(lastPostings) && lastPostings.some(function (r) {
-          return r && r.aiLabel === "On (AI)"; });
-        if (prevAi) {
-          setDeclaredAi(true);
-          if (note) note.textContent = "Auto-check: no AI sign in this video, but your earlier posts were AI — Yes, AI label on selected. You can change it.";
-        } else {
-          setDeclaredAi(false);
-          if (note) note.textContent = "Auto-check: no AI sign found in the file or title — No, no label selected. If this video is AI, tap Yes.";
-        }
+        // No sign found is not proof it is not AI (signs are often
+        // stripped). Default to Yes, AI label on, so an AI video
+        // never publishes without its label; tap No if not AI.
+        setDeclaredAi(true);
+        if (note) note.textContent = "Auto-check: no AI sign found, so Yes, AI label on is selected to be safe. If this video is not AI, tap No.";
       }
       invalidateDraft();
     }
