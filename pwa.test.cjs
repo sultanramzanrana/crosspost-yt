@@ -31,7 +31,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v13/);
+  assert.match(sw, /crosspost96-pwa-v14/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -45,7 +45,7 @@ test("index links manifest theme install button and pwa script", () => {
   assert.match(html, /name="theme-color" content="#0a0a0a"/);
   assert.match(html, /apple-touch-icon/);
   assert.match(html, /id="btn-install-app"/);
-  assert.match(html, /pwa\.js\?v=2/);
+  assert.match(html, /pwa\.min\.js\?v=3/);
   const pwa = read("pwa.js");
   assert.match(pwa, /beforeinstallprompt/);
   assert.match(pwa, /serviceWorker.*register\("sw\.js"\)/s);

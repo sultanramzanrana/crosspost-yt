@@ -369,3 +369,17 @@ section.wrap .dashboard,section.wrap .connect-panel,section.wrap .card,section.w
   .step-status{margin-left:36px}
   .card,.step{padding:14px 10px}
 }
+
+/* PageSpeed + recheck fixes: no justify gaps, no stretch, compact boxes */
+.hero-lead,.section-lead,.notice p,.page p{text-align:left;hyphens:none}
+.eyebrow,.dash-pill{align-self:flex-start;width:auto;flex:0 0 auto}
+.card .mark{align-self:flex-start;width:auto}
+.kpi-grid{grid-template-columns:1fr 1fr}
+.postings-table th{white-space:normal;word-break:normal;overflow-wrap:normal;line-height:1.25}
+section.wrap{padding:18px 14px}
+section.wrap .dashboard{border:0;box-shadow:none}
+.dash-overview{padding:14px 10px}
+.dash-panel{padding:16px 14px}
+.site-footer .footer-inner{padding:14px 16px;gap:8px}
+.footer-nav{gap:6px}
+@media(max-width:640px){section.wrap{padding:16px 10px}.dash-overview{padding:12px 8px}.dash-panel{padding:14px 10px}.kpi-grid{gap:10px}}

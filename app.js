@@ -372,6 +372,8 @@ if (typeof document !== "undefined") {
       setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (bothLinked ? "Ready" : "Waiting"));
       var addBtn = $("btn-do-add-device"); if (addBtn) addBtn.disabled = !bothLinked && !deviceOn;
       var ready = bothLinked;
+      var cc = $("composer-controls"); if (cc) cc.hidden = !ready;
+      var cn = $("composer-locked-note"); if (cn) cn.hidden = ready;
       ["btn-load-shorts","btn-use-short-url","btn-select-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","btn-schedule","input-short-url","input-title","input-caption","input-schedule-time","input-confirm"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
       var match = sameHandle(state);
       var banner = $("handle-check-result");

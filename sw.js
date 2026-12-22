@@ -1,11 +1,10 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v13";
+var CACHE = "crosspost96-pwa-v14";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./theme.css?v=20", "./app.js?v=32", "./pwa.js?v=2", "./logo.svg",
-  "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css",
+  "./bootstrap-subset.css?v=1", "./theme.min.css?v=22", "./app.min.js?v=34", "./pwa.min.js?v=3", "./logo.svg",
   "./privacy.html", "./terms.html", "./support.html",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png",
@@ -29,9 +28,19 @@ self.addEventListener("fetch", function (event) {
   // Never cache OAuth callback, API or account traffic.
   if (url.pathname.indexOf("callback") >= 0) return;
   if (url.origin !== self.location.origin &&
-      url.pathname.indexOf("/pwa/icon-") !== 0 && url.hostname !== "cdn.jsdelivr.net") return;
+      url.pathname.indexOf("/pwa/icon-") !== 0 && false) return;
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).then(function (res) {
+    // cache-first for versioned static assets (long cache lifetime)
+  if (/[?&]v=/.test(url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
+    event.respondWith(caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.status === 200) { var c2 = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, c2); }); }
+        return res;
+      });
+    }));
+    return;
+  }
+  event.respondWith(fetch(req).then(function (res) {
       // Only the home page may refresh the cached home shell; visiting
       // Privacy/Terms must never overwrite it.
       if (res.ok && (url.pathname === "/" || url.pathname.endsWith("/index.html"))) {
@@ -42,6 +51,16 @@ self.addEventListener("fetch", function (event) {
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         return hit || caches.match("./offline.html");
+      });
+    }));
+    return;
+  }
+  // cache-first for versioned static assets (long cache lifetime)
+  if (/[?&]v=/.test(url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
+    event.respondWith(caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.status === 200) { var c2 = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, c2); }); }
+        return res;
       });
     }));
     return;

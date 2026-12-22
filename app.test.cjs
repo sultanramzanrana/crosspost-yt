@@ -214,7 +214,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=21/);
+  assert.match(html, /theme.min.css\?v=22/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -276,8 +276,8 @@ test("bootstrap 5 grid and utilities with one theme override, no inline style", 
   const pages = ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"];
   for (const f of pages) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
-    assert.match(h, /bootstrap@5\.3\.3\/dist\/css\/bootstrap\.min\.css/);
-    assert.ok(h.indexOf("bootstrap.min.css") < h.indexOf("theme.css"), f + ": theme overrides bootstrap");
+    assert.match(h, /bootstrap-subset\.css\?v=1/); assert.doesNotMatch(h, /cdn\.jsdelivr/);
+    assert.ok(h.indexOf("bootstrap-subset.css") < h.indexOf("theme.min.css"), f + ": theme overrides bootstrap");
     assert.doesNotMatch(h, / style=/);
     assert.doesNotMatch(h, /<style/);
   }
@@ -304,4 +304,23 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
   assert.match(html, /class="dir-arrow"/);
   assert.match(src, /state\.direction = DIRECTION_YT_TT;/);
   assert.match(css, /\.postings-table\{min-width:0;table-layout:fixed/);
+});
+
+test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /app\.min\.js\?v=34/); assert.match(html, /theme\.min\.css\?v=22/);
+  assert.match(html, /id="composer-controls" hidden/);
+  const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
+  assert.ok(sub.length < 6000, "subset small: " + sub.length);
+  for (const cls of [".col-6",".row",".btn",".form-control",".table-responsive"]) assert.ok(sub.includes(cls), cls);
+  const minCss = fs.readFileSync(path.join(__dirname, "theme.min.css"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  assert.ok(minCss.length < css.length);
+  assert.match(css, /PageSpeed \+ recheck fixes/);
+  assert.match(css, /\.hero-lead,\.section-lead,\.notice p,\.page p\{text-align:left;hyphens:none\}/);
+  const minJs = fs.readFileSync(path.join(__dirname, "app.min.js"), "utf8");
+  assert.ok(minJs.length < fs.readFileSync(path.join(__dirname, "app.js"), "utf8").length);
+  const headers = fs.readFileSync(path.join(__dirname, "_headers"), "utf8");
+  assert.match(headers, /max-age=31536000, immutable/);
 });
