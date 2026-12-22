@@ -412,7 +412,7 @@ if (typeof document !== "undefined") {
     }
     function doPost(mode) {
       var draft = currentDraft();
-      // Plan check first (device + handle trial). Expired = upgrade prompt.
+      // Plan check first (handle trial). Expired = upgrade prompt.
       if (api96.deviceId && state.tiktok && state.youtube === state.tiktok) {
         fetch(GATE_API + "/plan/check", { method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -891,14 +891,29 @@ if (typeof document !== "undefined") {
     var hasSavedDevice = false;
     try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
     if (state.youtube && state.tiktok && state.youtube === state.tiktok) $("panel-device").hidden = false;
+    function renderUsage(j) {
+      var u = (j && j.usage) || {}, plan = (j && j.plan) || {};
+      var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
+      set("usage-handle", "Handle: " + (state.tiktok ? "@" + state.tiktok : "not connected yet"));
+      set("usage-posts", "Posts today: " + (u.posts_today || 0) + " · Total: " + (u.posts_total || 0));
+      set("usage-directions", "YouTube \u2192 TikTok: " + (u.youtube_to_tiktok || 0) +
+        " · TikTok \u2192 YouTube: " + (u.tiktok_to_youtube || 0) +
+        " · Scheduled: " + (u.scheduled_total || 0));
+      set("usage-plan", "Plan days left: one direction " + (plan.single_days_left ?? 90) +
+        " · both directions " + (plan.both_days_left ?? 30) +
+        " · scheduling " + (plan.schedule_days_left ?? 15));
+      set("usage-device", "Device: " + (api96.deviceId ? "added, linked to your handle" : "not added yet") +
+        " · Devices linked: " + (u.devices_linked || (api96.deviceId ? 1 : 0)));
+    }
+    renderUsage(null);
     (hasSavedDevice ? api96Init() : Promise.resolve(null)).then(function () {
-      if (api96.deviceId && state.tiktok) {
+      if (state.tiktok) {
         fetch(GATE_API + "/plan/status", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
             direction: state.direction, mode: "publish", touch: false }) })
           .then(function (r) { return r.json(); })
-          .then(function (j) { if (j.plan) setMsg($("msg-plan"), planSummary(j.plan), true); })
+          .then(function (j) { if (j.plan) setMsg($("msg-plan"), planSummary(j.plan), true); renderUsage(j); })
           .catch(function () {});
       }
     });
