@@ -383,3 +383,23 @@ section.wrap .dashboard{border:0;box-shadow:none}
 .site-footer .footer-inner{padding:14px 16px;gap:8px}
 .footer-nav{gap:6px}
 @media(max-width:640px){section.wrap{padding:16px 10px}.dash-overview{padding:12px 8px}.dash-panel{padding:14px 10px}.kpi-grid{gap:10px}}
+
+/* Header/footer logo: cross arrows + 96, big and clear, name side by side */
+.brand{gap:12px}
+.brand img{width:56px;height:56px;flex:0 0 56px;border-radius:14px}
+.brand-text{display:flex;flex-direction:column;justify-content:center}
+.brand-name{font-size:1.34rem}
+.footer-brand{gap:14px}
+.footer-brand img{width:64px;height:64px;flex:0 0 64px;border-radius:16px}
+.footer-brand-name{font-size:1.55rem;font-weight:850;letter-spacing:-.03em;color:#fff;white-space:nowrap}
+.footer-brand-name span{color:var(--orange)}
+@media(max-width:640px){
+  .header-inner{padding:8px 10px;gap:8px}
+  .brand{gap:9px}
+  .brand img{width:50px;height:50px;flex-basis:50px;border-radius:13px}
+  .brand-name{font-size:1.08rem}
+  .brand-sub{font-size:.52rem;letter-spacing:.13em}
+  .site-nav a{padding:7px 4px;font-size:.8rem}
+  .footer-brand img{width:64px;height:64px;flex-basis:64px}
+  .footer-brand-name{font-size:1.5rem}
+}
