@@ -286,7 +286,7 @@ if (typeof document !== "undefined") {
       if (isValidHandle(saved.tiktok || "") && state.tiktokProof) {
         state.tiktok = saved.tiktok; state.tiktokReal = true;
       }
-      state.direction = normalizeDirection(saved.direction);
+      state.direction = DIRECTION_YT_TT;
       state.tiktokScopes = state.tiktok ? (saved.tiktokScopes || "") : "";
       state.youtubeUploadGranted = state.youtube && saved.youtubeUploadGranted === true;
     } catch (e) { /* demo state is optional */ }
@@ -364,11 +364,15 @@ if (typeof document !== "undefined") {
       return proof ? { Authorization: "Bearer " + proof } : {};
     }
     function refresh() {
-      $("state-youtube").textContent = state.youtube
-        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " confirmed by Google"
-        : (state.youtubeTitle ? state.youtubeTitle + " (no @handle on channel; add a handle on YouTube, then reconnect)" : "Not connected");
-      $("state-tiktok").textContent = state.tiktok
-        ? "@" + state.tiktok + " connected via TikTok Login Kit" : "Not connected";
+      var setStep = function (id, ok, text) { var el = $(id); if (el) { el.textContent = text; el.classList.toggle("is-ok", !!ok); } };
+      setStep("status-step-youtube", !!state.youtube, state.youtube ? "@" + state.youtube : "Not connected");
+      setStep("status-step-tiktok", !!state.tiktok, state.tiktok ? "@" + state.tiktok : "Not connected");
+      var bothLinked = !!(state.youtube && state.tiktok && state.youtube === state.tiktok);
+      var deviceOn = $("btn-do-add-device") && $("btn-do-add-device").classList.contains("is-on");
+      setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (bothLinked ? "Ready" : "Waiting"));
+      var addBtn = $("btn-do-add-device"); if (addBtn) addBtn.disabled = !bothLinked && !deviceOn;
+      var ready = bothLinked;
+      ["btn-load-shorts","btn-use-short-url","btn-select-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","btn-schedule","input-short-url","input-title","input-caption","input-schedule-time","input-confirm"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -391,13 +395,12 @@ if (typeof document !== "undefined") {
       $("btn-dir-tt-yt").className = "direction-btn" + (reverse ? " is-active" : "");
       $("btn-dir-yt-tt").setAttribute("aria-pressed", reverse ? "false" : "true");
       $("btn-dir-tt-yt").setAttribute("aria-pressed", reverse ? "true" : "false");
-      $("direction-note").textContent = meta.note;
+      var dest = $("post-to-platform"); if (dest) dest.textContent = meta.destination;
+      var destState = $("state-destination");
+      if (destState) { var dh = reverse ? state.youtube : state.tiktok; destState.textContent = dh ? "@" + dh + " connected" : "Not connected"; }
       $("btn-load-shorts").textContent = meta.loadLabel;
       $("label-short-url").textContent = meta.pasteLabel;
       $("input-short-url").placeholder = meta.pastePlaceholder;
-      $("composer-note").textContent = reverse
-        ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short. One connect covers both directions; nothing posts without confirmation."
-        : "Preview only on this device. Nothing uploads until TikTok approval and your explicit confirmation.";
       save();
     }
     function invalidateDraft() {
@@ -930,11 +933,6 @@ if (typeof document !== "undefined") {
       $("btn-ai-no").className = "direction-btn" + (value === false ? " is-active" : "");
       $("btn-ai-yes").setAttribute("aria-pressed", value === true ? "true" : "false");
       $("btn-ai-no").setAttribute("aria-pressed", value === false ? "true" : "false");
-      $("ai-note").textContent = value === true
-        ? "Declared AI: this post will carry the AI-generated content label."
-        : value === false
-          ? "Declared not AI: this post will not carry an AI label."
-          : "Choose one for this post. AI label is applied only if you declare AI.";
     }
     function currentDraft() { return { video: selectedVideo, title: $("input-title").value,
       caption: $("input-caption").value, confirmed: $("input-confirm").checked,
@@ -970,6 +968,7 @@ if (typeof document !== "undefined") {
         if (on) localStorage.setItem("crosspost96-96-activated", state.tiktok || "");
         else localStorage.removeItem("crosspost96-96-activated");
       } catch (e) {}
+      refresh();
     }
     function addDevice() {
       if (!state.youtube || !state.tiktok || state.youtube !== state.tiktok) {

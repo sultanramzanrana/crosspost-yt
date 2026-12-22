@@ -214,7 +214,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=20/);
+  assert.match(html, /theme\.css\?v=21/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -282,10 +282,26 @@ test("bootstrap 5 grid and utilities with one theme override, no inline style", 
     assert.doesNotMatch(h, /<style/);
   }
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  for (const cls of ["row g-3","col-6 col-md-4","col-12 col-md-4","col-6 col-md-3","col-6 col-lg-3","col-12 col-lg-6","container-fluid","d-flex","form-control","table-responsive","btn w-100"]) {
+  for (const cls of ["row g-3","col-6 col-md-4","col-12 col-md-4","col-6 col-md-3","col-6 col-lg-3","col-12 col-lg-7","container-fluid","d-flex","form-control","table-responsive","btn w-100"]) {
     assert.ok(html.includes(cls), "missing bootstrap class " + cls);
   }
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
   assert.match(css, /Bootstrap 5 method/);
   assert.match(css, /--bs-primary:#f97316/);
+});
+
+test("browser-check: boxed sections, one-row header, gated controls, destination only", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(css, /section\.wrap\{background:var\(--card\);border:1px solid/);
+  assert.match(css, /\.header-inner\{flex-wrap:nowrap!important/);
+  assert.doesNotMatch(html, /hero-card/);
+  assert.match(html, /id="btn-do-add-device" aria-pressed="false" disabled/);
+  assert.match(html, /id="post-to-platform">TikTok</);
+  assert.doesNotMatch(html, /id="state-youtube"|id="state-tiktok"|direction-note|composer-note|ai-note/);
+  assert.match(html, /class="dir-arrow"/);
+  assert.match(src, /state\.direction = DIRECTION_YT_TT;/);
+  assert.match(css, /\.postings-table\{min-width:0;table-layout:fixed/);
 });
