@@ -528,12 +528,12 @@ if (typeof document !== "undefined") {
     }
     function gateLogin() {
       var f = gateFields();
-      if (!f.username) { gateMsg("96 login: enter your MSR 4096 username first.", false); return Promise.reject(new Error("username")); }
+      if (!f.username) { gateMsg("96 login: enter your MSR 4096 username, email or phone first.", false); return Promise.reject(new Error("username")); }
       if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no device/fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
       return msrPost("/auth/login/options", { username: f.username, method: "fingerprint", kind: "fingerprint" })
         .then(function (opt) { var pk = opt.publicKey || opt.options || opt; if (pk.publicKey) pk = pk.publicKey;
           pk.challenge = ub64(pk.challenge); pk.userVerification = "required";
-          pk.allowCredentials = (pk.allowCredentials || []).map(function (c) { return { type: "public-key", id: ub64(c.id), transports: c.transports || undefined }; });
+          if (!pk.allowCredentials || !pk.allowCredentials.length) throw new Error("96: no fingerprint registered for msr4096.com on this account. Tap Add fingerprint with a new username."); pk.allowCredentials = (pk.allowCredentials || []).map(function (c) { return { type: "public-key", id: ub64(c.id), transports: c.transports || undefined }; });
           gateMsg("Approve with your fingerprint...", true);
           return navigator.credentials.get({ publicKey: pk }).then(function (cred) {
             return msrPost("/auth/login/verify", { challengeId: opt.challengeId, pendingId: opt.pendingId,
@@ -569,6 +569,6 @@ if (typeof document !== "undefined") {
     $("btn-gate-add-fingerprint").addEventListener("click", function () { gateRegister("fingerprint"); });
     $("btn-gate-login").addEventListener("click", function () { gateLogin(); });
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
-    refresh(); showGoogleResult(); gateActiveCheck();
+    try { var savedU = localStorage.getItem("crosspost96-msr-username"); if (savedU) $("input-msr-username").value = savedU; $("input-msr-username").addEventListener("change", function () { localStorage.setItem("crosspost96-msr-username", $("input-msr-username").value.trim().toLowerCase()); }); } catch (e) {} refresh(); showGoogleResult(); gateActiveCheck();
   });
 }
