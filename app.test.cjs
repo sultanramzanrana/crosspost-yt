@@ -1,0 +1,157 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const app = require("./app.js");
+
+const video = { name: "clip.mp4", size: 2048, type: "video/mp4", duration: 20 };
+const short = { source: "youtube", name: "My Short", youtubeUrl: "https://youtube.com/shorts/abc123XYZ", videoId: "abc123XYZ" };
+
+function connected() {
+  const s = app.createState();
+  app.connect(s, "youtube", "@beastmodeasia");
+  app.connect(s, "tiktok", "@beastmodeasia");
+  return s;
+}
+const draft = (over) => Object.assign(
+  { video, title: "T", caption: "C", confirmed: true, gateApproved: true }, over || {});
+
+test("normalize + valid handle", () => {
+  assert.equal(app.normalizeHandle(" @BeastModeAsia "), "beastmodeasia");
+  assert.equal(app.isValidHandle("beastmodeasia"), true);
+  assert.equal(app.isValidHandle("x"), false);
+});
+test("same-handle pass and mismatch", () => {
+  assert.equal(app.sameHandle(connected()), true);
+  const s = app.createState();
+  app.connect(s, "youtube", "@aone");
+  const r = app.connect(s, "tiktok", "@btwo");
+  assert.equal(r.match, false);
+});
+test("video file detection", () => {
+  assert.equal(app.isVideoFile(video), true);
+  assert.equal(app.isVideoFile({ name: "photo.jpg", type: "image/jpeg" }), false);
+  assert.equal(app.isVideoFile(null), false);
+});
+test("format bytes and duration", () => {
+  assert.equal(app.formatBytes(2048), "2.0 KB");
+  assert.equal(app.formatDuration(65), "1:05");
+  assert.equal(app.formatDuration(null), "duration unknown");
+});
+test("parse YouTube Shorts urls", () => {
+  assert.equal(app.parseYouTubeShortUrl("https://youtube.com/shorts/abc123XYZ"), "abc123XYZ");
+  assert.equal(app.parseYouTubeShortUrl("https://www.youtube.com/watch?v=abc123XYZ"), "abc123XYZ");
+  assert.equal(app.parseYouTubeShortUrl("https://example.com/nope"), null);
+});
+test("selected video: file or YouTube Short", () => {
+  assert.equal(app.hasSelectedVideo(video), true);
+  assert.equal(app.hasSelectedVideo(short), true);
+  assert.equal(app.hasSelectedVideo(null), false);
+  assert.equal(app.hasSelectedVideo({ source: "youtube", youtubeUrl: "bad" }), false);
+});
+test("publish blocked without selected video", () => {
+  const r = app.createPost(connected(), draft({ video: null }), "publish");
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /Select a video first/);
+});
+test("publish blocked unconnected / mismatch / no confirmation / empty title", () => {
+  assert.equal(app.createPost(app.createState(), draft(), "publish").ok, false);
+  const s = app.createState();
+  app.connect(s, "youtube", "@aone"); app.connect(s, "tiktok", "@btwo");
+  assert.equal(app.createPost(s, draft(), "publish").ok, false);
+  assert.equal(app.createPost(connected(), draft({ confirmed: false }), "publish").ok, false);
+  assert.equal(app.createPost(connected(), draft({ title: "" }), "publish").ok, false);
+  assert.equal(app.createPost(connected(), draft({ caption: "" }), "publish").ok, false);
+});
+test("publish with local file: Live preview, AI label on", () => {
+  const r = app.createPost(connected(), draft(), "publish");
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.status, "Live preview");
+  assert.equal(r.entry.aiLabel, true);
+  assert.equal(r.entry.videoName, "clip.mp4");
+});
+test("publish with YouTube Short selection", () => {
+  const r = app.createPost(connected(), draft({ video: short }), "publish");
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.videoSource, "youtube");
+  assert.equal(r.entry.youtubeUrl, short.youtubeUrl);
+});
+test("schedule with selected video: Queued", () => {
+  const r = app.createPost(connected(), draft({ video: short }), "schedule");
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.status, "Queued");
+});
+
+test("shorts batch of five with next/previous pages", () => {
+  const items = Array.from({length:13},(_,i)=>i+1);
+  assert.deepEqual(app.batchPage(items,1).items,[1,2,3,4,5]);
+  assert.deepEqual(app.batchPage(items,2).items,[6,7,8,9,10]);
+  const last=app.batchPage(items,3);
+  assert.deepEqual(last.items,[11,12,13]); assert.equal(last.pages,3);
+  assert.equal(last.hasNext,false); assert.equal(last.hasPrev,true);
+  assert.equal(app.batchPage(items,99).page,3);
+  assert.equal(app.batchPage([],1).pages,1);
+});
+
+test("96 security never blocks normal publish", () => {
+  const r = app.createPost(connected(), draft({ gateApproved: false }), "publish");
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.security96, "background");
+  assert.equal(r.entry.gate96Approved, false);
+});
+test("gate binding key changes with caption", () => {
+  const s = connected();
+  assert.notEqual(app.gateBindingKey(s, draft()), app.gateBindingKey(s, draft({ caption: "Other" })));
+});
+
+test("direction switcher labels both ways", () => {
+  assert.equal(app.directionMeta("tiktok-to-youtube").loadLabel, "Load my TikTok videos");
+  assert.equal(app.directionMeta("youtube-to-tiktok").loadLabel, "Load my YouTube Shorts");
+  assert.equal(app.parseTikTokVideoUrl("https://www.tiktok.com/@beastmodeasia/video/123456789"), "123456789");
+});
+test("reverse post entry is honest, no fake live claim", () => {
+  const s = connected(); s.direction = "tiktok-to-youtube";
+  const video = { source: "tiktok", name: "TikTok video 123456789",
+    tiktokUrl: "https://www.tiktok.com/@beastmodeasia/video/123456789" };
+  const r = app.createPost(s, draft({ video }), "publish");
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.direction, "tiktok-to-youtube");
+  assert.match(r.entry.note, /video\.list/);
+  assert.notEqual(app.gateBindingKey(s, draft({ video })),
+    app.gateBindingKey(connected(), draft({ video })));
+});
+
+test("plan lock and habit streak/queue reminder", () => {
+  assert.equal(app.PLAN.singleDays, 90);
+  assert.equal(app.PLAN.bothDays, 30);
+  assert.equal(app.PLAN.scheduleDays, 15);
+  assert.match(app.planSummary({ single_days_left: 90, both_days_left: 30, schedule_days_left: 15 }),
+    /First direction free: 90 days left/);
+  assert.equal(app.streakCount(["2026-12-20", "2026-12-21", "2026-12-22"], "2026-12-22"), 3);
+  assert.equal(app.streakCount(["2026-12-20"], "2026-12-22"), 0);
+  assert.match(app.habitReminder({ days: ["2026-12-21"], queue: [] }, "2026-12-22"), /streak is waiting/);
+  assert.match(app.habitReminder({ days: ["2026-12-22"], queue: [{ title: "x" }] }, "2026-12-22"), /Queue ready: 1/);
+});
+test("posting record row shows post/cross/title/date/approved by", () => {
+  const r = app.postingRow({ post: "https://youtube.com/shorts/abc12345",
+    cross: "youtube -> tiktok", title: "My Title", date: "2026-12-22T16:51:00.000Z",
+    approved_by: { handle: "beastmodeasia", device_id: "dev96-1" }, status: "approved" });
+  assert.equal(r.cross, "youtube -> tiktok");
+  assert.equal(r.title, "My Title");
+  assert.match(r.approvedBy, /@beastmodeasia · device dev96-1/);
+  assert.equal(r.date, "2026-12-22T16:51:00.000Z");
+});
+test("pricing lock shown in plan constants", () => {
+  assert.equal(app.PLAN.oneDirectionUsd, 5);
+  assert.equal(app.PLAN.bothDirectionsUsd, 9);
+  assert.equal(app.PLAN.scheduleAddonUsd, 3);
+  assert.equal(app.PLAN.extraHandleUsd, 5);
+});
+
+test("device history shows removed previous device, one active", () => {
+  const label = app.deviceHistoryLabel([
+    { device_id: "dev-old", status: "removed", added_at: Date.UTC(2026,11,20), removed_at: Date.UTC(2026,11,22) },
+    { device_id: "dev-new", status: "active", added_at: Date.UTC(2026,11,22) }]);
+  assert.match(label, /dev-old \(removed 2026-12-22\)/);
+  assert.match(label, /dev-new \(active, added 2026-12-22\)/);
+  assert.equal(app.deviceHistoryLabel([]), "Devices: none added yet");
+});

@@ -230,6 +230,17 @@ function postingRow(p) {
     status: p.status || ""
   };
 }
+function deviceHistoryLabel(devices) {
+  var devs = Array.isArray(devices) ? devices : [];
+  if (!devs.length) return "Devices: none added yet";
+  return "Devices: " + devs.map(function (d) {
+    if (d.status === "removed" || d.status === "revoked")
+      return d.device_id + " (removed" +
+        (d.removed_at ? " " + new Date(d.removed_at).toISOString().slice(0, 10) : "") + ")";
+    return d.device_id + " (active, added " +
+      new Date(d.added_at).toISOString().slice(0, 10) + ")";
+  }).join(" \u00b7 ");
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
@@ -249,7 +260,8 @@ if (typeof module !== "undefined" && module.exports) {
     parseTikTokVideoUrl: parseTikTokVideoUrl,
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
-    streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow
+    streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
+    deviceHistoryLabel: deviceHistoryLabel
   };
 }
 
@@ -903,7 +915,10 @@ if (typeof document !== "undefined") {
             .then(function (resp) { return resp.json().then(function (j) { return { status: resp.status, j: j }; }); })
             .then(function (res) {
               if (!res.j.ok) { deviceMsg("Device not added: " + (res.j.error || "handle check failed"), false); return null; }
-              deviceMsg("Device added and bound to @" + state.tiktok + ". Handle and plan stay the same on every device. 96 Security active, ignition on.", true);
+              var removedCount = (res.j.removed_devices || []).length;
+              deviceMsg("Device added and bound to @" + state.tiktok + ". " +
+                (removedCount ? "Previous device removed. " : "") +
+                "This is now your only active device. Handle and plan stay the same. 96 Security active, ignition on.", true);
               renderPostings(res.j); loadPostings();
               return r;
             })
@@ -957,13 +972,8 @@ if (typeof document !== "undefined") {
         });
         body.appendChild(tr);
       });
-      var devs = (j && j.devices) || [];
       var dh = $("devices-history");
-      if (dh) dh.textContent = devs.length
-        ? "Devices: " + devs.map(function (d) {
-            return d.device_id + " (" + d.status + ", added " +
-              new Date(d.added_at).toISOString().slice(0, 10) + ")"; }).join(" · ")
-        : "Devices: none added yet";
+      if (dh) dh.textContent = deviceHistoryLabel((j && j.devices) || []);
     }
     function loadPostings() {
       if (!state.tiktok) { renderPostings(null); return Promise.resolve(null); }
