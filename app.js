@@ -968,14 +968,14 @@ if (typeof document !== "undefined") {
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
-        td.colSpan = 6; td.style.padding = "6px";
+        td.colSpan = 6;
         td.textContent = "No approved postings yet. Every approved posting will be recorded here.";
         tr.appendChild(td); body.appendChild(tr);
       }
       rows.forEach(function (p) {
         var r = postingRow(p); var tr = document.createElement("tr");
         [r.post, r.cross, r.title, r.date, r.approvedBy, r.status].forEach(function (v) {
-          var td = document.createElement("td"); td.style.padding = "6px";
+          var td = document.createElement("td");
           td.textContent = v; tr.appendChild(td);
         });
         body.appendChild(tr);

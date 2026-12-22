@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=11">
-<script src="app.js?v=24" defer></script>
+<link rel="stylesheet" href="theme.css?v=12">
+<script src="app.js?v=25" defer></script>
 <script src="pwa.js?v=1" defer></script>
 </head>
 <body>
@@ -32,6 +32,7 @@
 <span class="eyebrow">Fingerprint operated</span>
 <h1>Your Shorts. Your handle. <span>Posted right.</span></h1>
 <p class="hero-lead">CrossPost96 publishes your own original short videos between your YouTube channel and your TikTok account with the exact same handle, in either direction. No mismatched accounts, no silent posting, no missing AI label.</p>
+<div class="trust-row"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> always on</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
 </div>
 <div class="hero-card" id="connect">
 <h2>Connect your accounts</h2>
@@ -48,25 +49,26 @@
 </section>
 
 <section class="wrap" id="connect-section">
+<p class="kicker">Start here</p>
 <h2 class="section-title">Connect your accounts</h2>
 <p class="section-lead">Step 1 connect YouTube with Google, step 2 connect TikTok Login Kit, step 3 add this device. CrossPost96 checks the exact same handle on the server before anything can post.</p>
 <div class="connect-grid">
 <div class="connect-panel" id="panel-youtube" hidden>
-<h3>1. YouTube</h3>
+<h3><span class="step-dot" aria-hidden="true">1</span>YouTube</h3>
 <div class="field"><label for="input-youtube">YouTube handle</label>
 <input class="text-input" id="input-youtube" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
 <button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
 <p class="msg" id="msg-youtube" hidden></p>
 </div>
 <div class="connect-panel" id="panel-tiktok" hidden>
-<h3>2. TikTok</h3>
+<h3><span class="step-dot" aria-hidden="true">2</span>TikTok</h3>
 <div class="field"><label for="input-tiktok">TikTok handle</label>
 <input class="text-input" id="input-tiktok" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
 <button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
 <p class="msg" id="msg-tiktok" hidden></p>
 </div>
 <div class="connect-panel" id="panel-device" hidden>
-<h3>3. Add device</h3>
+<h3><span class="step-dot" aria-hidden="true">3</span>Add device</h3>
 <p>After both accounts are linked: one tap. Fingerprint operated. Adding this device removes your previous device; your handle and plan stay the same.</p>
 <button class="button" type="button" id="btn-do-add-device">Add device</button>
 <p class="msg" id="msg-device-panel" hidden></p>
@@ -76,6 +78,7 @@
 </section>
 
 <section class="wrap" id="gate96">
+<p class="kicker">Security</p>
 <h2 class="section-title">96 Security</h2>
 <p class="section-lead"><span class="badge">Fingerprint operated</span></p>
 <div class="connect-panel">
@@ -88,6 +91,7 @@
 </div>
 </section>
 <section class="wrap" id="dashboard">
+<p class="kicker">Publish</p>
 <h2 class="section-title">One composer. Every post under control.</h2>
 <p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard shows the status of every post, per platform, with its live link.</p>
 <div class="dashboard">
@@ -156,9 +160,9 @@
 <p class="queue-note" id="usage-device">Device: not added yet · Streak: none · Queue: 0</p>
 <p class="queue-note">Lost your device? Log in on the new device with the same YouTube and TikTok handles, then add the new device. The previous device is removed automatically and shown as removed in your device history below. Your handle and plan stay the same, and only one device stays active.</p>
 <strong>Your posting record</strong>
-<div style="overflow-x:auto"><table id="postings-table" style="width:100%;border-collapse:collapse;font-size:14px">
-<thead><tr><th style="text-align:left;padding:6px">Post</th><th style="text-align:left;padding:6px">Cross</th><th style="text-align:left;padding:6px">Title</th><th style="text-align:left;padding:6px">Date</th><th style="text-align:left;padding:6px">Approved by</th><th style="text-align:left;padding:6px">Status</th></tr></thead>
-<tbody id="postings-body"><tr><td colspan="6" style="padding:6px">No approved postings yet. Every approved posting will be recorded here.</td></tr></tbody>
+<div class="table-scroll"><table class="postings-table" id="postings-table">
+<thead><tr><th>Post</th><th>Cross</th><th>Title</th><th>Date</th><th>Approved by</th><th>Status</th></tr></thead>
+<tbody id="postings-body"><tr><td colspan="6">No approved postings yet. Every approved posting will be recorded here.</td></tr></tbody>
 </table></div>
 <p class="queue-note" id="devices-history">Devices: none added yet</p>
 </div>
@@ -180,6 +184,7 @@
 </section>
 
 <section class="wrap" id="how-it-works">
+<p class="kicker">The flow</p>
 <h2 class="section-title">How it works</h2>
 <p class="section-lead">One clear flow, from your channel to a live post you approved.</p>
 <div class="steps">
@@ -194,20 +199,22 @@
 </section>
 
 <section class="wrap" id="pricing">
+<p class="kicker">Plans</p>
 <h2 class="section-title">Pricing</h2>
 <p class="section-lead">Start free. Pay only when your free period ends. Payment is not added yet, so no charge is made today.</p>
 <div class="cards">
 <div class="card"><div class="mark">$5</div><h3>One direction</h3><p>YouTube → TikTok or TikTok → YouTube. Free for 3 months, then $5/month.</p></div>
-<div class="card"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
+<div class="card featured"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
 <div class="card"><div class="mark">+$3</div><h3>Scheduling</h3><p>Schedule posts ahead. Free for 15 days, then +$3/month.</p></div>
 <div class="card"><div class="mark">+$5</div><h3>Extra handle</h3><p>Add another same-handle account pair for +$5/month.</p></div>
 </div>
 </section>
 
 <section class="wrap">
+<p class="kicker">Trust</p>
 <h2 class="section-title">Built to be trusted</h2>
 <p class="section-lead">Three rules that never switch off.</p>
-<div class="cards">
+<div class="cards three">
 <div class="card"><div class="mark">96</div><h3>Same handle, always</h3><p>Only the exact same handle on YouTube and TikTok can connect and post. Checked at connect and again before publishing.</p></div>
 <div class="card"><div class="mark">AI</div><h3>AI label always on</h3><p>AI-generated videos are published with the AI-generated content label turned on. There is no off switch.</p></div>
 <div class="card"><div class="mark">✓</div><h3>You confirm every post</h3><p>Every post needs your explicit confirmation for that exact video and caption. One approval cannot be reused.</p></div>
