@@ -115,3 +115,6 @@ textarea.text-input{resize:vertical}
 .direction-btn.is-active{background:var(--orange);color:var(--black)}
 .direction-btn:hover,.direction-btn:focus{border-color:var(--orange)}
 @media(max-width:420px){.direction-btn{font-size:.95rem;padding:12px 4px}}
+
+.plan-box{border:2px solid #fed7aa;background:var(--soft);border-radius:16px;padding:18px;margin-top:18px}
+.plan-box .badge{background:var(--black);color:var(--orange);font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px}

@@ -176,6 +176,47 @@ function gateBindingKey(state, draft) {
     video.youtubeUrl || video.tiktokUrl || video.name || "",
     String(draft.title || "").trim(), String(draft.caption || "").trim()].join("|");
 }
+
+// ---- Plan / habit (Sultan pricing lock, 2026-12-22) ----
+// One direction free 3 months, both directions free 1 month,
+// scheduling free 15 days. Habit: streak, queue ready, reminders,
+// saved defaults. No payment yet; expiry shows a clear upgrade prompt.
+var PLAN = { singleDays: 90, bothDays: 30, scheduleDays: 15 };
+function daysLeft(untilMs, nowMs) {
+  if (!untilMs) return null;
+  return Math.max(0, Math.ceil((untilMs - (nowMs || Date.now())) / 86400000));
+}
+function planSummary(plan, nowMs) {
+  if (!plan) return "Free trial: one direction 3 months, both directions 1 month, scheduling 15 days.";
+  var parts = [];
+  if (plan.single_days_left !== null && plan.single_days_left !== undefined)
+    parts.push("First direction free: " + plan.single_days_left + " days left");
+  if (plan.both_days_left !== null && plan.both_days_left !== undefined)
+    parts.push("Both directions free: " + plan.both_days_left + " days left");
+  if (plan.schedule_days_left !== null && plan.schedule_days_left !== undefined)
+    parts.push("Scheduling free: " + plan.schedule_days_left + " days left");
+  return parts.length ? parts.join(" · ") : "Free trial active.";
+}
+function streakCount(days, today) {
+  var set = {}; (days || []).forEach(function (d) { set[d] = true; });
+  var count = 0; var cursor = new Date(today + "T12:00:00");
+  if (!set[today]) cursor.setDate(cursor.getDate() - 1);
+  while (true) {
+    var key = cursor.toISOString().slice(0, 10);
+    if (!set[key]) break;
+    count += 1; cursor.setDate(cursor.getDate() - 1);
+  }
+  return count;
+}
+function habitReminder(habit, today) {
+  var streak = streakCount(habit && habit.days, today);
+  var queued = habit && habit.queue ? habit.queue.length : 0;
+  if (queued > 0) return "Queue ready: " + queued + " post(s) waiting. Keep your " + streak + "-day streak alive.";
+  if (streak > 0 && !(habit.days || []).includes(today))
+    return "Your " + streak + "-day streak is waiting: post or schedule one video today to keep it.";
+  if (streak > 0) return streak + "-day streak. Queue tomorrow's post now so it is ready.";
+  return "Start your streak: queue one post today, your defaults are saved for next time.";
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
@@ -193,7 +234,9 @@ if (typeof module !== "undefined" && module.exports) {
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
     parseTikTokVideoUrl: parseTikTokVideoUrl,
-    DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT
+    DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
+    PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
+    streakCount: streakCount, habitReminder: habitReminder
   };
 }
 
@@ -231,6 +274,21 @@ if (typeof document !== "undefined") {
       state.tiktokScopes = params.get("tiktok_scopes") || state.tiktokScopes || "";
     }
     if (params.get("youtube_upload_granted") === "1") state.youtubeUploadGranted = true;
+    var habit = { days: [], queue: [], defaults: {} };
+    try { habit = Object.assign(habit, JSON.parse(localStorage.getItem("crosspost96-habit") || "{}")); } catch (e) {}
+    function saveHabit() { try { localStorage.setItem("crosspost96-habit", JSON.stringify(habit)); } catch (e) {} }
+    function todayKey() { return new Date().toISOString().slice(0, 10); }
+    function renderHabit() {
+      var streakEl = $("habit-streak"); if (!streakEl) return;
+      var streak = streakCount(habit.days, todayKey());
+      streakEl.textContent = streak > 0 ? streak + "-day streak" : "No streak yet";
+      $("habit-queue").textContent = habit.queue.length
+        ? "Queue ready: " + habit.queue.length + " post(s)" : "Queue empty";
+      $("habit-reminder").textContent = habitReminder(habit, todayKey());
+      if (habit.defaults.caption && !$("input-caption").value) $("input-caption").value = habit.defaults.caption;
+      if (habit.defaults.time && $("input-schedule-time") && !$("input-schedule-time").value)
+        $("input-schedule-time").value = habit.defaults.time;
+    }
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
@@ -354,6 +412,28 @@ if (typeof document !== "undefined") {
     }
     function doPost(mode) {
       var draft = currentDraft();
+      // Plan check first (device + handle trial). Expired = upgrade prompt.
+      if (api96.deviceId && state.tiktok && state.youtube === state.tiktok) {
+        fetch(GATE_API + "/plan/check", { method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
+            direction: state.direction, mode: mode }) })
+          .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+          .then(function (res) {
+            if (res.j && res.j.plan) setMsg($("msg-plan"), planSummary(res.j.plan), res.status !== 402);
+            if (res.status === 402) {
+              setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
+                "Free trial ended for this. Upgrade to keep posting (payment is not added yet).", false);
+              return;
+            }
+            finishPost(mode, draft);
+          })
+          .catch(function () { finishPost(mode, draft); });
+        return;
+      }
+      finishPost(mode, draft);
+    }
+    function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
       var result = createPost(state, draft, mode);
       var msg = $("msg-post");
@@ -385,6 +465,12 @@ if (typeof document !== "undefined") {
       row.appendChild(body);
       list.prepend(row);
       $("input-confirm").checked = false; gateApproval = null;
+      if (!habit.days.includes(todayKey())) habit.days.push(todayKey());
+      if (mode === "schedule") habit.queue.push({ title: result.entry.title,
+        direction: result.entry.direction, at: ($("input-schedule-time") || {}).value || "" });
+      habit.defaults = { caption: draft.caption, direction: state.direction,
+        time: ($("input-schedule-time") || {}).value || habit.defaults.time || "" };
+      saveHabit(); renderHabit();
       setMsg(msg, result.entry.status + ": \"" + result.entry.title +
         "\" added to your status list (demo).", true);
     }
@@ -502,7 +588,8 @@ if (typeof document !== "undefined") {
         }
         setMsg($("msg-post"), "Loading TikTok videos for @" + state.tiktok + "...", true);
         fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/tiktok/videos", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ handle: state.tiktok }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
             if (!res.ok) throw new Error(res.d.error || "TikTok video list permission needed.");
@@ -511,8 +598,11 @@ if (typeof document !== "undefined") {
           })
           .catch(function (e) {
             applyDirection();
-            setMsg($("msg-post"), (e.message || e) +
-              " Use the Connect reverse permissions button above; no fake list was shown.", false);
+            var detail = (e && e.message) || String(e);
+            if (/failed to fetch/i.test(detail)) detail =
+              "Could not reach the CrossPost96 server. Check your connection and tap Load again.";
+            setMsg($("msg-post"), detail +
+              " If permission is missing, use Connect reverse permissions above; no fake list was shown.", false);
           });
         return;
       }
@@ -793,6 +883,17 @@ if (typeof document !== "undefined") {
       setMsg($("msg-post"), "Opening Google sign-in to allow YouTube upload (youtube.upload)...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start?phase=upload";
     });
-    refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); api96Init();
+    refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
+    api96Init().then(function () {
+      if (api96.deviceId && state.tiktok) {
+        fetch(GATE_API + "/plan/status", { method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
+            direction: state.direction, mode: "publish", touch: false }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j.plan) setMsg($("msg-plan"), planSummary(j.plan), true); })
+          .catch(function () {});
+      }
+    });
   });
 }

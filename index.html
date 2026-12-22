@@ -7,8 +7,8 @@
 <meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos between your YouTube channel and TikTok account with the exact same handle, both directions, with AI-generated content labelled.">
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=9">
-<script src="app.js?v=14" defer></script>
+<link rel="stylesheet" href="theme.css?v=10">
+<script src="app.js?v=15" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -123,11 +123,20 @@
 </div>
 <button class="button" type="button" id="btn-gate-approve-post">Add fingerprint approval (optional)</button>
 <label class="confirm-row"><input type="checkbox" id="input-confirm"> I confirm this exact video and caption, with the AI-generated content label on.</label>
+<div class="field"><label for="input-schedule-time">Schedule time (saved as your default)</label>
+<input class="text-input" id="input-schedule-time" type="time"></div>
 <div class="publish-row">
 <button class="button" type="button" id="btn-publish">Publish now</button>
 <button class="button secondary" type="button" id="btn-schedule">Schedule</button>
 </div>
 <p class="msg" id="msg-post" hidden></p>
+<div class="plan-box" id="plan-box">
+<strong>Your free plan</strong>
+<p class="queue-note">One direction free for 3 months · both directions free for 1 month · scheduling free for 15 days. Your trial is tied to this device and your handle. No payment yet; after a free period ends you will see a clear upgrade prompt.</p>
+<p class="msg ok" id="msg-plan">Free trial: one direction 3 months, both directions 1 month, scheduling 15 days.</p>
+<p class="queue-note"><span class="badge" id="habit-streak">No streak yet</span> <span class="badge" id="habit-queue">Queue empty</span></p>
+<p class="queue-note" id="habit-reminder">Start your streak: queue one post today, your defaults are saved for next time.</p>
+</div>
 <p class="queue-note" id="publish-note">Demo flow: Publish and Schedule add a status entry here only after both accounts are connected with the same handle, a video is selected, and you tick confirmation. Real posting opens after TikTok approval.</p>
 </div>
 <div class="dash-panel">
