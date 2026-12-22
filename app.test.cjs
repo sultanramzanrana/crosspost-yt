@@ -318,7 +318,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=45/); assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /app.min.js\?v=46/); assert.match(html, /theme\.min\.css\?v=38/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -622,10 +622,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=45/);
+  assert.match(html, /app\.min\.js\?v=46/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v36/);
-  assert.match(sw, /app\.min\.js\?v=45/);
+  assert.match(sw, /crosspost96-pwa-v37/);
+  assert.match(sw, /app\.min\.js\?v=46/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Scheduling is record-only until the scheduler is live, so it will not post automatically/);
@@ -689,4 +689,20 @@ test("logout button in header on every page when connected", () => {
   const src = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
   assert.match(src, /btn\.hidden = !connected/);
   assert.match(src, /crosspost96-demo/);
+});
+
+test("use this video confirms already-selected video, one toast only", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // List selection syncs the link box, so Use never reads an empty box.
+  assert.match(src, /\$\("input-short-url"\)\.value = selectedVideo\.youtubeUrl;/);
+  assert.match(src, /\$\("input-short-url"\)\.value = selectedVideo\.tiktokUrl;/);
+  // Empty box + already-selected video confirms it, no paste error.
+  const handler = src.slice(src.indexOf('$("btn-use-short-url")'),
+    src.indexOf("var allShorts"));
+  assert.match(handler, /selectedVideo\.source === "youtube" &&\s*\(!pasted \|\| id === selectedVideo\.videoId\)/);
+  assert.match(handler, /selectedVideo\.source === "tiktok" &&\s*\(!pasted \|\| tid === selectedVideo\.videoId\)/);
+  assert.match(handler, /Video selected: /);
+  // Duplicate toasts replace themselves: repeated taps = one message.
+  assert.match(src, /old\.textContent === text\) old\.remove\(\)/);
 });

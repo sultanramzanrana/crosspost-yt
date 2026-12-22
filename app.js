@@ -500,6 +500,11 @@ if (typeof document !== "undefined") {
     var toastTimers = {};
     function showToast(text, ok) {
       var region = $("toast-region"); if (!region || !text) return;
+      // Duplicate toasts never stack: the same message replaces itself,
+      // so repeated taps show exactly one message.
+      Array.prototype.slice.call(region.children).forEach(function (old) {
+        if (old.textContent === text) old.remove();
+      });
       var toast = document.createElement("button");
       toast.type = "button";
       toast.className = "toast " + (ok ? "ok" : "err");
@@ -940,6 +945,7 @@ if (typeof document !== "undefined") {
 
     function clearVideo() {
       selectedVideo = null;
+      if ($("input-short-url")) $("input-short-url").value = "";
 
       if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
       var preview = $("video-preview");
@@ -990,6 +996,10 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
       showVideoLink(selectedVideo.youtubeUrl, "▶ Watch on YouTube:", false);
+      // Keep the link box in sync with the list selection, so tapping
+      // "Use this video" confirms this video instead of reading an
+      // empty box and erroring.
+      $("input-short-url").value = selectedVideo.youtubeUrl;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
       renderDirect();
@@ -1005,21 +1015,42 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.tiktokUrl;
       meta.hidden = false;
       showVideoLink(selectedVideo.tiktokUrl, "▶ Watch on TikTok:", true);
+      $("input-short-url").value = selectedVideo.tiktokUrl;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
       renderDirect();
     }
     $("btn-use-short-url").addEventListener("click", function () {
+      // A video already picked from the list is already selected:
+      // "Use this video" confirms it (one message), it must never
+      // demand a pasted link for a video that is on screen.
+      var pasted = $("input-short-url").value.trim();
       if (normalizeDirection(state.direction) === DIRECTION_TT_YT) {
-        var tid = parseTikTokVideoUrl($("input-short-url").value);
+        var tid = parseTikTokVideoUrl(pasted);
+        if (selectedVideo && selectedVideo.source === "tiktok" &&
+            (!pasted || tid === selectedVideo.videoId)) {
+          $("input-short-url").value = selectedVideo.tiktokUrl;
+          showVideoLink(selectedVideo.tiktokUrl, "▶ Watch on TikTok:", true);
+          setMsg($("msg-post"), "Video selected: " + selectedVideo.name +
+            ". Check the title, caption and AI answer below, then publish.", true);
+          return;
+        }
         if (!tid) {
           setMsg($("msg-post"), "Paste a valid TikTok video link, for example https://www.tiktok.com/@beastmodeasia/video/VIDEO_ID", false);
           return;
         }
-        selectTikTokVideo(tid, "", $("input-short-url").value.trim());
+        selectTikTokVideo(tid, "", pasted);
         return;
       }
-      var id = parseYouTubeShortUrl($("input-short-url").value);
+      var id = parseYouTubeShortUrl(pasted);
+      if (selectedVideo && selectedVideo.source === "youtube" &&
+          (!pasted || id === selectedVideo.videoId)) {
+        $("input-short-url").value = selectedVideo.youtubeUrl;
+        showVideoLink(selectedVideo.youtubeUrl, "▶ Watch on YouTube:", false);
+        setMsg($("msg-post"), "Video selected: " + selectedVideo.name +
+          ". Check the title, caption and AI answer below, then publish.", true);
+        return;
+      }
       if (!id) {
         setMsg($("msg-post"), "Paste a valid YouTube Shorts link, for example https://youtube.com/shorts/VIDEO_ID", false);
         return;
