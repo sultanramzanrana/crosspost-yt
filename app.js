@@ -538,13 +538,14 @@ if (typeof document !== "undefined") {
       Array.prototype.slice.call(region.children).forEach(function (old) {
         if (old.textContent === text) old.remove();
       });
-      var toast = document.createElement("button");
-      toast.type = "button";
+      // Toasts never block taps: they are tap-through (pointer-events
+      // none in theme.css) so a big message can never cover the
+      // Publish button and eat the tap. Max two at once.
+      var toast = document.createElement("div");
       toast.className = "toast " + (ok ? "ok" : "err");
       toast.textContent = text;
-      toast.addEventListener("click", function () { toast.remove(); });
       region.appendChild(toast);
-      while (region.children.length > 3) region.firstChild.remove();
+      while (region.children.length > 2) region.firstChild.remove();
       setTimeout(function () { toast.classList.add("toast-out"); }, ok ? 4000 : 7000);
       setTimeout(function () { toast.remove(); }, ok ? 4500 : 7500);
     }
@@ -556,6 +557,31 @@ if (typeof document !== "undefined") {
     function proofHeaders() {
       var proof = state.tiktokProof || state.youtubeProof || "";
       return proof ? { Authorization: "Bearer " + proof } : {};
+    }
+    // A hung request must never leave Publish dead and silent: every
+    // check/prepare call times out and the tap gets a plain answer.
+    function fetchWithTimeout(url, opts, ms) {
+      if (typeof AbortController === "undefined") return fetch(url, opts);
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, ms || 10000);
+      var merged = Object.assign({}, opts || {}, { signal: ctl.signal });
+      return fetch(url, merged).then(function (r) {
+        clearTimeout(timer); return r;
+      }, function (e) { clearTimeout(timer); throw e; });
+    }
+    // Draft text/settings survive a refresh (the gallery file itself
+    // cannot), so Publish after refresh does not start from zero.
+    var savedDraft = {};
+    try { savedDraft = JSON.parse(localStorage.getItem("crosspost96-draft") || "{}") || {}; } catch (e) { savedDraft = {}; }
+    function saveDraft() {
+      try {
+        localStorage.setItem("crosspost96-draft", JSON.stringify({
+          title: $("input-title") ? $("input-title").value : "",
+          caption: $("input-caption") ? $("input-caption").value : "",
+          privacy: $("select-privacy") ? $("select-privacy").value : "",
+          ytPrivacy: $("select-yt-privacy") ? $("select-yt-privacy").value : ""
+        }));
+      } catch (e) { /* ignore */ }
     }
     var creatorInfo = null, creatorLoading = false;
     function currentTikTokSettings() {
@@ -590,7 +616,7 @@ if (typeof document !== "undefined") {
       if (avatar && creatorInfo.creator_avatar_url) {
         avatar.src = creatorInfo.creator_avatar_url; avatar.hidden = false;
       } else if (avatar) avatar.hidden = true;
-      var sel = $("select-privacy"), chosen = sel.value;
+      var sel = $("select-privacy"), chosen = sel.value || savedDraft.privacy || "";
       sel.innerHTML = '<option value="">Select privacy</option>';
       (creatorInfo.privacy_level_options || []).forEach(function (o) {
         var op = document.createElement("option");
@@ -614,34 +640,44 @@ if (typeof document !== "undefined") {
           : t.brand_content ? "Your post will be labelled as branded content."
           : t.brand_organic ? "Your post will be labelled as promoting your own brand." : "";
     }
+    var creatorRetries = 0;
     function loadCreatorInfo() {
-      if (creatorLoading || !state.tiktok || state.youtube !== state.tiktok ||
+      if (creatorLoading || creatorInfo || !state.tiktok || state.youtube !== state.tiktok ||
           normalizeDirection(state.direction) === DIRECTION_TT_YT) {
         renderCreatorInfo(); return;
       }
       creatorLoading = true; renderCreatorInfo();
-      fetch(GATE_API + "/tiktok/creator-info", { method: "POST",
+      fetchWithTimeout(GATE_API + "/tiktok/creator-info", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-        body: JSON.stringify({ handle: state.tiktok }) })
+        body: JSON.stringify({ handle: state.tiktok }) }, 12000)
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           creatorLoading = false;
-          if (res.ok && res.j.creator) { creatorInfo = res.j.creator; }
+          if (res.ok && res.j.creator) { creatorInfo = res.j.creator; creatorRetries = 0; }
           else {
             creatorInfo = null;
             var note = $("creator-note");
             if (note) note.textContent = (res.j && res.j.error) ||
-              "TikTok account settings could not be loaded. Reconnect TikTok and try again.";
+              "TikTok account settings could not be loaded. Tap Publish and it will load again.";
             $("creator-name").textContent = "@" + state.tiktok;
+            retryCreatorInfo();
           }
           renderCreatorInfo();
         })
         .catch(function () {
           creatorLoading = false; creatorInfo = null;
           var note = $("creator-note");
-          if (note) note.textContent = "TikTok account settings could not be loaded. Check your connection and tap Publish again.";
+          if (note) note.textContent = "TikTok account settings could not be loaded. Loading again...";
           renderCreatorInfo();
+          retryCreatorInfo();
         });
+    }
+    // One failed settings load must not block Publish forever: retry
+    // automatically, and every Publish tap retries too (in doPost).
+    function retryCreatorInfo() {
+      if (creatorInfo || creatorRetries >= 3) return;
+      creatorRetries++;
+      setTimeout(loadCreatorInfo, 3000);
     }
     function refresh() {
       var setStep = function (id, ok, text) { var el = $(id); if (el) { el.textContent = text; el.classList.toggle("is-ok", !!ok); } };
@@ -768,37 +804,70 @@ if (typeof document !== "undefined") {
     var postInFlight = false;
     var releasePostGuard = null;
     function releasePost() { if (releasePostGuard) releasePostGuard(); }
+    function firstMissingField(error) {
+      var map = [
+        [/gallery|Select a video/, "gallery-panel"],
+        [/video title/, "input-title"],
+        [/caption/, "input-caption"],
+        [/Declare if this video is AI/, "label-ai"],
+        [/privacy|TikTok account settings/, "tiktok-settings"],
+        [/YouTube \(Public or Private\)/, "select-yt-privacy"],
+        [/confirmation box/, "input-confirm"],
+        [/Connect YouTube/, "panel-youtube"],
+        [/Connect TikTok|Handles do not match/, "panel-tiktok"]
+      ];
+      for (var i = 0; i < map.length; i++) {
+        if (map[i][0].test(error || "")) return $(map[i][1]);
+      }
+      return null;
+    }
     function doPost(mode) {
-      if (postInFlight) return;
+      if (postInFlight) {
+        setMsg($("msg-post"), "Already working on it. Keep this page open...", true);
+        return;
+      }
       if (mode !== "schedule") mode = "publish";
       if (mode === "schedule") {
         var when = Date.parse(($("input-schedule-time") || {}).value || "");
         if (!when || when <= Date.now()) {
           setMsg($("msg-post"), "Schedule needs a future date and time. One schedule applies to all platforms.", false);
+          var whenEl = $("input-schedule-time");
+          if (whenEl) whenEl.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
       }
+      // Instant local check first: the tap always answers at once,
+      // with the first missing step only, scrolled into view. The
+      // server plan check never delays or swallows the tap.
+      if (!creatorInfo) loadCreatorInfo();
       var draft = currentDraft();
-      if (!publishErrors(state, draft).length && publishFileError(draft)) {
-        renderDirect();
-        var note = $("official-limit-note");
-        if (note) note.scrollIntoView({ behavior: "smooth", block: "center" });
+      var localErrors = publishErrors(state, draft);
+      if (!localErrors.length && publishFileError(draft)) localErrors = [publishFileError(draft)];
+      if (localErrors.length) {
+        setMsg($("msg-post"), localErrors[0], false);
+        var target = firstMissingField(localErrors[0]);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
       postInFlight = true;
       $("btn-publish").disabled = true; $("btn-schedule").disabled = true;
+      $("btn-publish").textContent = mode === "schedule" ? "Scheduling..." : "Publishing...";
+      setMsg($("msg-post"), mode === "schedule"
+        ? "Scheduling YouTube and TikTok together..."
+        : "Publishing to YouTube and TikTok together. Keep this page open...", true);
       var guardTimer = null;
       releasePostGuard = function () {
         if (guardTimer) clearTimeout(guardTimer);
         guardTimer = null; releasePostGuard = null; postInFlight = false;
         $("btn-publish").disabled = false; $("btn-schedule").disabled = false;
+        $("btn-publish").textContent = "Publish to both";
       };
       guardTimer = setTimeout(releasePost, 300000);
       if (state.tiktok && state.youtube === state.tiktok && (state.tiktokProof || state.youtubeProof)) {
-        fetch(GATE_API + "/plan/check", { method: "POST",
+        fetchWithTimeout(GATE_API + "/plan/check", { method: "POST",
           headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
           body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
-            direction: DIRECTION_TT_YT, mode: mode }) })
+            direction: DIRECTION_TT_YT, mode: mode }) }, 8000)
           .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
           .then(function (res) {
             if (res.j && res.j.plan) renderUsage(res.j);
@@ -816,7 +885,7 @@ if (typeof document !== "undefined") {
       finishPost(mode, draft);
     }
     function prepareOne(direction, draft, mode) {
-      return fetch(GATE_API + "/post/prepare", { method: "POST",
+      return fetchWithTimeout(GATE_API + "/post/prepare", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
         body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
           direction: direction, title: draft.title, caption: draft.caption,
@@ -832,7 +901,7 @@ if (typeof document !== "undefined") {
           tiktok_settings: direction === DIRECTION_YT_TT ? (draft.tiktokSettings || null) : null,
           duration_sec: (draft.video && draft.video.duration) || null,
           gate96_approval_token: direction === DIRECTION_YT_TT &&
-            draft.gateApproved && gateApproval ? gateApproval.token : undefined }) })
+            draft.gateApproved && gateApproval ? gateApproval.token : undefined }) }, 25000)
         .then(function (r) { return r.json().catch(function () { return {}; })
           .then(function (j) { return { status: r.status, j: j }; }); });
     }
@@ -863,7 +932,7 @@ if (typeof document !== "undefined") {
         var fileError = publishFileError(draft);
         if (fileError) errors0.push(fileError);
       }
-      if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false);
+      if (errors0.length) { setMsg($("msg-post"), errors0[0], false);
         releasePost(); return; }
       setMsg($("msg-post"),
         mode === "schedule" ? "Approval received. Scheduling YouTube and TikTok together..." : "Approval received. Preparing YouTube and TikTok together...", true);
@@ -1254,7 +1323,7 @@ if (typeof document !== "undefined") {
     function approvePost96() {
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
-      if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
+      if (errors.length) { setMsg($("msg-post"), errors[0], false); return; }
       // Fingerprint approval never opens the gallery and does not need
       // the file: it binds this exact video, title, caption and AI choice.
       var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
@@ -1329,14 +1398,14 @@ if (typeof document !== "undefined") {
     $("btn-ai-yes").addEventListener("click", function () { aiManual = true; setDeclaredAi(true); invalidateDraft(); });
     $("btn-ai-no").addEventListener("click", function () { aiManual = true; setDeclaredAi(false); invalidateDraft(); });
     ["input-title", "input-caption"].forEach(function (id) {
-      $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft();
+      $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft(); saveDraft();
         if (!aiManual && selectedVideo) autoCheckAiText(); });
     });
-    $("select-yt-privacy").addEventListener("change", invalidateDraft);
+    $("select-yt-privacy").addEventListener("change", function () { invalidateDraft(); saveDraft(); });
     ["select-privacy","check-allow-comment","check-allow-duet","check-allow-stitch",
      "check-commercial","check-brand-organic","check-brand-content"].forEach(function (id) {
       var el = $(id); if (el) el.addEventListener("change", function () {
-        invalidateDraft(); renderCreatorInfo();
+        invalidateDraft(); saveDraft(); renderCreatorInfo();
       });
     });
     $("btn-recovery-copy").addEventListener("click", function () {
@@ -1351,6 +1420,10 @@ if (typeof document !== "undefined") {
       $("recovery-text").textContent = "";
     });
     $("btn-logout").addEventListener("click", logout);
+    if (savedDraft.title) $("input-title").value = savedDraft.title;
+    if (savedDraft.caption) $("input-caption").value = savedDraft.caption;
+    if (savedDraft.ytPrivacy === "private" || savedDraft.ytPrivacy === "public")
+      $("select-yt-privacy").value = savedDraft.ytPrivacy;
     refresh(); applyDirection(); loadCreatorInfo(); showGoogleResult(); gateActiveCheck(); renderHabit();
     try {
       var activatedFor = localStorage.getItem("crosspost96-96-activated") || "";
@@ -1471,6 +1544,7 @@ if (typeof document !== "undefined") {
           localStorage.removeItem("crosspost96-demo");
           localStorage.removeItem("crosspost96-device96");
           localStorage.removeItem("crosspost96-habit");
+          localStorage.removeItem("crosspost96-draft");
           localStorage.removeItem("crosspost96-96-activated");
           sessionStorage.removeItem("msr4096_session");
         } catch (e) {}
