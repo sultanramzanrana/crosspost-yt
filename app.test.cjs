@@ -168,10 +168,10 @@ test("add device: fingerprint permission first, no success message on refresh", 
   assert.doesNotMatch(init, /Device added and bound/,
     "background ignition/refresh must not show device-added success");
   assert.doesNotMatch(src, /deviceMsg\("Fingerprint operated\. Tap Add device/);
-  // One button: Add device -> fingerprint -> "96 Security activated" ON.
+  // One button: Add device -> fingerprint -> "96 Security Activated" ON.
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /btn-gate-continue|Use fingerprint/);
-  assert.match(src, /"96 Security activated"/);
+  assert.match(src, /"96 Security Activated"/);
   assert.match(add, /setDeviceButton\(true\)/);
 });
 test("dashboard KPI, toast vanish, logout clears session", () => {
@@ -214,7 +214,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=19/);
+  assert.match(html, /theme\.css\?v=20/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);

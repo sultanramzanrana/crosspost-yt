@@ -963,7 +963,7 @@ if (typeof document !== "undefined") {
     function deviceMsg(text, ok) { setMsg($("msg-device-panel"), text, ok); }
     function setDeviceButton(on) {
       var b = $("btn-do-add-device"); if (!b) return;
-      b.textContent = on ? "96 Security activated" : "Add device";
+      b.textContent = on ? "96 Security Activated" : "Add device";
       b.classList.toggle("is-on", !!on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
       try {
