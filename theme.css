@@ -118,3 +118,6 @@ textarea.text-input{resize:vertical}
 
 .plan-box{border:2px solid #fed7aa;background:var(--soft);border-radius:16px;padding:18px;margin-top:18px}
 .plan-box .badge{background:var(--black);color:var(--orange);font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px}
+
+.install-button{background:var(--orange);border-color:var(--orange);color:var(--black)}
+.install-button:hover,.install-button:focus{background:var(--black);border-color:var(--black);color:#fff}

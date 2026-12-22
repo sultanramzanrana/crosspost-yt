@@ -1,0 +1,54 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const dir = __dirname;
+const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
+function pngSize(file) {
+  const b = fs.readFileSync(path.join(dir, file));
+  assert.equal(b.subarray(1, 4).toString(), "PNG");
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+test("manifest installable fields and theme", () => {
+  const m = JSON.parse(read("manifest.webmanifest"));
+  assert.equal(m.name, "CrossPost96");
+  assert.equal(m.short_name, "CrossPost96");
+  assert.equal(m.display, "standalone");
+  assert.equal(m.theme_color, "#0a0a0a");
+  assert.equal(m.background_color, "#0a0a0a");
+  assert.match(m.start_url, /index\.html/);
+  const sizes = m.icons.map((i) => i.sizes + ":" + i.purpose);
+  assert.ok(sizes.includes("192x192:any"));
+  assert.ok(sizes.includes("512x512:any"));
+  assert.ok(sizes.includes("512x512:maskable"));
+});
+test("icon files exact sizes", () => {
+  assert.deepEqual(pngSize("icons/icon-192.png"), [192, 192]);
+  assert.deepEqual(pngSize("icons/icon-512.png"), [512, 512]);
+  assert.deepEqual(pngSize("icons/icon-maskable-512.png"), [512, 512]);
+  assert.deepEqual(pngSize("icons/apple-touch-icon.png"), [180, 180]);
+});
+test("service worker offline shell, no oauth/api cache", () => {
+  const sw = read("sw.js");
+  assert.match(sw, /crosspost96-pwa-v1/);
+  assert.match(sw, /offline\.html/);
+  assert.match(sw, /cache\.addAll\(SHELL\)/);
+  assert.match(sw, /callback/);
+  assert.match(sw, /req\.method !== "GET"/);
+  assert.match(sw, /skipWaiting/);
+  assert.match(sw, /clients\.claim/);
+});
+test("index links manifest theme install button and pwa script", () => {
+  const html = read("index.html");
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.match(html, /name="theme-color" content="#0a0a0a"/);
+  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /id="btn-install-app"/);
+  assert.match(html, /pwa\.js\?v=1/);
+  const pwa = read("pwa.js");
+  assert.match(pwa, /beforeinstallprompt/);
+  assert.match(pwa, /serviceWorker.*register\("sw\.js"\)/s);
+  assert.match(pwa, /appinstalled/);
+  assert.match(pwa, /Add to Home Screen/);
+});
