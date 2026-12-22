@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=37">
-<script src="app.min.js?v=44" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=38">
+<script src="app.min.js?v=45" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
@@ -104,8 +104,7 @@
 <div class="field"><label for="input-short-url" id="label-short-url">Or paste a YouTube Shorts link</label>
 <input class="text-input form-control" id="input-short-url" disabled type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
 <button class="button secondary btn w-100" type="button" id="btn-use-short-url" disabled>Use this video</button>
-<iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
-<a class="video-link" id="video-link" target="_blank" rel="noopener noreferrer" hidden></a>
+<div class="video-placeholder" id="video-placeholder" hidden><iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><a class="video-link" id="video-link" target="_blank" rel="noopener noreferrer" hidden></a></div>
 </div>
 <div class="field" id="direct-panel"><span class="field-label">Direct to platform, not stored</span>
 <p class="queue-note" id="official-limit-note" hidden></p>

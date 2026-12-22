@@ -947,6 +947,7 @@ if (typeof document !== "undefined") {
       preview.hidden = true;
       $("video-meta").hidden = true;
       $("video-link").hidden = true;
+      $("video-placeholder").hidden = true;
       var frame = $("video-embed");
       frame.removeAttribute("src");
       frame.hidden = true;
@@ -966,6 +967,12 @@ if (typeof document !== "undefined") {
       link.textContent = label + " " + url;
       link.classList.toggle("is-placeholder", !!placeholder);
       link.hidden = false;
+      // Link lives inside the preview placeholder, always visible on
+      // select (YouTube overlay + TikTok placeholder box), and we
+      // scroll it into view so a tap on the list shows it at once.
+      var box = $("video-placeholder");
+      box.hidden = false;
+      if (box.scrollIntoView) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
     function selectYouTubeShort(videoId, title) {
       clearVideo(); invalidateDraft();

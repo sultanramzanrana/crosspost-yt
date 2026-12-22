@@ -540,3 +540,10 @@ html,body{overflow-x:clip}
 .short-item{max-width:100%}
 .video-link{display:block;width:min(100%,270px);margin:12px auto 0;text-align:center;font-weight:800;overflow-wrap:anywhere;word-break:break-word;background:var(--orange-soft);border:1.5px solid var(--orange-line);border-radius:14px;padding:12px 14px}
 .video-link.is-placeholder{aspect-ratio:9/16;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;border-color:#000;padding:20px}
+
+/* Video link inside preview placeholder (Sultan: click par link show nahi ho raha) */
+.video-placeholder{position:relative;width:min(100%,270px);margin:14px auto 0}
+.video-placeholder .video-embed{width:100%;margin:0}
+.video-placeholder .video-link{width:100%;margin:0}
+.video-placeholder .video-link:not(.is-placeholder){position:absolute;left:10px;right:10px;bottom:10px;width:auto;z-index:2;background:rgba(11,11,15,.92);color:#fff;border-color:var(--orange);font-size:.85rem;line-height:1.35;padding:10px 12px}
+.video-placeholder .video-link.is-placeholder{aspect-ratio:9/16}
