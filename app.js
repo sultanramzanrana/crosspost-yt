@@ -946,6 +946,7 @@ if (typeof document !== "undefined") {
       preview.removeAttribute("src");
       preview.hidden = true;
       $("video-meta").hidden = true;
+      $("video-link").hidden = true;
       var frame = $("video-embed");
       frame.removeAttribute("src");
       frame.hidden = true;
@@ -958,6 +959,13 @@ if (typeof document !== "undefined") {
       meta.textContent = (selectedVideo.fileName || selectedVideo.name) + " · " + formatBytes(selectedVideo.size) +
         " · " + formatDuration(selectedVideo.duration);
       meta.hidden = false;
+    }
+    function showVideoLink(url, label, placeholder) {
+      var link = $("video-link");
+      link.href = url;
+      link.textContent = label + " " + url;
+      link.classList.toggle("is-placeholder", !!placeholder);
+      link.hidden = false;
     }
     function selectYouTubeShort(videoId, title) {
       clearVideo(); invalidateDraft();
@@ -974,6 +982,7 @@ if (typeof document !== "undefined") {
       var meta = $("video-meta");
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
+      showVideoLink(selectedVideo.youtubeUrl, "▶ Watch on YouTube:", false);
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
       renderDirect();
@@ -988,6 +997,7 @@ if (typeof document !== "undefined") {
       var meta = $("video-meta");
       meta.textContent = selectedVideo.name + " · " + selectedVideo.tiktokUrl;
       meta.hidden = false;
+      showVideoLink(selectedVideo.tiktokUrl, "▶ Watch on TikTok:", true);
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
       resetAiCheck(); autoCheckAiText();
       renderDirect();
