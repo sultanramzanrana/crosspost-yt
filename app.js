@@ -164,7 +164,7 @@ function createPost(state, draft, mode) {
   var meta = directionMeta(state.direction);
   var text = trimmedDraftText(state.direction, draft.title, draft.caption);
   var entry = {
-    status: mode === "schedule" ? "Queued" : "Live preview",
+    status: mode === "schedule" ? "Scheduled" : "Approved — not published",
     mode: mode === "schedule" ? "schedule" : "publish",
     direction: meta.direction, source: meta.source, destination: meta.destination,
     title: text.title,
@@ -177,11 +177,9 @@ function createPost(state, draft, mode) {
     videoSize: draft.video.size || 0,
     videoDuration: draft.video.duration || null,
     isAi: draft.isAi === true, aiLabel: draft.isAi === true, security96: "background", gate96Approved: draft.gateApproved === true,
-    note: meta.direction === DIRECTION_TT_YT
-      ? "Demo preview only. Real TikTok to YouTube posting needs your connected accounts; no fake post was made."
-      : (mode === "schedule"
-        ? "Demo queue entry. Real scheduling opens after TikTok approval."
-        : "Demo preview only. Real TikTok posting opens after TikTok approval.")
+    note: mode === "schedule"
+      ? "Scheduled record saved. Published shows only after the real upload succeeds."
+      : "Approved only. Published shows only after the real platform upload succeeds."
   };
   state.posts.unshift(entry);
   return { ok: true, entry: entry };
@@ -264,22 +262,46 @@ function postingRow(p) {
     cross: p.cross || ((p.source || "") + " -> " + (p.destination || "")),
     title: p.title || "",
     date: p.date || (p.created_at ? new Date(p.created_at).toISOString() : ""),
-    approvedBy: "@" + (approved.handle || p.handle || "") +
-      (approved.device_id ? " · device " + approved.device_id : ""),
+    approvedBy: "@" + (approved.handle || p.handle || ""),
     aiLabel: p.ai_label === "on" || p.is_ai === true ? "On (AI)" : "Off (not AI)",
-    status: p.status || ""
+    status: p.status === "published" ? "Published"
+      : p.status === "scheduled-approved" ? "Scheduled"
+      : p.status === "approved" ? "Approved — not published"
+      : (p.status || "")
+  };
+}
+// Dashboard stats from posting records: published only counts as a
+// post; approved/scheduled stay in the queue, never in posts today.
+function dashboardStats(postings, nowMs) {
+  var rows = Array.isArray(postings) ? postings : [];
+  var published = rows.filter(function (p) { return p.status === "published"; });
+  var day = function (ms) { var d = new Date(ms);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+      "-" + String(d.getDate()).padStart(2, "0"); };
+  var today = day(nowMs || Date.now());
+  return {
+    postsToday: published.filter(function (p) {
+      return day(Date.parse(p.published_at || p.date || "")) === today; }).length,
+    postsTotal: published.length,
+    scheduled: rows.filter(function (p) { return p.status === "scheduled-approved"; }).length,
+    youtubeToTiktok: published.filter(function (p) { return p.direction !== "tiktok-to-youtube"; }).length,
+    tiktokToYoutube: published.filter(function (p) { return p.direction === "tiktok-to-youtube"; }).length,
+    queue: rows.filter(function (p) { return p.status !== "published"; })
   };
 }
 function deviceHistoryLabel(devices) {
+  // Never show device ids to the user: status + dates only.
   var devs = Array.isArray(devices) ? devices : [];
-  if (!devs.length) return "Devices: none added yet";
-  return "Devices: " + devs.map(function (d) {
-    if (d.status === "removed" || d.status === "revoked")
-      return d.device_id + " (removed" +
-        (d.removed_at ? " " + new Date(d.removed_at).toISOString().slice(0, 10) : "") + ")";
-    return d.device_id + " (active, added " +
-      new Date(d.added_at).toISOString().slice(0, 10) + ")";
-  }).join(" \u00b7 ");
+  if (!devs.length) return "Device: none added yet";
+  var active = devs.filter(function (d) { return d.status === "active"; });
+  var removed = devs.filter(function (d) { return d.status !== "active"; });
+  var parts = [];
+  if (active.length) parts.push("Device active" +
+    (active[0].added_at ? " (added " +
+      new Date(active[0].added_at).toISOString().slice(0, 10) + ")" : ""));
+  if (removed.length) parts.push(removed.length +
+    (removed.length === 1 ? " previous device removed" : " previous devices removed"));
+  return parts.join(" \u00b7 ");
 }
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
@@ -302,7 +324,7 @@ if (typeof module !== "undefined" && module.exports) {
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
     streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
-    deviceHistoryLabel: deviceHistoryLabel
+    deviceHistoryLabel: deviceHistoryLabel, dashboardStats: dashboardStats
   };
 }
 
@@ -1178,14 +1200,44 @@ if (typeof document !== "undefined") {
     if (state.youtube && state.tiktok && state.youtube === state.tiktok) {
       $("panel-device").hidden = false;
     }
+    var lastPostings = null;
+    function renderQueue(rows) {
+      var list = $("status-list"); if (!list) return;
+      list.innerHTML = "";
+      if (!rows.length) {
+        list.innerHTML = '<div class="status-row" id="status-empty"><span class="badge">Queue</span>' +
+          "<div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>";
+        return;
+      }
+      rows.slice(0, 5).forEach(function (p) {
+        var r = postingRow(p);
+        var row = document.createElement("div"); row.className = "status-row";
+        var badge = document.createElement("span"); badge.className = "badge";
+        badge.textContent = r.status;
+        var body = document.createElement("div");
+        var title = document.createElement("strong");
+        title.textContent = r.title + " (" + r.cross + ")";
+        var detail = document.createElement("p");
+        detail.textContent = (r.date ? r.date.slice(0, 10) + " · " : "") +
+          (p.status === "published" ? "Live on " + (p.destination || "destination")
+            : p.status === "scheduled-approved"
+              ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "")
+              : "Approved only — not published yet");
+        body.appendChild(title); body.appendChild(detail);
+        row.appendChild(badge); row.appendChild(body);
+        list.appendChild(row);
+      });
+    }
     function renderPostings(j) {
       var body = $("postings-body"); if (!body) return;
       var rows = (j && j.postings) || [];
+      lastPostings = rows;
+      renderQueue(rows);
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
         td.colSpan = 7;
-        td.textContent = "No approved postings yet. Every approved posting will be recorded here.";
+        td.textContent = "No postings yet. Approved, scheduled and published posts will be recorded here.";
         tr.appendChild(td); body.appendChild(tr);
       }
       rows.forEach(function (p) {
@@ -1213,9 +1265,15 @@ if (typeof document !== "undefined") {
       var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
       var bar = function (id, pct) { var el = $(id); if (el) el.style.width = Math.max(0, Math.min(100, pct)) + "%"; };
       set("usage-handle", state.tiktok ? "@" + state.tiktok + " · same handle on YouTube and TikTok" : "Not connected yet");
-      if (u) {
+      var rows = (j && Array.isArray(j.postings)) ? j.postings : lastPostings;
+      var stats = rows ? dashboardStats(rows) : null;
+      if (stats) {
+        set("kpi-today", String(stats.postsToday));
+        set("kpi-total", "Published total " + stats.postsTotal);
+        set("kpi-scheduled", String(stats.scheduled));
+      } else if (u) {
         set("kpi-today", String(u.posts_today || 0));
-        set("kpi-total", "Total " + (u.posts_total || 0));
+        set("kpi-total", "Published total " + (u.posts_total || 0));
         set("kpi-scheduled", String(u.scheduled_total || 0));
       }
       var activeDevice = j && Array.isArray(j.devices) && api96.deviceId &&
@@ -1230,7 +1288,9 @@ if (typeof document !== "undefined") {
       bar("plan-both-bar", both ? both / 30 * 100 : 0);
       set("plan-schedule-days", sched === null || sched === undefined ? "Not started" : sched + " days");
       bar("plan-schedule-bar", sched ? sched / 15 * 100 : 0);
-      var yt = u ? (u.youtube_to_tiktok || 0) : 0, tt = u ? (u.tiktok_to_youtube || 0) : 0, max = Math.max(yt, tt, 1);
+      var yt = stats ? stats.youtubeToTiktok : (u ? (u.youtube_to_tiktok || 0) : 0),
+        tt = stats ? stats.tiktokToYoutube : (u ? (u.tiktok_to_youtube || 0) : 0),
+        max = Math.max(yt, tt, 1);
       set("dir-yt-tt-count", String(yt)); bar("dir-yt-tt-bar", yt / max * 100);
       set("dir-tt-yt-count", String(tt)); bar("dir-tt-yt-bar", tt / max * 100);
       var loggedIn = !!(state.youtube || state.tiktok || api96.deviceId);

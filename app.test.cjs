@@ -62,10 +62,10 @@ test("publish blocked unconnected / mismatch / no confirmation / empty title", (
   assert.equal(app.createPost(connected(), draft({ title: "" }), "publish").ok, false);
   assert.equal(app.createPost(connected(), draft({ caption: "" }), "publish").ok, false);
 });
-test("publish declared AI: Live preview, AI label on", () => {
+test("publish declared AI: approved not published, AI label on", () => {
   const r = app.createPost(connected(), draft(), "publish");
   assert.equal(r.ok, true);
-  assert.equal(r.entry.status, "Live preview");
+  assert.equal(r.entry.status, "Approved — not published");
   assert.equal(r.entry.aiLabel, true);
   assert.equal(r.entry.videoName, "clip.mp4");
 });
@@ -78,7 +78,7 @@ test("publish with YouTube Short selection", () => {
 test("schedule with selected video: Queued", () => {
   const r = app.createPost(connected(), draft({ video: short }), "schedule");
   assert.equal(r.ok, true);
-  assert.equal(r.entry.status, "Queued");
+  assert.equal(r.entry.status, "Scheduled");
 });
 
 test("shorts batch of five with next/previous pages", () => {
@@ -115,7 +115,7 @@ test("reverse post entry is honest, no fake live claim", () => {
   const r = app.createPost(s, draft({ video }), "publish");
   assert.equal(r.ok, true);
   assert.equal(r.entry.direction, "tiktok-to-youtube");
-  assert.match(r.entry.note, /connected accounts/);
+  assert.match(r.entry.note, /real platform upload/);
   assert.notEqual(app.gateBindingKey(s, draft({ video })),
     app.gateBindingKey(connected(), draft({ video })));
 });
@@ -137,7 +137,7 @@ test("posting record row shows post/cross/title/date/approved by", () => {
     approved_by: { handle: "beastmodeasia", device_id: "dev96-1" }, status: "approved" });
   assert.equal(r.cross, "youtube -> tiktok");
   assert.equal(r.title, "My Title");
-  assert.match(r.approvedBy, /@beastmodeasia · device dev96-1/);
+  assert.equal(r.approvedBy, "@beastmodeasia"); assert.doesNotMatch(r.approvedBy, /dev96/);
   assert.equal(r.date, "2026-12-22T16:51:00.000Z");
 });
 test("pricing lock shown in plan constants", () => {
@@ -151,9 +151,10 @@ test("device history shows removed previous device, one active", () => {
   const label = app.deviceHistoryLabel([
     { device_id: "dev-old", status: "removed", added_at: Date.UTC(2026,11,20), removed_at: Date.UTC(2026,11,22) },
     { device_id: "dev-new", status: "active", added_at: Date.UTC(2026,11,22) }]);
-  assert.match(label, /dev-old \(removed 2026-12-22\)/);
-  assert.match(label, /dev-new \(active, added 2026-12-22\)/);
-  assert.equal(app.deviceHistoryLabel([]), "Devices: none added yet");
+  assert.doesNotMatch(label, /dev-old|dev-new/);
+  assert.match(label, /Device active \(added 2026-12-22\)/);
+  assert.match(label, /1 previous device removed/);
+  assert.equal(app.deviceHistoryLabel([]), "Device: none added yet");
 });
 test("add device: fingerprint permission first, no success message on refresh", () => {
   const fs = require("node:fs"); const path = require("node:path");
@@ -214,7 +215,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme.min.css\?v=26/);
+  assert.match(html, /theme.min.css\?v=27/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -309,7 +310,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=37/); assert.match(html, /theme\.min\.css\?v=26/);
+  assert.match(html, /app\.min\.js\?v=38/); assert.match(html, /theme\.min\.css\?v=27/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -388,4 +389,35 @@ test("selected link + original MP4 attach, picker auto-opens and resumes", () =>
   assert.doesNotMatch(src, /cannot download it/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, />Choose original MP4<\/button>/);
+});
+
+test("dashboard: published only counts, queue sync, no device ids, stats 2x2", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const now = Date.parse("2026-12-22T20:00:00");
+  const rows = [
+    { status: "approved", direction: "youtube-to-tiktok", date: "2026-12-22T18:00:00.000Z" },
+    { status: "approved", direction: "tiktok-to-youtube", date: "2026-12-22T18:05:00.000Z" },
+    { status: "approved", direction: "youtube-to-tiktok", date: "2026-12-22T18:10:00.000Z" },
+    { status: "scheduled-approved", direction: "youtube-to-tiktok", date: "2026-12-22T18:15:00.000Z" },
+    { status: "published", direction: "tiktok-to-youtube", published_at: "2026-12-22T19:00:00.000Z", date: "2026-12-22T18:20:00.000Z" },
+  ];
+  const st = app.dashboardStats(rows, now);
+  assert.equal(st.postsToday, 1); assert.equal(st.postsTotal, 1);
+  assert.equal(st.scheduled, 1); assert.equal(st.queue.length, 4);
+  assert.equal(st.tiktokToYoutube, 1); assert.equal(st.youtubeToTiktok, 0);
+  assert.equal(app.postingRow({ status: "approved", approved_by: { handle: "beastmodeasia", device_id: "dev-secret-1" } }).approvedBy, "@beastmodeasia");
+  assert.equal(app.postingRow({ status: "approved" }).status, "Approved — not published");
+  assert.equal(app.postingRow({ status: "published" }).status, "Published");
+  const label = app.deviceHistoryLabel([
+    { device_id: "dev-secret-1", status: "active", added_at: Date.parse("2026-12-22") },
+    { device_id: "dev-secret-2", status: "removed", removed_at: Date.parse("2026-12-22") }]);
+  assert.doesNotMatch(label, /dev-secret/);
+  assert.match(label, /Device active/);
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(src, /function renderQueue\(rows\)/);
+  assert.match(src, /lastPostings = rows;\s*renderQueue\(rows\);/);
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  assert.match(css, /\.kpi-grid\.row>\.kpi-card\{flex:0 0 50%;width:50%\}/);
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /Published today/);
 });

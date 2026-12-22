@@ -420,3 +420,9 @@ section.wrap .dashboard{border:0;box-shadow:none}
   .site-nav a{padding:7px 6px;font-size:.88rem}
   section[id]{scroll-margin-top:112px}
 }
+
+/* Dashboard stats 2x2 side by side on phone; col widths beat card width:100% */
+.row>.col-6{flex:0 0 auto;width:50%}
+.kpi-grid.row>.kpi-card{flex:0 0 50%;width:50%}
+@media(min-width:768px){.row>.col-md-3{width:25%}.row>.col-md-4{width:33.33333333%}.kpi-grid.row>.kpi-card{flex-basis:25%;width:25%}}
+@media(min-width:992px){.row>.col-lg-3{width:25%}.row>.col-lg-4{width:33.33333333%}.row>.col-lg-5{width:41.66666667%}.row>.col-lg-7{width:58.33333333%}}
