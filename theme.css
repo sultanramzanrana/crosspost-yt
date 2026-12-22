@@ -394,12 +394,12 @@ section.wrap .dashboard{border:0;box-shadow:none}
 .footer-brand-name{font-size:1.55rem;font-weight:850;letter-spacing:-.03em;color:#fff;white-space:nowrap}
 .footer-brand-name span{color:var(--orange)}
 @media(max-width:640px){
-  .header-inner{padding:8px 10px;gap:8px}
-  .brand{gap:9px}
-  .brand img{width:50px;height:50px;flex-basis:50px;border-radius:13px}
-  .brand-name{font-size:1.08rem}
-  .brand-sub{font-size:.52rem;letter-spacing:.13em}
-  .site-nav a{padding:7px 4px;font-size:.8rem}
+  .header-inner{padding:8px 10px;gap:6px}
+  .brand{gap:7px}
+  .brand img{width:44px;height:44px;flex-basis:44px;border-radius:12px}
+  .brand-name{font-size:1.02rem}
+  .brand-sub{display:block;font-size:.46rem;letter-spacing:.07em;line-height:1.15;margin-top:2px}
+  .site-nav a{padding:7px 3px;font-size:.76rem}
   .footer-brand img{width:64px;height:64px;flex-basis:64px}
   .footer-brand-name{font-size:1.5rem}
 }
