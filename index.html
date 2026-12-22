@@ -14,92 +14,93 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=18">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="theme.css?v=19">
 <script src="app.js?v=29" defer></script>
 <script src="pwa.js?v=2" defer></script>
 </head>
 <body>
 <header class="site-header">
-<div class="header-inner">
+<div class="header-inner container-fluid d-flex align-items-center">
 <a class="brand" href="index.html"><img src="logo.svg" width="48" height="48" alt="CrossPost96 shield logo"><span><span class="brand-name">CrossPost<span>96</span></span><br><span class="brand-sub">Security Beyond Passwords</span></span></a>
-<nav class="site-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav><button class="nav-logout" type="button" id="btn-logout" hidden>Log out</button>
+<nav class="site-nav d-flex align-items-center"><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav><button class="nav-logout" type="button" id="btn-logout" hidden>Log out</button>
 </div>
 </header>
 <main>
 <section class="hero">
-<div class="hero-inner">
-<div>
-<span class="eyebrow">Fingerprint operated</span>
+<div class="hero-inner container-fluid row g-4 align-items-center">
+<div class="col-12 col-lg-6">
+<span class="eyebrow badge rounded-pill">Fingerprint operated</span>
 <h1>Your Shorts. Your handle. <span>Posted right.</span></h1>
 <p class="hero-lead">CrossPost96 publishes your own original short videos between your YouTube channel and your TikTok account with the exact same handle, in either direction. No mismatched accounts, no silent posting. AI videos carry the AI label; non-AI videos do not.</p>
-<div class="trust-row"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> when AI</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
+<div class="trust-row d-flex flex-wrap gap-2"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> when AI</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
 </div>
-<div class="hero-card" id="connect">
+<div class="hero-card col-12 col-lg-6" id="connect">
 <h2>Connect your accounts</h2>
 <p>Three steps: connect YouTube, connect TikTok, then add this device. CrossPost96 checks that both handles match exactly before anything can post.</p>
-<button class="button" type="button" id="btn-connect-youtube">1. Connect YouTube</button>
-<button class="button secondary" type="button" id="btn-connect-tiktok">2. Connect TikTok</button>
-<button class="button secondary" type="button" id="btn-add-device">3. Add device</button>
+<button class="button btn w-100" type="button" id="btn-connect-youtube">1. Connect YouTube</button>
+<button class="button secondary btn w-100" type="button" id="btn-connect-tiktok">2. Connect TikTok</button>
+<button class="button secondary btn w-100" type="button" id="btn-add-device">3. Add device</button>
 <p class="msg" id="msg-device" hidden></p>
-<button class="button install-button" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
+<button class="button install-button btn w-100" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
 <p class="msg" id="msg-install" hidden></p>
 </div>
 </div>
 </section>
 
-<section class="wrap" id="connect-section">
+<section class="wrap container-fluid" id="connect-section">
 <p class="kicker">Start here</p>
 <h2 class="section-title">Connect your accounts</h2>
 <p class="section-lead">Step 1 connect YouTube with Google, step 2 connect TikTok Login Kit, step 3 add this device. CrossPost96 checks the exact same handle on the server before anything can post.</p>
-<div class="connect-grid">
-<div class="connect-panel" id="panel-youtube">
+<div class="connect-grid row g-3">
+<div class="connect-panel col-6 col-md-4" id="panel-youtube">
 <h3><span class="step-dot" aria-hidden="true">1</span>YouTube</h3>
 <p class="queue-note" id="youtube-connect-state">Google sign-in confirms your channel handle. Typing a handle proves nothing, so there is no handle box.</p>
-<button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
+<button class="button btn w-100" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
 <p class="msg" id="msg-youtube" hidden></p>
 </div>
-<div class="connect-panel" id="panel-tiktok">
+<div class="connect-panel col-6 col-md-4" id="panel-tiktok">
 <h3><span class="step-dot" aria-hidden="true">2</span>TikTok</h3>
 <p class="queue-note" id="tiktok-connect-state">TikTok sign-in confirms your username. It must match your YouTube handle exactly.</p>
-<button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
+<button class="button secondary btn w-100" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
 <p class="msg" id="msg-tiktok" hidden></p>
 </div>
-<div class="connect-panel" id="panel-device">
+<div class="connect-panel col-12 col-md-4" id="panel-device">
 <h3><span class="step-dot" aria-hidden="true">3</span>Add device</h3>
 <p>After both accounts are linked: one tap. Fingerprint operated. Adding this device removes your previous device; your handle and plan stay the same.</p>
-<button class="button" type="button" id="btn-do-add-device">Add device</button>
+<button class="button btn w-100" type="button" id="btn-do-add-device">Add device</button>
 <p class="msg" id="msg-device-panel" hidden></p>
 </div>
 </div>
 <p class="msg" id="handle-check-result" hidden></p>
 </section>
 
-<section class="wrap" id="gate96">
+<section class="wrap container-fluid" id="gate96">
 <p class="kicker">Security</p>
 <h2 class="section-title">96 Security</h2>
 <p class="section-lead"><span class="badge">Fingerprint operated</span></p>
 <div class="connect-panel">
-<button class="button secondary" type="button" id="btn-gate-continue">Use fingerprint</button>
+<button class="button secondary btn w-100" type="button" id="btn-gate-continue">Use fingerprint</button>
 <p class="msg" id="msg-gate96" hidden></p>
 <div id="recovery-box" hidden>
 <p class="msg err" id="recovery-text"></p>
-<button class="button secondary" type="button" id="btn-recovery-copy">Copy recovery phrase</button>
-<button class="button secondary" type="button" id="btn-recovery-saved">I saved it</button>
+<button class="button secondary btn w-100" type="button" id="btn-recovery-copy">Copy recovery phrase</button>
+<button class="button secondary btn w-100" type="button" id="btn-recovery-saved">I saved it</button>
 </div>
 <div id="gate-email-box" hidden>
-<div class="field"><label for="input-msr-email">Email (optional, for recovery)</label><input class="text-input" id="input-msr-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-<button class="button secondary" type="button" id="btn-gate-email">Save email</button>
+<div class="field"><label for="input-msr-email">Email (optional, for recovery)</label><input class="text-input form-control" id="input-msr-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<button class="button secondary btn w-100" type="button" id="btn-gate-email">Save email</button>
 </div>
 </div>
 </section>
-<section class="wrap" id="publish">
+<section class="wrap container-fluid" id="publish">
 <p class="kicker">Publish</p>
 <h2 class="section-title">One composer. Every post under control.</h2>
 <p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard below shows your usage and the status of every post.</p>
 <div class="dashboard">
 <div class="dash-bar"><strong>New post</strong><span class="dash-pill">Fingerprint operated</span></div>
-<div class="dash-grid">
-<div class="dash-panel">
+<div class="dash-grid row g-0">
+<div class="dash-panel col-12 col-lg-7">
 <h3>Composer</h3>
 <div class="field"><span class="field-label" id="label-direction">Direction</span>
 <div class="direction-switch" role="group" aria-labelledby="label-direction">
@@ -107,32 +108,32 @@
 <button class="direction-btn" type="button" id="btn-dir-tt-yt" aria-pressed="false">TikTok → YouTube</button>
 </div>
 <p class="queue-note" id="direction-note">Posting your YouTube Short to your same-handle TikTok.</p>
-<button class="button secondary" type="button" id="btn-reverse-permissions" hidden>Connect reverse permissions</button>
+<button class="button secondary btn w-100" type="button" id="btn-reverse-permissions" hidden>Connect reverse permissions</button>
 </div>
 <div class="field"><span class="field-label">Select video</span>
-<button class="button" type="button" id="btn-load-shorts">Load my YouTube Shorts</button>
+<button class="button btn w-100" type="button" id="btn-load-shorts">Load my YouTube Shorts</button>
 <div class="shorts-list" id="shorts-list"></div>
 <div class="shorts-pager" id="shorts-pager" hidden>
-<button class="button secondary" type="button" id="btn-shorts-prev">Previous</button>
+<button class="button secondary btn w-100" type="button" id="btn-shorts-prev">Previous</button>
 <span class="shorts-page-count" id="shorts-page-count">Page 1 of 1</span>
-<button class="button secondary" type="button" id="btn-shorts-next">Next</button>
+<button class="button secondary btn w-100" type="button" id="btn-shorts-next">Next</button>
 </div>
 <div class="field"><label for="input-short-url" id="label-short-url">Or paste a YouTube Shorts link</label>
-<input class="text-input" id="input-short-url" type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
-<button class="button secondary" type="button" id="btn-use-short-url">Use this video</button>
+<input class="text-input form-control" id="input-short-url" type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
+<button class="button secondary btn w-100" type="button" id="btn-use-short-url">Use this video</button>
 <iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
 </div>
 <div class="field"><label for="input-video">Or choose a video file</label>
 <input class="file-input" id="input-video" type="file" accept="video/*">
-<button class="button secondary" type="button" id="btn-select-video">Choose video file</button>
+<button class="button secondary btn w-100" type="button" id="btn-select-video">Choose video file</button>
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
-<button class="button secondary" type="button" id="btn-remove-video" hidden>Remove selected video</button>
+<button class="button secondary btn w-100" type="button" id="btn-remove-video" hidden>Remove selected video</button>
 <p class="queue-note" id="composer-note">Preview only on this device. Nothing uploads until TikTok approval and your explicit confirmation.</p></div>
 <div class="field"><label for="input-title">Video title</label>
-<input class="text-input" id="input-title" type="text" placeholder="Your Short title" autocomplete="off" maxlength="100"></div>
+<input class="text-input form-control" id="input-title" type="text" placeholder="Your Short title" autocomplete="off" maxlength="100"></div>
 <div class="field"><label for="input-caption">Caption</label>
-<textarea class="text-input" id="input-caption" rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea></div>
+<textarea class="text-input form-control" id="input-caption" rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea></div>
 <div class="field"><span class="field-label">Post to</span>
 <div class="account-row"><span class="dot"></span>YouTube<span class="state" id="state-youtube">Not connected</span></div>
 <div class="account-row"><span class="dot"></span>TikTok<span class="state" id="state-tiktok">Not connected</span></div>
@@ -144,17 +145,17 @@
 </div>
 <p class="queue-note" id="ai-note">Choose one for this post. AI label is applied only if you declare AI.</p>
 </div>
-<button class="button" type="button" id="btn-gate-approve-post">Approve with fingerprint</button>
-<label class="confirm-row"><input type="checkbox" id="input-confirm"> I confirm this exact video, caption and AI declaration above.</label>
+<button class="button btn w-100" type="button" id="btn-gate-approve-post">Approve with fingerprint</button>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm"> I confirm this exact video, caption and AI declaration above.</label>
 <div class="field"><label for="input-schedule-time">Schedule date and time</label>
-<input class="text-input" id="input-schedule-time" type="datetime-local"></div>
-<div class="publish-row">
-<button class="button" type="button" id="btn-publish">Publish now</button>
-<button class="button secondary" type="button" id="btn-schedule">Schedule</button>
+<input class="text-input form-control" id="input-schedule-time" type="datetime-local"></div>
+<div class="publish-row row g-2">
+<button class="button btn col-6" type="button" id="btn-publish">Publish now</button>
+<button class="button secondary btn col-6" type="button" id="btn-schedule">Schedule</button>
 </div>
 <p class="msg" id="msg-post" hidden></p>
 </div>
-<div class="dash-panel">
+<div class="dash-panel col-12 col-lg-5">
 <h3>Queue and post status</h3>
 <div class="status-list" id="status-list">
 <div class="status-row" id="status-empty"><span class="badge">Queue</span><div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>
@@ -164,7 +165,7 @@
 </div>
 </section>
 
-<section class="wrap" id="dashboard">
+<section class="wrap container-fluid" id="dashboard">
 <p class="kicker">Dashboard</p>
 <h2 class="section-title">Your usage</h2>
 <p class="section-lead">Posts, plan, devices and your posting record for this handle.</p>
@@ -172,16 +173,16 @@
 <div class="dash-overview" id="usage-dashboard">
 <div class="dash-overview-head">
 <div><h3>Posting record and plan</h3><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
-<button class="button secondary logout-button" type="button" id="btn-logout-dash" hidden>Log out</button>
+<button class="button secondary logout-button btn" type="button" id="btn-logout-dash" hidden>Log out</button>
 </div>
-<div class="kpi-grid">
-<div class="kpi-card"><span class="kpi-label">Posts today</span><strong class="kpi-value" id="kpi-today">0</strong><span class="kpi-sub" id="kpi-total">Total 0</span></div>
-<div class="kpi-card"><span class="kpi-label">Scheduled</span><strong class="kpi-value" id="kpi-scheduled">0</strong><span class="kpi-sub">In your queue</span></div>
-<div class="kpi-card"><span class="kpi-label">Streak</span><strong class="kpi-value" id="kpi-streak">0</strong><span class="kpi-sub" id="kpi-queue">Queue empty</span></div>
-<div class="kpi-card"><span class="kpi-label">Device</span><strong class="kpi-value kpi-value-sm" id="kpi-device">Not added</strong><span class="kpi-sub">Fingerprint operated</span></div>
+<div class="kpi-grid row g-3">
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Posts today</span><strong class="kpi-value" id="kpi-today">0</strong><span class="kpi-sub" id="kpi-total">Total 0</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Scheduled</span><strong class="kpi-value" id="kpi-scheduled">0</strong><span class="kpi-sub">In your queue</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Streak</span><strong class="kpi-value" id="kpi-streak">0</strong><span class="kpi-sub" id="kpi-queue">Queue empty</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Device</span><strong class="kpi-value kpi-value-sm" id="kpi-device">Not added</strong><span class="kpi-sub">Fingerprint operated</span></div>
 </div>
-<div class="dash-columns">
-<div class="dash-card">
+<div class="dash-columns row g-3">
+<div class="dash-card col-6">
 <h4>Free plan left</h4>
 <div class="meter-row"><span>One direction</span><strong id="plan-single-days">Not started</strong></div>
 <div class="meter"><span id="plan-single-bar"></span></div>
@@ -191,7 +192,7 @@
 <div class="meter"><span id="plan-schedule-bar"></span></div>
 <p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5.</p>
 </div>
-<div class="dash-card">
+<div class="dash-card col-6">
 <h4>Direction split</h4>
 <div class="meter-row"><span>YouTube → TikTok</span><strong id="dir-yt-tt-count">0</strong></div>
 <div class="meter"><span id="dir-yt-tt-bar"></span></div>
@@ -202,7 +203,7 @@
 </div>
 <div class="dash-card dash-record">
 <h4>Posting record</h4>
-<div class="table-scroll"><table class="postings-table" id="postings-table">
+<div class="table-scroll table-responsive"><table class="postings-table table align-middle mb-0" id="postings-table">
 <thead><tr><th>Post</th><th>Cross</th><th>Title</th><th>Date</th><th>Approved by</th><th>AI label</th><th>Status</th></tr></thead>
 <tbody id="postings-body"><tr><td colspan="7">No approved postings yet.</td></tr></tbody>
 </table></div>
@@ -211,45 +212,45 @@
 </div>
 </section>
 
-<section class="wrap" id="how-it-works">
+<section class="wrap container-fluid" id="how-it-works">
 <p class="kicker">The flow</p>
 <h2 class="section-title">How it works</h2>
 <p class="section-lead">One clear flow, from your channel to a live post you approved.</p>
-<div class="steps">
-<div class="step" id="connect-youtube"><div class="step-num">1</div><div><h3>Connect YouTube</h3><p>Verify your channel handle and see your Shorts ready to cross-post.</p></div></div>
-<div class="step" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Sign in with TikTok Login Kit. CrossPost96 never sees your password.</p></div></div>
-<div class="step"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
-<div class="step"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
-<div class="step"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Nothing posts on its own.</p></div></div>
-<div class="step"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>You declare if the video is AI. AI videos are published with the AI-generated content label on; non-AI videos without it.</p></div></div>
-<div class="step"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
+<div class="steps row g-3">
+<div class="step col-6" id="connect-youtube"><div class="step-num">1</div><div><h3>Connect YouTube</h3><p>Verify your channel handle and see your Shorts ready to cross-post.</p></div></div>
+<div class="step col-6" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Sign in with TikTok Login Kit. CrossPost96 never sees your password.</p></div></div>
+<div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
+<div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
+<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Pick your video, check the caption, and confirm. Nothing posts on its own.</p></div></div>
+<div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>You declare if the video is AI. AI videos are published with the AI-generated content label on; non-AI videos without it.</p></div></div>
+<div class="step col-6"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
 </div>
 </section>
 
-<section class="wrap" id="pricing">
+<section class="wrap container-fluid" id="pricing">
 <p class="kicker">Plans</p>
 <h2 class="section-title">Pricing</h2>
 <p class="section-lead">Start free. Pay only when your free period ends. Payment is not added yet, so no charge is made today.</p>
-<div class="cards">
-<div class="card"><div class="mark">$5</div><h3>One direction</h3><p>YouTube → TikTok or TikTok → YouTube. Free for 3 months, then $5/month.</p></div>
-<div class="card featured"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
-<div class="card"><div class="mark">+$3</div><h3>Scheduling</h3><p>Schedule posts ahead. Free for 15 days, then +$3/month.</p></div>
-<div class="card"><div class="mark">+$5</div><h3>Extra handle</h3><p>Add another same-handle account pair for +$5/month.</p></div>
+<div class="cards row g-3">
+<div class="card col-6 col-lg-3"><div class="mark">$5</div><h3>One direction</h3><p>YouTube → TikTok or TikTok → YouTube. Free for 3 months, then $5/month.</p></div>
+<div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$3</div><h3>Scheduling</h3><p>Schedule posts ahead. Free for 15 days, then +$3/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Add another same-handle account pair for +$5/month.</p></div>
 </div>
 </section>
 
-<section class="wrap">
+<section class="wrap container-fluid">
 <p class="kicker">Trust</p>
 <h2 class="section-title">Built to be trusted</h2>
 <p class="section-lead">Three rules that never switch off.</p>
-<div class="cards three">
-<div class="card"><div class="mark">96</div><h3>Same handle, always</h3><p>Only the exact same handle on YouTube and TikTok can connect and post. Checked at connect and again before publishing.</p></div>
-<div class="card"><div class="mark">AI</div><h3>AI label when AI</h3><p>You declare per post: AI video, label on. Not AI, no label. Your declaration is saved in your posting record.</p></div>
-<div class="card"><div class="mark">✓</div><h3>You confirm every post</h3><p>Every post needs your explicit confirmation for that exact video and caption. One approval cannot be reused.</p></div>
+<div class="cards three row g-3">
+<div class="card col-6 col-lg-4"><div class="mark">96</div><h3>Same handle, always</h3><p>Only the exact same handle on YouTube and TikTok can connect and post. Checked at connect and again before publishing.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">AI</div><h3>AI label when AI</h3><p>You declare per post: AI video, label on. Not AI, no label. Your declaration is saved in your posting record.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">✓</div><h3>You confirm every post</h3><p>Every post needs your explicit confirmation for that exact video and caption. One approval cannot be reused.</p></div>
 </div>
 </section>
 
-<section class="wrap">
+<section class="wrap container-fluid">
 <div class="notice">
 <h2>About 96 Security</h2>
 <p>96 Security works in the background, not as a gate: signed OAuth state, session and device binding, exact same-handle checks, one-time confirmations and replay protection. Normal Google and TikTok connecting and posting are never blocked by 96. Fingerprint operated.</p>
@@ -257,10 +258,10 @@
 </section>
 </main>
 <footer class="site-footer">
-<div class="footer-inner">
-<div class="footer-brand"><img src="logo.svg" width="48" height="48" alt="CrossPost96 shield logo">CrossPost96</div>
-<nav class="footer-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
-<p class="footer-note">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
+<div class="footer-inner container-fluid row g-3 align-items-center">
+<div class="footer-brand col-auto d-flex align-items-center"><img src="logo.svg" width="48" height="48" alt="CrossPost96 shield logo">CrossPost96</div>
+<nav class="footer-nav col d-flex flex-wrap justify-content-end"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
+<p class="footer-note col-12 mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
 </div>
 </footer>
 <div class="toast-region" id="toast-region" aria-live="polite"></div>

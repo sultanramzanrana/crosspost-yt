@@ -209,8 +209,8 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=18/);
-  assert.match(html, /<nav class="site-nav"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
+  assert.match(html, /theme\.css\?v=19/);
+  assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
   assert.match(css, /\.publish-row\{grid-template-columns:1fr 1fr/);
@@ -233,7 +233,7 @@ test("reverse permissions only in TikTok to YouTube, composer and dashboard name
   // Publish card is the New post composer, not the dashboard; no sandbox badge.
   assert.doesNotMatch(html, /CrossPost96 Dashboard/);
   assert.doesNotMatch(html, /Sandbox connect live/);
-  assert.match(html, /<section class="wrap" id="publish">/);
+  assert.match(html, /<section class="wrap container-fluid" id="publish">/);
   assert.match(html, /<div class="dash-bar"><strong>New post<\/strong>/);
   assert.match(html, /<h3>Composer<\/h3>/);
   // Dashboard is its own section after publish, holding usage + record.
@@ -262,4 +262,23 @@ test("audit: typed handle is not proof, one toast, full logout, recovery box", (
     const t = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.doesNotMatch(t, /AI label always|always published with the AI/, f);
   }
+});
+
+test("bootstrap 5 grid and utilities with one theme override, no inline style", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const pages = ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"];
+  for (const f of pages) {
+    const h = fs.readFileSync(path.join(__dirname, f), "utf8");
+    assert.match(h, /bootstrap@5\.3\.3\/dist\/css\/bootstrap\.min\.css/);
+    assert.ok(h.indexOf("bootstrap.min.css") < h.indexOf("theme.css"), f + ": theme overrides bootstrap");
+    assert.doesNotMatch(h, / style=/);
+    assert.doesNotMatch(h, /<style/);
+  }
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  for (const cls of ["row g-3","col-6 col-md-4","col-12 col-md-4","col-6 col-md-3","col-6 col-lg-3","col-12 col-lg-6","container-fluid","d-flex","form-control","table-responsive","btn w-100"]) {
+    assert.ok(html.includes(cls), "missing bootstrap class " + cls);
+  }
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  assert.match(css, /Bootstrap 5 method/);
+  assert.match(css, /--bs-primary:#f97316/);
 });

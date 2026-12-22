@@ -290,3 +290,33 @@ section[id]{scroll-margin-top:118px}
   section[id]{scroll-margin-top:104px}
 }
 .toast{font-family:inherit;text-align:left;width:100%;border:0}
+
+/* Bootstrap 5 method — grid/utilities drive layout; this one theme overrides Bootstrap variables and component look. */
+:root{--bs-body-font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--bs-body-color:var(--ink);--bs-body-bg:var(--soft);--bs-primary:#f97316;--bs-primary-rgb:249,115,22;--bs-link-color:#ea580c;--bs-link-hover-color:#f97316;--bs-border-color:var(--line);--bs-border-radius:14px}
+.container-fluid{--bs-gutter-x:2rem}
+.wrap.container-fluid,.hero-inner.container-fluid,.header-inner.container-fluid,.footer-inner.container-fluid{max-width:1120px}
+.page.container{max-width:760px}
+/* Bootstrap row is the layout engine now — retire the old CSS-grid parents */
+.hero-inner.row,.connect-grid.row,.dash-grid.row,.kpi-grid.row,.dash-columns.row,.steps.row,.cards.row,.publish-row.row,.footer-inner.row{display:flex}
+.connect-grid.row>.connect-panel,.kpi-grid.row>.kpi-card,.dash-columns.row>.dash-card,.steps.row>.step,.cards.row>.card{background-clip:padding-box}
+.cards.three>.card:last-child,.steps>.step:last-child{grid-column:auto}
+@media(max-width:991.98px){.cards.three>.card:last-child,.steps>.step:last-child{flex:0 0 auto;width:100%}}
+/* Bootstrap component conflicts resolved in the one theme */
+.card{--bs-card-bg:var(--card);--bs-card-border-color:var(--line);--bs-card-border-radius:var(--radius);display:block}
+.card.featured{background:var(--black)}
+.btn{--bs-btn-font-weight:800;--bs-btn-border-radius:14px}
+.button.btn{display:flex}
+.publish-row.row>.button{margin-top:0}
+.badge.eyebrow{display:inline-flex}
+.form-control.text-input{font-size:1rem}
+.form-check.confirm-row{padding-left:15px}
+.form-check .form-check-input{margin-left:0;float:none}
+.table.postings-table{--bs-table-bg:transparent;margin-bottom:0}
+.table.postings-table th,.table.postings-table td{border-bottom:1px solid var(--line)}
+@media(max-width:640px){.container-fluid{--bs-gutter-x:1.5rem}}
+
+/* Justified paragraph text site-wide; headings/buttons keep their alignment */
+p,.section-lead,.hero-lead,.queue-note,.card p,.step p,.connect-panel p,.notice p,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
+h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.kpi-card,.meter-row,.footer-brand{text-align:left}
+.hero h1,.section-title{text-align:left}
+.msg,.toast,.status-row p,.dash-foot,.footer-note{text-align:left}
