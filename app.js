@@ -134,6 +134,34 @@ function hasSelectedVideo(video) {
   return isVideoFile(video);
 }
 
+var PRIVACY_LABELS = { PUBLIC_TO_EVERYONE: "Public", MUTUAL_FOLLOW_FRIENDS: "Friends",
+  FOLLOWER_OF_CREATOR: "Followers", SELF_ONLY: "Only me" };
+function privacyLabel(value) { return PRIVACY_LABELS[value] || value || ""; }
+// TikTok Direct Post rules: privacy manually selected (no default),
+// comment/duet/stitch manually turned on, commercial disclosure off by
+// default and, when on, Your brand and/or Branded content selected;
+// branded content can never be private.
+function tiktokSettingsErrors(settings, creator, durationSec) {
+  var errors = [];
+  if (!creator) errors.push("TikTok account settings are still loading. Wait for your TikTok nickname to appear, then publish.");
+  var t = settings || {};
+  if (!t.privacy_level) errors.push("Select who can watch this TikTok video (privacy).");
+  else if (creator && (creator.privacy_level_options || []).indexOf(t.privacy_level) < 0)
+    errors.push("That privacy level is not available for your TikTok account. Select another one.");
+  if (creator && ((creator.comment_disabled && t.allow_comment) ||
+      (creator.duet_disabled && t.allow_duet) ||
+      (creator.stitch_disabled && t.allow_stitch)))
+    errors.push("An interaction you allowed is disabled in your TikTok account settings. Turn it off here.");
+  if (t.commercial_content && !t.brand_organic && !t.brand_content)
+    errors.push("Commercial disclosure is on: select Your brand and/or Branded content, or turn disclosure off.");
+  if (t.brand_content && t.privacy_level === "SELF_ONLY")
+    errors.push("Branded content cannot be private (Only me). Choose another privacy level or turn Branded content off.");
+  if (creator && creator.max_video_post_duration_sec && durationSec &&
+      durationSec > creator.max_video_post_duration_sec)
+    errors.push("This video is longer than your TikTok account limit (" +
+      creator.max_video_post_duration_sec + " seconds).");
+  return errors;
+}
 function publishErrors(state, draft) {
   var errors = [];
   if (!state.youtube) errors.push("Connect YouTube first.");
@@ -151,6 +179,10 @@ function publishErrors(state, draft) {
   if (!draft || !String(draft.caption || "").trim()) errors.push("Enter a caption.");
   if (!draft || typeof draft.isAi !== "boolean") {
     errors.push("Declare if this video is AI: Yes (label on) or No (no label).");
+  }
+  if (normalizeDirection(state && state.direction) !== DIRECTION_TT_YT && draft) {
+    errors = errors.concat(tiktokSettingsErrors(draft.tiktokSettings,
+      draft.creatorInfo, draft.video && draft.video.duration));
   }
   if (!draft || draft.confirmed !== true) {
     errors.push("Tick the confirmation box: you confirm this exact video and caption.");
@@ -220,7 +252,8 @@ function gateBindingKey(state, draft) {
   return [normalizeDirection(state.direction), state.tiktok || "",
     video.youtubeUrl || video.tiktokUrl || video.name || "",
     text.title, text.caption,
-    draft.isAi === true ? "ai" : draft.isAi === false ? "not-ai" : "undeclared"].join("|");
+    draft.isAi === true ? "ai" : draft.isAi === false ? "not-ai" : "undeclared",
+    JSON.stringify(draft.tiktokSettings || null)].join("|");
 }
 
 // ---- Plan / habit (Sultan pricing lock, 2026-12-22) ----
@@ -364,7 +397,8 @@ if (typeof module !== "undefined" && module.exports) {
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
     streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
-    deviceHistoryLabel: deviceHistoryLabel, dashboardStats: dashboardStats, detectAi: detectAi
+    deviceHistoryLabel: deviceHistoryLabel, dashboardStats: dashboardStats, detectAi: detectAi,
+    privacyLabel: privacyLabel, tiktokSettingsErrors: tiktokSettingsErrors
   };
 }
 
@@ -472,6 +506,92 @@ if (typeof document !== "undefined") {
       var proof = state.tiktokProof || state.youtubeProof || "";
       return proof ? { Authorization: "Bearer " + proof } : {};
     }
+    var creatorInfo = null, creatorLoading = false;
+    function currentTikTokSettings() {
+      var commercial = !!($("check-commercial") && $("check-commercial").checked);
+      return {
+        privacy_level: ($("select-privacy") || {}).value || "",
+        allow_comment: !!($("check-allow-comment") && $("check-allow-comment").checked),
+        allow_duet: !!($("check-allow-duet") && $("check-allow-duet").checked),
+        allow_stitch: !!($("check-allow-stitch") && $("check-allow-stitch").checked),
+        commercial_content: commercial,
+        brand_organic: commercial && !!($("check-brand-organic") && $("check-brand-organic").checked),
+        brand_content: commercial && !!($("check-brand-content") && $("check-brand-content").checked)
+      };
+    }
+    function renderCreatorInfo() {
+      var panel = $("tiktok-settings"); if (!panel) return;
+      var show = normalizeDirection(state.direction) !== DIRECTION_TT_YT &&
+        !!(state.youtube && state.tiktok && state.youtube === state.tiktok);
+      panel.hidden = !show;
+      if (!show) return;
+      var ready = !!creatorInfo;
+      ["select-privacy","check-allow-comment","check-allow-duet","check-allow-stitch","check-commercial"]
+        .forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
+      var opts = $("commercial-options");
+      if (opts) opts.hidden = !$("check-commercial").checked;
+      ["check-brand-organic","check-brand-content"].forEach(function (id) {
+        var el = $(id); if (el) el.disabled = !ready || !$("check-commercial").checked; });
+      if (!ready) return;
+      $("creator-name").textContent = creatorInfo.creator_nickname || ("@" + state.tiktok);
+      $("creator-handle").textContent = "@" + (creatorInfo.creator_username || state.tiktok);
+      var avatar = $("creator-avatar");
+      if (avatar && creatorInfo.creator_avatar_url) {
+        avatar.src = creatorInfo.creator_avatar_url; avatar.hidden = false;
+      } else if (avatar) avatar.hidden = true;
+      var sel = $("select-privacy"), chosen = sel.value;
+      sel.innerHTML = '<option value="">Select privacy</option>';
+      (creatorInfo.privacy_level_options || []).forEach(function (o) {
+        var op = document.createElement("option");
+        op.value = o; op.textContent = privacyLabel(o); sel.appendChild(op);
+      });
+      sel.value = (creatorInfo.privacy_level_options || []).indexOf(chosen) >= 0 ? chosen : "";
+      [["check-allow-comment", creatorInfo.comment_disabled],
+       ["check-allow-duet", creatorInfo.duet_disabled],
+       ["check-allow-stitch", creatorInfo.stitch_disabled]].forEach(function (row) {
+        var el = $(row[0]); if (!el) return;
+        el.disabled = !!row[1]; if (row[1]) el.checked = false;
+      });
+      var note = $("creator-note");
+      if (note) note.textContent = creatorInfo.sandbox
+        ? "TikTok sandbox: this post will be private (Only me) until TikTok approves CrossPost96 for public posting."
+        : "These settings come from your TikTok account. Select privacy for this post; comment, duet and stitch stay off unless you turn them on.";
+      var cnote = $("commercial-note"), t = currentTikTokSettings();
+      if (cnote) cnote.textContent = !t.commercial_content ? ""
+        : t.brand_content && t.privacy_level === "SELF_ONLY"
+          ? "Branded content cannot be private. Choose another privacy level."
+          : t.brand_content ? "Your post will be labelled as branded content."
+          : t.brand_organic ? "Your post will be labelled as promoting your own brand." : "";
+    }
+    function loadCreatorInfo() {
+      if (creatorLoading || !state.tiktok || state.youtube !== state.tiktok ||
+          normalizeDirection(state.direction) === DIRECTION_TT_YT) {
+        renderCreatorInfo(); return;
+      }
+      creatorLoading = true; renderCreatorInfo();
+      fetch(GATE_API + "/tiktok/creator-info", { method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
+        body: JSON.stringify({ handle: state.tiktok }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          creatorLoading = false;
+          if (res.ok && res.j.creator) { creatorInfo = res.j.creator; }
+          else {
+            creatorInfo = null;
+            var note = $("creator-note");
+            if (note) note.textContent = (res.j && res.j.error) ||
+              "TikTok account settings could not be loaded. Reconnect TikTok and try again.";
+            $("creator-name").textContent = "@" + state.tiktok;
+          }
+          renderCreatorInfo();
+        })
+        .catch(function () {
+          creatorLoading = false; creatorInfo = null;
+          var note = $("creator-note");
+          if (note) note.textContent = "TikTok account settings could not be loaded. Check your connection and tap Publish again.";
+          renderCreatorInfo();
+        });
+    }
     function refresh() {
       var setStep = function (id, ok, text) { var el = $(id); if (el) { el.textContent = text; el.classList.toggle("is-ok", !!ok); } };
       setStep("status-step-youtube", !!state.youtube, state.youtube ? "@" + state.youtube : "Not connected");
@@ -532,6 +652,7 @@ if (typeof document !== "undefined") {
       $("label-short-url").textContent = meta.pasteLabel;
       $("input-short-url").placeholder = meta.pastePlaceholder;
       updateTextCounters();
+      renderCreatorInfo();
       save();
     }
     function invalidateDraft() {
@@ -542,7 +663,8 @@ if (typeof document !== "undefined") {
       state.direction = normalizeDirection(direction);
       allShorts = []; shortsPage = 1; renderShortsPage();
       clearVideo(); invalidateDraft(); resetAiCheck();
-      applyDirection();
+      creatorInfo = null; // fresh creator_info for the post screen
+      applyDirection(); loadCreatorInfo();
     }
     function showGoogleResult() {
       if (googleError) {
@@ -682,6 +804,8 @@ if (typeof document !== "undefined") {
             (draft.video && draft.video.name ? "file:" + draft.video.name : ""),
           video_id: (draft.video && draft.video.videoId) || "",
           device_id: api96.deviceId || "", mode: mode,
+          tiktok_settings: draft.tiktokSettings || null,
+          duration_sec: (draft.video && draft.video.duration) || null,
           scheduled_at: mode === "schedule" ? new Date($("input-schedule-time").value).toISOString() : null,
           gate96_approval_token: draft.gateApproved && gateApproval ? gateApproval.token : undefined }) })
         .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
@@ -1215,7 +1339,8 @@ if (typeof document !== "undefined") {
       var text = trimmedDraftText(state.direction, $("input-title").value, $("input-caption").value);
       return { video: selectedVideo, title: text.title,
       caption: text.caption, confirmed: $("input-confirm").checked,
-      isAi: declaredAi }; }
+      isAi: declaredAi, tiktokSettings: currentTikTokSettings(),
+      creatorInfo: creatorInfo }; }
     function approvePost96() {
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
@@ -1226,7 +1351,9 @@ if (typeof document !== "undefined") {
         title: draft.title.trim(), caption: draft.caption.trim(),
         youtube_url: (draft.video && draft.video.youtubeUrl) || "",
         tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
-        video_id: (draft.video && draft.video.videoId) || "" };
+        video_id: (draft.video && draft.video.videoId) || "",
+        tiktok_settings: draft.tiktokSettings || null,
+        duration_sec: (draft.video && draft.video.duration) || null };
       if (!binding.youtube_url && !binding.tiktok_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
       fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()), body: JSON.stringify(binding) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
@@ -1299,6 +1426,12 @@ if (typeof document !== "undefined") {
     ["input-short-url", "input-schedule-time"].forEach(function (id) {
       $(id).addEventListener("input", invalidateDraft);
     });
+    ["select-privacy","check-allow-comment","check-allow-duet","check-allow-stitch",
+     "check-commercial","check-brand-organic","check-brand-content"].forEach(function (id) {
+      var el = $(id); if (el) el.addEventListener("change", function () {
+        invalidateDraft(); renderCreatorInfo();
+      });
+    });
     $("btn-recovery-copy").addEventListener("click", function () {
       var text = $("recovery-text").textContent.replace(/^.*shown once: /, "");
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text)
@@ -1311,7 +1444,7 @@ if (typeof document !== "undefined") {
       $("recovery-text").textContent = "";
     });
     $("btn-logout").addEventListener("click", logout);
-    refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
+    refresh(); applyDirection(); loadCreatorInfo(); showGoogleResult(); gateActiveCheck(); renderHabit();
     try {
       var activatedFor = localStorage.getItem("crosspost96-96-activated") || "";
       if (activatedFor && state.tiktok && activatedFor === state.tiktok) setDeviceButton(true);
@@ -1439,7 +1572,7 @@ if (typeof document !== "undefined") {
         state.youtubeUploadGranted = false; state.tiktokReal = false;
         state.youtubeProof = ""; state.tiktokProof = "";
         state.direction = DIRECTION_YT_TT;
-        api96.deviceId = null; api96.session = null; gateApproval = null;
+        api96.deviceId = null; api96.session = null; gateApproval = null; creatorInfo = null;
         habit = { days: [], queue: [], defaults: {} };
         allShorts = []; shortsPage = 1; renderShortsPage();
         ["input-title", "input-caption", "input-short-url", "input-schedule-time"]

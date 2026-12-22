@@ -524,3 +524,7 @@ h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.trust-chi
   .site-footer .footer-nav{grid-template-columns:repeat(4,auto);width:auto}
   .site-footer .footer-nav a{white-space:nowrap;padding:7px 12px}
 }
+
+.creator-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.confirm-row:has(input:disabled){opacity:.55}
+select.text-input{appearance:auto}

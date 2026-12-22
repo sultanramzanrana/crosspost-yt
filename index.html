@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=33">
-<script src="app.min.js?v=41" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=34">
+<script src="app.min.js?v=42" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
@@ -126,6 +126,27 @@
 <button class="direction-btn" type="button" id="btn-ai-no" disabled aria-pressed="false">No, not AI — no label</button>
 </div>
 <p class="queue-note" id="ai-check-note">Auto-check runs when you select a video and selects Yes or No for you. You can change it.</p>
+</div>
+<div class="field" id="tiktok-settings" hidden>
+<span class="field-label">Post to TikTok settings</span>
+<div class="account-row"><img class="creator-avatar" id="creator-avatar" alt="" width="40" height="40" hidden><span id="creator-name">Loading your TikTok account...</span><span class="state" id="creator-handle"></span></div>
+<p class="queue-note" id="creator-note">Checking your TikTok account settings...</p>
+<div class="field"><label for="select-privacy">Who can watch this video?</label>
+<select class="text-input form-control" id="select-privacy" disabled><option value="">Select privacy</option></select></div>
+<span class="field-label">Allow users to</span>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-allow-comment" disabled> Comment</label>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-allow-duet" disabled> Duet</label>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-allow-stitch" disabled> Stitch</label>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-commercial" disabled> Disclose commercial content</label>
+<p class="queue-note">Turn this on if this video promotes yourself, a brand, a product or a service.</p>
+<div id="commercial-options" hidden>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-brand-organic" disabled> Your brand</label>
+<p class="queue-note">You are promoting yourself or your own business.</p>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-brand-content" disabled> Branded content</label>
+<p class="queue-note">You are promoting a third party. This post will be labelled as branded content and cannot be private.</p>
+<p class="queue-note" id="commercial-note"></p>
+</div>
+<p class="queue-note">By posting, you agree to TikTok's Music Usage Confirmation.</p>
 </div>
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
