@@ -31,7 +31,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v1/);
+  assert.match(sw, /crosspost96-pwa-v2/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /cache\.addAll\(SHELL\)/);
   assert.match(sw, /callback/);

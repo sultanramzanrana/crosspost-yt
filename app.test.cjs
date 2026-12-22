@@ -155,3 +155,17 @@ test("device history shows removed previous device, one active", () => {
   assert.match(label, /dev-new \(active, added 2026-12-22\)/);
   assert.equal(app.deviceHistoryLabel([]), "Devices: none added yet");
 });
+test("add device: fingerprint permission first, no success message on refresh", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const add = src.slice(src.indexOf("function addDevice()"), src.indexOf('$("btn-add-device")'));
+  assert.ok(add.indexOf("gateContinue()") >= 0);
+  assert.ok(add.indexOf("gateContinue()") < add.indexOf('"/device/add"'),
+    "fingerprint prompt must come before device add");
+  assert.ok(add.indexOf("Fingerprint verified") < add.indexOf("Device added and bound"));
+  assert.match(add, /Fingerprint permission needed first\. Device not added yet/);
+  const init = src.slice(src.indexOf("function api96Init()"), src.indexOf("function api96Assign"));
+  assert.doesNotMatch(init, /Device added and bound/,
+    "background ignition/refresh must not show device-added success");
+  assert.match(src, /Fingerprint operated\. Tap Add device to verify this device\./);
+});

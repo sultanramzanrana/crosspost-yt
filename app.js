@@ -840,8 +840,7 @@ if (typeof document !== "undefined") {
         });
       }).then(function (ig) {
         api96.session = ig.session_token;
-        gateMsg("96 Security active · device registered · ignition on. Normal use is never blocked.", true);
-        if (typeof deviceMsg === "function") deviceMsg("Device added and bound to @" + (state.tiktok || state.youtube || "") + ". 96 Security active, ignition on.", true);
+        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
         return api96;
       }).catch(function () {
         gateMsg("96 Security active in the background. Normal use is never blocked.", true);
@@ -905,8 +904,11 @@ if (typeof document !== "undefined") {
         deviceMsg("Connect YouTube and TikTok first with the exact same handle, then add this device.", false);
         openPanel(state.youtube ? "tiktok" : "youtube"); return Promise.resolve(null);
       }
-      deviceMsg("Adding this device...", true);
-      return api96Init().then(function (r) {
+      deviceMsg("Fingerprint operated. Approve fingerprint permission to add this device...", true);
+      return gateContinue().then(function () {
+        deviceMsg("Fingerprint verified. Adding this device...", true);
+        return api96Init();
+      }).then(function (r) {
         if (r && r.deviceId && r.session) {
           return fetch(GATE_API + "/device/add", { method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -927,6 +929,9 @@ if (typeof document !== "undefined") {
           deviceMsg("Device could not be added right now. Your accounts stay linked; tap Add device again.", false);
         }
         return r;
+      }).catch(function () {
+        deviceMsg("Fingerprint permission needed first. Device not added yet. Tap Add device and approve fingerprint.", false);
+        return null;
       });
     }
     $("btn-add-device").addEventListener("click", addDevice);
@@ -953,7 +958,10 @@ if (typeof document !== "undefined") {
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
     var hasSavedDevice = false;
     try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
-    if (state.youtube && state.tiktok && state.youtube === state.tiktok) $("panel-device").hidden = false;
+    if (state.youtube && state.tiktok && state.youtube === state.tiktok) {
+      $("panel-device").hidden = false;
+      deviceMsg("Fingerprint operated. Tap Add device to verify this device.", true);
+    }
     function renderPostings(j) {
       var body = $("postings-body"); if (!body) return;
       var rows = (j && j.postings) || [];
