@@ -953,7 +953,9 @@ if (typeof document !== "undefined") {
           : res.state === "processing" ? "processing, not live yet"
           : "failed — " + (res.j.error || "upload failed")));
       });
-      $("input-confirm").checked = false; gateApproval = null; resetAiCheck();
+      $("input-confirm").checked = false; gateApproval = null;
+      // Keep the AI declaration for this same video so Schedule
+      // both works on the next tap; a new video re-runs auto-check.
       if (!habit.days.includes(todayKey())) habit.days.push(todayKey());
       habit.defaults = { caption: draft.caption, direction: DIRECTION_BOTH,
         time: habit.defaults.time || "" };

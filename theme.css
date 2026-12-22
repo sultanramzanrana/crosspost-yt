@@ -559,3 +559,18 @@ html,body{overflow-x:clip}
 .platform-chip{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-weight:800;background:var(--soft)}
 .platform-chip.is-pending{opacity:.65}
 .platform-note{font-size:.78rem;color:var(--muted);font-weight:700}
+
+/* Composer 2 columns side by side on phone (Sultan 2026-12-23).
+   Inside the same dashboard box; the box itself is unchanged. */
+#composer-controls{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;align-items:start}
+#composer-controls>.field{margin-top:0;min-width:0}
+#composer-controls>.composer-wide,#composer-controls>.publish-row,#composer-controls>#msg-post{grid-column:1/-1}
+#composer-controls .field .field{margin-top:8px}
+#composer-controls label,#composer-controls .field-label{font-size:.92rem}
+#composer-controls .text-input{min-width:0}
+#composer-controls .direction-switch{gap:4px;padding:4px}
+#composer-controls .direction-btn{font-size:.8rem;padding:10px 4px;line-height:1.25}
+#composer-controls .video-preview{width:100%;margin-top:6px}
+#composer-controls .gallery-btn{min-height:58px;font-size:.98rem;padding:10px 6px}
+#composer-controls .confirm-row{font-size:.85rem;align-items:flex-start}
+#btn-gate-approve-post{width:100%}
