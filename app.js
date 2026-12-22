@@ -174,14 +174,22 @@ if (typeof document !== "undefined") {
     try {
       var saved = JSON.parse(localStorage.getItem("crosspost96-demo") || "{}");
       if (isValidHandle(saved.youtube || "")) state.youtube = saved.youtube;
+      state.youtubeTitle = saved.youtubeTitle || ""; state.youtubeChannelId = saved.youtubeChannelId || "";
       if (isValidHandle(saved.tiktok || "")) state.tiktok = saved.tiktok;
     } catch (e) { /* demo state is optional */ }
 
     function $(id) { return document.getElementById(id); }
     var params = new URLSearchParams(window.location.search);
-    if (params.get("ownership") === "google" && isValidHandle(params.get("youtube_handle") || "")) {
-      state.youtube = normalizeHandle(params.get("youtube_handle"));
+    var googleError = params.get("google_error") || "";
+    var googleChoice = null;
+    if (params.get("ownership") === "google-choice") {
+      try { googleChoice = JSON.parse(params.get("youtube_channels") || "[]"); } catch (e) { googleChoice = []; }
+    }
+    if ((params.get("ownership") === "google" || params.get("ownership") === "google-no-handle") &&
+        (isValidHandle(params.get("youtube_handle") || "") || params.get("youtube_title"))) {
+      if (isValidHandle(params.get("youtube_handle") || "")) state.youtube = normalizeHandle(params.get("youtube_handle"));
       state.youtubeTitle = params.get("youtube_title") || "";
+      state.youtubeChannelId = params.get("youtube_channel_id") || "";
     }
     if (params.get("tiktok_connected") === "1" && isValidHandle(params.get("tiktok_handle") || "")) {
       state.tiktok = normalizeHandle(params.get("tiktok_handle"));
@@ -190,7 +198,7 @@ if (typeof document !== "undefined") {
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
-          JSON.stringify({ youtube: state.youtube, tiktok: state.tiktok }));
+          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok }));
       } catch (e) { /* ignore */ }
     }
     function setMsg(el, text, ok) {
@@ -200,7 +208,8 @@ if (typeof document !== "undefined") {
     }
     function refresh() {
       $("state-youtube").textContent = state.youtube
-        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google" : "Not connected";
+        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google"
+        : (state.youtubeTitle ? state.youtubeTitle + " (no @handle on channel; add a handle on YouTube, then reconnect)" : "Not connected");
       $("state-tiktok").textContent = state.tiktok
         ? "@" + state.tiktok + (state.tiktokReal ? " connected via TikTok Login Kit" : " connected (demo)") + " · AI label on" : "Not connected · AI label on";
       var match = sameHandle(state);
@@ -215,6 +224,46 @@ if (typeof document !== "undefined") {
         banner.hidden = true;
       }
       save();
+    }
+    function showGoogleResult() {
+      if (googleError) {
+        $("panel-youtube").hidden = false;
+        setMsg($("msg-youtube"), "Google connect failed: " + googleError, false);
+        $("panel-youtube").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (googleChoice && googleChoice.length) {
+        $("panel-youtube").hidden = false;
+        var box = $("msg-youtube"); box.hidden = false; box.className = "msg ok";
+        box.textContent = "Google confirmed " + googleChoice.length + " channels. Choose your channel:";
+        googleChoice.forEach(function (ch) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "button secondary";
+          b.textContent = (ch.handle ? "@" + ch.handle + " " : "") + "(" + (ch.title || ch.channel_id) + ")";
+          b.addEventListener("click", function () {
+            if (!isValidHandle(ch.handle || "")) { setMsg(box, ch.title + " has no @handle on YouTube. Add a handle, then reconnect.", false); return; }
+            state.youtube = normalizeHandle(ch.handle); state.youtubeTitle = ch.title || "";
+            state.youtubeChannelId = ch.channel_id || ""; $("input-youtube").value = "@" + state.youtube;
+            refresh(); setMsg(box, "YouTube connected: @" + state.youtube + " (" + state.youtubeTitle + ") ownership confirmed by Google.", true);
+          });
+          box.appendChild(document.createElement("br")); box.appendChild(b);
+        });
+        $("panel-youtube").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (params.get("ownership") === "google" && state.youtube) {
+        $("panel-youtube").hidden = false; $("input-youtube").value = "@" + state.youtube;
+        setMsg($("msg-youtube"), "YouTube connected: @" + state.youtube +
+          (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google.", true);
+        $("panel-youtube").scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (params.get("ownership") === "google-no-handle") {
+        $("panel-youtube").hidden = false;
+        setMsg($("msg-youtube"), "Google found your channel: " + (state.youtubeTitle || state.youtubeChannelId) +
+          ", but it has no @handle. Add a handle on YouTube, then reconnect.", false);
+      }
+      if (params.get("tiktok_error")) {
+        $("panel-tiktok").hidden = false;
+        setMsg($("msg-tiktok"), "TikTok connect failed: " + params.get("tiktok_error"), false);
+      }
     }
     function openPanel(platform) {
       var panel = $("panel-" + platform);
@@ -450,7 +499,14 @@ if (typeof document !== "undefined") {
       if (r.signature) o.response.signature = b64u(r.signature);
       if (r.userHandle) o.response.userHandle = b64u(r.userHandle); return o; }
     function msrPost(path, body) { return fetch(MSR_API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("MSR server HTTP " + r.status)); return j; }); }); }
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error((j.error || ("MSR server HTTP " + r.status)) + " [" + path + " HTTP " + r.status + "]"); return j; }); })
+      .catch(function (e) { if (e instanceof TypeError) throw new Error("MSR 4096 server unreachable or origin blocked for " + location.origin + " [" + path + "]: " + e.message); throw e; }); }
+    function gateActiveCheck() {
+      fetch(MSR_API + "/health").then(function (r) { return r.json().then(function (j) {
+        if (!r.ok || !j.ok) throw new Error("HTTP " + r.status);
+        gateMsg("96 active: MSR 4096 server reachable from this site. Add device / fingerprint or sign in; fingerprint test is on your phone.", true);
+      }); }).catch(function (e) { gateMsg("96 blocked: MSR 4096 server not reachable from " + location.origin + " (" + (e.message || e) + ")", false); });
+    }
     function gateFields() { return { name: $("input-msr-name").value.trim(), email: $("input-msr-email").value.trim().toLowerCase(),
       phone: $("input-msr-phone").value.trim(), username: $("input-msr-username").value.trim().toLowerCase() }; }
     function gateRegister(kind) {
@@ -513,6 +569,6 @@ if (typeof document !== "undefined") {
     $("btn-gate-add-fingerprint").addEventListener("click", function () { gateRegister("fingerprint"); });
     $("btn-gate-login").addEventListener("click", function () { gateLogin(); });
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
-    refresh();
+    refresh(); showGoogleResult(); gateActiveCheck();
   });
 }
