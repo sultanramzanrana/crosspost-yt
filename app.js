@@ -193,9 +193,18 @@ function confirmEndpoint(direction) {
 }
 function publishFileError(draft) {
   if (draft && draft.video && draft.video.file) return "";
-  return "Choose the original video file with Choose video file, then tap Publish now. " +
-    "A selected YouTube Short or TikTok link alone cannot be uploaded: CrossPost96 " +
-    "cannot download it, the platform upload needs your original MP4 file. Nothing was posted.";
+  return "Choose the original MP4 for this selected video.";
+}
+// A selected Short/TikTok link carries title + URL only; the upload
+// APIs need the original file bytes, and neither platform API offers
+// a download of the creator's video. So the file is attached to the
+// selected video (keeping its URL/title) instead of replacing it.
+function attachFileToVideo(video, file) {
+  var base = (video && (video.youtubeUrl || video.tiktokUrl)) ? video : {};
+  return Object.assign({}, base, {
+    name: base.name || file.name, fileName: file.name,
+    size: file.size, type: file.type,
+    duration: base.duration || null, file: file });
 }
 function gateBindingKey(state, draft) {
   if (!state || !draft) return "";
@@ -285,7 +294,7 @@ if (typeof module !== "undefined" && module.exports) {
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
     formatDuration: formatDuration,
-    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishFileError: publishFileError,
+    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
@@ -302,6 +311,15 @@ if (typeof document !== "undefined") {
     var state = createState();
     var selectedVideo = null;
     var previewUrl = null;
+    var pendingFileAction = null; // "approve" | "publish" | "schedule"
+    function openOriginalFilePicker(action) {
+      pendingFileAction = action || null;
+      setMsg($("msg-post"),
+        "Choose the original MP4 for this selected video. " +
+        (action === "approve" ? "Approval continues right after."
+          : action ? "Publishing continues right after." : ""), true);
+      $("input-video").click();
+    }
     try {
       var saved = JSON.parse(localStorage.getItem("crosspost96-demo") || "{}");
       state.youtubeProof = saved.youtubeProof || "";
@@ -526,6 +544,13 @@ if (typeof document !== "undefined") {
           return;
         }
       }
+      if (mode === "publish" && !publishErrors(state, draft).length &&
+          publishFileError(draft)) {
+        // No dead-end toast: open the picker now, publish resumes
+        // automatically once the original MP4 is chosen.
+        openOriginalFilePicker("publish");
+        return;
+      }
       postInFlight = true;
       $("btn-publish").disabled = true; $("btn-schedule").disabled = true;
       var release = function () { postInFlight = false;
@@ -674,6 +699,7 @@ if (typeof document !== "undefined") {
 
     function clearVideo() {
       selectedVideo = null;
+      pendingFileAction = null;
       if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
       var preview = $("video-preview");
       preview.removeAttribute("src");
@@ -688,7 +714,7 @@ if (typeof document !== "undefined") {
     function showVideoMeta() {
       if (!selectedVideo) return;
       var meta = $("video-meta");
-      meta.textContent = selectedVideo.name + " · " + formatBytes(selectedVideo.size) +
+      meta.textContent = (selectedVideo.fileName || selectedVideo.name) + " · " + formatBytes(selectedVideo.size) +
         " · " + formatDuration(selectedVideo.duration);
       meta.hidden = false;
     }
@@ -708,7 +734,7 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
-      setMsg($("msg-post"), "YouTube Short selected. To publish, also choose the original MP4 file below, then approve and tap Publish now.", true);
+      openOriginalFilePicker(null);
     }
     function selectTikTokVideo(videoId, title, url) {
       clearVideo(); invalidateDraft();
@@ -721,7 +747,7 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.tiktokUrl;
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) { $("input-title").value = title; updateTextCounters(); }
-      setMsg($("msg-post"), "TikTok video selected. It will post to your same-handle YouTube after permissions and confirmation.", true);
+      openOriginalFilePicker(null);
     }
     $("btn-use-short-url").addEventListener("click", function () {
       if (normalizeDirection(state.direction) === DIRECTION_TT_YT) {
@@ -833,20 +859,35 @@ if (typeof document !== "undefined") {
         });
     });
 
-    $("btn-select-video").addEventListener("click", function () { $("input-video").click(); });
+    $("btn-select-video").addEventListener("click", function () {
+      pendingFileAction = null; $("input-video").click();
+    });
     $("btn-remove-video").addEventListener("click", clearVideo);
     $("input-video").addEventListener("change", function (event) {
       var file = event.target.files && event.target.files[0];
-      if (!file) { clearVideo(); return; }
+      if (!file) {
+        // Picker cancelled: keep the selected video, title, AI choice
+        // and confirmation exactly as they were.
+        pendingFileAction = null;
+        if (selectedVideo) setMsg($("msg-post"),
+          "No file chosen. Your selected video is kept; tap Approve or Publish and the picker opens again.", false);
+        return;
+      }
       if (!isVideoFile(file)) {
-        clearVideo();
-        setMsg($("msg-post"), "That file is not a video. Select a video file.", false);
+        pendingFileAction = null;
+        setMsg($("msg-post"), "That file is not a video. Your selected video is kept; choose an MP4.", false);
+        event.target.value = "";
         return;
       }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      invalidateDraft();
+      var resume = pendingFileAction;
+      pendingFileAction = null;
+      // Resuming approve/publish keeps the confirmation tick and any
+      // fingerprint approval (binding is URL+title+caption+AI, all
+      // unchanged); a fresh manual file choice invalidates them.
+      if (!resume) invalidateDraft();
       previewUrl = URL.createObjectURL(file);
-      selectedVideo = { name: file.name, size: file.size, type: file.type, duration: null, file: file };
+      selectedVideo = attachFileToVideo(selectedVideo, file);
       var preview = $("video-preview");
       preview.src = previewUrl;
       preview.hidden = false;
@@ -860,7 +901,16 @@ if (typeof document !== "undefined") {
         $("input-title").value = file.name.replace(/\.[^.]+$/, "");
         updateTextCounters();
       }
-      setMsg($("msg-post"), "Video file selected: " + file.name + ". It uploads only when you approve and tap Publish now.", true);
+      if (resume === "approve") {
+        setMsg($("msg-post"), "Original MP4 attached: " + file.name + ". Continuing fingerprint approval...", true);
+        approvePost96();
+      } else if (resume === "publish" || resume === "schedule") {
+        setMsg($("msg-post"), "Original MP4 attached: " + file.name + ". Continuing publish...", true);
+        doPost(resume);
+      } else {
+        setMsg($("msg-post"), "Original MP4 attached: " + file.name +
+          ". Now approve with fingerprint, tick confirmation and tap Publish now.", true);
+      }
     });
 
     $("btn-do-connect-youtube").addEventListener("click", function () {
@@ -1026,6 +1076,7 @@ if (typeof document !== "undefined") {
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
       if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
+      if (publishFileError(draft)) { openOriginalFilePicker("approve"); return; }
       var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
         direction: state.direction,
         title: draft.title.trim(), caption: draft.caption.trim(),

@@ -309,7 +309,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=36/); assert.match(html, /theme\.min\.css\?v=26/);
+  assert.match(html, /app\.min\.js\?v=37/); assert.match(html, /theme\.min\.css\?v=26/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -345,7 +345,7 @@ test("header footer logo big clear side by side name", () => {
 test("publish confirm endpoint both directions + file required", () => {
   assert.equal(app.confirmEndpoint("youtube-to-tiktok"), "/post/confirm");
   assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
-  assert.match(app.publishFileError(draft({ video: short })), /original MP4 file/);
+  assert.match(app.publishFileError(draft({ video: short })), /original MP4/);
   assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
 });
 
@@ -366,4 +366,26 @@ test("title auto-trim 100 for YouTube, counter shown, approval not blocked", () 
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.match(src, /counter\.textContent = input\.value\.length \+ " \/ " \+ row\[2\] \+ " characters"/);
   assert.match(src, /function currentDraft\(\) \{ updateTextCounters\(\);/);
+});
+
+test("selected link + original MP4 attach, picker auto-opens and resumes", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const file = { name: "original.mp4", size: 4096, type: "video/mp4" };
+  const attached = app.attachFileToVideo(short, file);
+  assert.equal(attached.youtubeUrl, short.youtubeUrl);
+  assert.equal(attached.name, short.name);
+  assert.equal(attached.fileName, "original.mp4");
+  assert.equal(app.publishFileError(draft({ video: attached })), "");
+  assert.equal(app.publishFileError(draft({ video: short })),
+    "Choose the original MP4 for this selected video.");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(src, /function openOriginalFilePicker\(action\)/);
+  assert.match(src, /openOriginalFilePicker\("publish"\)/);
+  assert.match(src, /openOriginalFilePicker\("approve"\)/);
+  assert.match(src, /resume === "approve"[\s\S]*approvePost96\(\)/);
+  assert.match(src, /resume === "publish"[\s\S]*doPost\(resume\)/);
+  assert.match(src, /Picker cancelled: keep the selected video/);
+  assert.doesNotMatch(src, /cannot download it/);
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, />Choose original MP4<\/button>/);
 });
