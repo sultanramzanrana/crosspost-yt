@@ -193,7 +193,7 @@ textarea.text-input{resize:vertical;min-height:96px}
 .dash-record{margin-top:12px}
 /* Toasts — one-time messages that vanish */
 .toast-region{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;display:grid;gap:10px;pointer-events:none}
-.toast{pointer-events:auto;background:var(--black);color:#fff;font-weight:750;font-size:.96rem;border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-lg);overflow-wrap:anywhere;cursor:pointer;animation:toast-in .25s ease}
+.toast{pointer-events:none;background:var(--black);color:#fff;font-weight:750;font-size:.96rem;border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-lg);overflow-wrap:anywhere;animation:toast-in .25s ease}
 .toast.ok{border-left:6px solid #12b76a}
 .toast.err{border-left:6px solid #f04438}
 .toast-out{opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease}
