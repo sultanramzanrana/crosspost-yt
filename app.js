@@ -239,10 +239,7 @@ function publishResultState(httpStatus, body) {
 // in browser memory, and streams directly to the destination platform
 // in the publish request.
 var OFFICIAL_LIMIT_MESSAGE =
-  "Direct transfer of an already-posted video is not possible through official APIs: " +
-  "the YouTube Data API provides metadata only and has no video download endpoint (YouTube Developer Policies prohibit downloading or storing YouTube audiovisual content without prior written approval), " +
-  "the TikTok Display API returns metadata only with no download_url or file, and TikTok PULL_FROM_URL only accepts a domain or URL prefix verified as owned by the app, so youtube.com and tiktok.com links cannot be pulled. " +
-  "Nothing was posted. To publish this video to the other platform, drop or paste your own original here: it streams directly to the destination platform and is not stored on the CrossPost96 server.";
+  "This posted video cannot be moved directly. Drop or paste your original video here to publish it. Nothing was posted.";
 function publishFileError(draft) {
   if (draft && draft.video && draft.video.file) return "";
   return OFFICIAL_LIMIT_MESSAGE;
@@ -764,7 +761,6 @@ if (typeof document !== "undefined") {
         // Already-posted video with no dropped/pasted original: show the
         // exact official limit. No gallery, no fake publish, no prepare.
         renderDirect();
-        setMsg($("msg-post"), publishFileError(draft), false);
         var note = $("official-limit-note");
         if (note) note.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
@@ -860,7 +856,6 @@ if (typeof document !== "undefined") {
           loadPostings();
           if (res.j && res.j.official_limit) {
             renderDirect();
-            setMsg($("msg-post"), res.j.error || OFFICIAL_LIMIT_MESSAGE, false);
             releasePost(); return;
           }
           var resultState = publishResultState(res.status, res.j);

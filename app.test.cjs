@@ -318,7 +318,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=46/); assert.match(html, /theme\.min\.css\?v=38/);
+  assert.match(html, /app.min.js\?v=47/); assert.match(html, /theme\.min\.css\?v=38/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -354,7 +354,7 @@ test("header footer logo big clear side by side name", () => {
 test("publish confirm endpoint both directions + file required", () => {
   assert.equal(app.confirmEndpoint("youtube-to-tiktok"), "/post/confirm");
   assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
-  assert.match(app.publishFileError(draft({ video: short })), /not possible through official APIs/);
+  assert.equal(app.publishFileError(draft({ video: short })), "This posted video cannot be moved directly. Drop or paste your original video here to publish it. Nothing was posted.");
   assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
 });
 
@@ -384,11 +384,8 @@ test("direct only: no gallery/file button/input, no server storage, official lim
   assert.equal(attached.youtubeUrl, short.youtubeUrl);
   assert.equal(app.publishFileError(draft({ video: attached })), "");
   const limit = app.publishFileError(draft({ video: short }));
-  assert.match(limit, /YouTube Data API provides metadata only and has no video download endpoint/);
-  assert.match(limit, /TikTok Display API returns metadata only with no download_url or file/);
-  assert.match(limit, /PULL_FROM_URL only accepts a domain or URL prefix verified as owned by the app/);
-  assert.match(limit, /drop or paste your own original/);
-  assert.match(limit, /not stored on the CrossPost96 server/);
+  assert.equal(limit, "This posted video cannot be moved directly. Drop or paste your original video here to publish it. Nothing was posted.");
+  assert.doesNotMatch(limit, /API|PULL_FROM_URL|download_url|metadata/);
   assert.equal(app.isPlatformVideo(short), true);
   assert.equal(app.isPlatformVideo(file), false);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
@@ -407,12 +404,14 @@ test("direct only: no gallery/file button/input, no server storage, official lim
   assert.match(src, /handleDirectFile/);
   assert.match(src, /not stored on the CrossPost96 server/);
   assert.match(src, /official_limit/);
+  assert.doesNotMatch(src, /setMsg\(\$\("msg-post"\), publishFileError/);
+  assert.doesNotMatch(src, /setMsg\(\$\("msg-post"\), res\.j\.error \|\| OFFICIAL_LIMIT_MESSAGE/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.equal((html.match(/btn-select-video|Choose original|Choose video file|Choose MP4/g) || []).length, 0);
   assert.equal((html.match(/type="file"/g) || []).length, 0);
   assert.doesNotMatch(html, /vault/i);
-  assert.match(html, /Drop or paste a new video onto this composer/);
-  assert.match(html, /not uploaded to or stored on the CrossPost96 server/);
+  assert.match(html, /Drop or paste a new video here to publish it/);
+  assert.match(html, /It is not stored on CrossPost96/);
   assert.match(html, /id="official-limit-note" hidden/);
   const privacy = fs.readFileSync(path.join(__dirname, "privacy.html"), "utf8");
   assert.match(privacy, /does not store your video file on our server/);
@@ -622,10 +621,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=46/);
+  assert.match(html, /app\.min\.js\?v=47/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v37/);
-  assert.match(sw, /app\.min\.js\?v=46/);
+  assert.match(sw, /crosspost96-pwa-v38/);
+  assert.match(sw, /app\.min\.js\?v=47/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Scheduling is record-only until the scheduler is live, so it will not post automatically/);
