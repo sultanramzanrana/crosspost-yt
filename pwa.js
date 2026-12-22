@@ -11,10 +11,16 @@
     return { btn: document.getElementById("btn-install-app"),
              msg: document.getElementById("msg-install") };
   }
+  var msgTimer = null;
   function show(text) {
     var e = els(); if (!e.btn) return;
     e.btn.hidden = false;
-    if (e.msg && text) { e.msg.hidden = false; e.msg.textContent = text; }
+    if (e.msg && text) {
+      e.msg.hidden = false; e.msg.textContent = text;
+      e.msg.className = "msg ok";
+      clearTimeout(msgTimer);
+      msgTimer = setTimeout(function () { e.msg.hidden = true; }, 6000);
+    }
   }
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
@@ -25,7 +31,7 @@
     deferred = null;
     var e = els();
     if (e.btn) e.btn.hidden = true;
-    if (e.msg) { e.msg.hidden = false; e.msg.textContent = "CrossPost96 installed on this device."; }
+    show("CrossPost96 installed on this device."); if (e.btn) e.btn.hidden = true;
   });
   document.addEventListener("DOMContentLoaded", function () {
     var e = els(); if (!e.btn) return;
@@ -36,10 +42,9 @@
     if (ios) show("On iPhone: tap Share, then Add to Home Screen to install CrossPost96.");
     e.btn.addEventListener("click", function () {
       if (!deferred) {
-        if (e.msg) { e.msg.hidden = false;
-          e.msg.textContent = ios
-            ? "Tap Share, then Add to Home Screen to install CrossPost96."
-            : "Use your browser menu and choose Install app / Add to Home screen."; }
+        show(ios
+          ? "Tap Share, then Add to Home Screen to install CrossPost96."
+          : "Use your browser menu and choose Install app / Add to Home screen.");
         return;
       }
       deferred.prompt();

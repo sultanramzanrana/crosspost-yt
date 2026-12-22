@@ -276,3 +276,17 @@ textarea.text-input{resize:vertical;min-height:96px}
   .steps>.step:last-child{grid-column:auto}
   .footer-inner{grid-template-columns:auto 1fr}
 }
+
+/* Audit fixes: visible logout, anchors, labels, phone inputs */
+section[id]{scroll-margin-top:118px}
+.field-label{display:block;font-weight:800;font-size:.94rem;margin-bottom:7px}
+.header-inner{flex-wrap:wrap}
+.site-nav{order:2}
+.nav-logout{order:3;flex:0 0 auto}
+@media(max-width:640px){
+  .site-nav{order:3;flex:1 1 100%;justify-content:flex-start}
+  .nav-logout{order:2;margin-left:auto}
+  .connect-panel .text-input{font-size:1rem}
+  section[id]{scroll-margin-top:104px}
+}
+.toast{font-family:inherit;text-align:left;width:100%;border:0}

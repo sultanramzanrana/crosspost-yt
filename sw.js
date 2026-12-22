@@ -1,10 +1,10 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v7";
+var CACHE = "crosspost96-pwa-v8";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./theme.css?v=16", "./app.js?v=28", "./pwa.js?v=1", "./logo.svg",
+  "./theme.css?v=17", "./app.js?v=29", "./pwa.js?v=2", "./logo.svg",
   "./privacy.html", "./terms.html", "./support.html",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png",
@@ -12,7 +12,7 @@ var SHELL = [
 ];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL);
+    return Promise.allSettled(SHELL.map(function (u) { return cache.add(u); }));
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (event) {
@@ -31,24 +31,25 @@ self.addEventListener("fetch", function (event) {
       url.pathname.indexOf("/pwa/icon-") !== 0) return;
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
+      // Only the home page may refresh the cached home shell; visiting
+      // Privacy/Terms must never overwrite it.
+      if (res.ok && (url.pathname === "/" || url.pathname.endsWith("/index.html"))) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
+      }
       return res;
     }).catch(function () {
-      return caches.match("./index.html").then(function (hit) {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         return hit || caches.match("./offline.html");
       });
     }));
     return;
   }
-  event.respondWith(caches.match(req).then(function (hit) {
-    var network = fetch(req).then(function (res) {
-      if (res && res.status === 200) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      }
-      return res;
-    }).catch(function () { return hit; });
-    return hit || network;
-  }));
+  event.respondWith(fetch(req).then(function (res) {
+    if (res && res.status === 200) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(req, copy); });
+    }
+    return res;
+  }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
 });

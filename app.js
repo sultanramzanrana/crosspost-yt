@@ -1,7 +1,8 @@
 "use strict";
-/* CrossPost96 flow. Honest scope: TikTok posting opens after TikTok
-   approval. The 96 gate is fail-closed: fresh MSR 4096 device/fingerprint
-   approval, verified server-side, is required for every exact post. */
+/* CrossPost96 flow. Honest scope: real posting opens after platform
+   approval. 96 Security is background protection, never a gate;
+   fingerprint approval is optional for sensitive actions. A typed
+   handle proves nothing: only Google/TikTok OAuth connect proof counts. */
 
 function normalizeHandle(raw) {
   if (typeof raw !== "string") return "";
@@ -78,7 +79,7 @@ function connect(state, platform, rawHandle) {
     ok: true,
     handle: handle,
     match: null,
-    message: "Connected @" + handle + " (demo). Now connect the other account with the exact same handle."
+    message: "Handle noted @" + handle + ". Now connect the other account with the exact same handle."
   };
 }
 
@@ -277,15 +278,22 @@ if (typeof document !== "undefined") {
     var previewUrl = null;
     try {
       var saved = JSON.parse(localStorage.getItem("crosspost96-demo") || "{}");
-      if (isValidHandle(saved.youtube || "")) state.youtube = saved.youtube;
-      state.youtubeTitle = saved.youtubeTitle || ""; state.youtubeChannelId = saved.youtubeChannelId || "";
-      if (isValidHandle(saved.tiktok || "")) state.tiktok = saved.tiktok;
+      state.youtubeProof = saved.youtubeProof || "";
+      state.tiktokProof = saved.tiktokProof || "";
+      if (isValidHandle(saved.youtube || "") && state.youtubeProof) state.youtube = saved.youtube;
+      state.youtubeTitle = state.youtube ? (saved.youtubeTitle || "") : "";
+      state.youtubeChannelId = state.youtube ? (saved.youtubeChannelId || "") : "";
+      if (isValidHandle(saved.tiktok || "") && state.tiktokProof) {
+        state.tiktok = saved.tiktok; state.tiktokReal = true;
+      }
       state.direction = normalizeDirection(saved.direction);
-      state.tiktokScopes = saved.tiktokScopes || "";
-      state.youtubeUploadGranted = saved.youtubeUploadGranted === true;
+      state.tiktokScopes = state.tiktok ? (saved.tiktokScopes || "") : "";
+      state.youtubeUploadGranted = state.youtube && saved.youtubeUploadGranted === true;
     } catch (e) { /* demo state is optional */ }
 
     function $(id) { return document.getElementById(id); }
+    var GATE_API = "https://crosspost96-connector.sultanramzanrana.workers.dev";
+    var MSR_API = "https://msr-4096.sultanramzanrana.workers.dev";
     var params = new URLSearchParams(window.location.search);
     var googleError = params.get("google_error") || "";
     var googleChoice = null;
@@ -294,12 +302,17 @@ if (typeof document !== "undefined") {
     }
     if ((params.get("ownership") === "google" || params.get("ownership") === "google-no-handle") &&
         (isValidHandle(params.get("youtube_handle") || "") || params.get("youtube_title"))) {
-      if (isValidHandle(params.get("youtube_handle") || "")) state.youtube = normalizeHandle(params.get("youtube_handle"));
+      if (isValidHandle(params.get("youtube_handle") || "") && params.get("connect_proof")) {
+        state.youtube = normalizeHandle(params.get("youtube_handle"));
+        state.youtubeProof = params.get("connect_proof");
+      }
       state.youtubeTitle = params.get("youtube_title") || "";
       state.youtubeChannelId = params.get("youtube_channel_id") || "";
     }
-    if (params.get("tiktok_connected") === "1" && isValidHandle(params.get("tiktok_handle") || "")) {
+    if (params.get("tiktok_connected") === "1" && isValidHandle(params.get("tiktok_handle") || "") &&
+        params.get("connect_proof")) {
       state.tiktok = normalizeHandle(params.get("tiktok_handle"));
+      state.tiktokProof = params.get("connect_proof");
       state.tiktokReal = true;
       state.tiktokScopes = params.get("tiktok_scopes") || state.tiktokScopes || "";
     }
@@ -307,7 +320,11 @@ if (typeof document !== "undefined") {
     var habit = { days: [], queue: [], defaults: {} };
     try { habit = Object.assign(habit, JSON.parse(localStorage.getItem("crosspost96-habit") || "{}")); } catch (e) {}
     function saveHabit() { try { localStorage.setItem("crosspost96-habit", JSON.stringify(habit)); } catch (e) {} }
-    function todayKey() { return new Date().toISOString().slice(0, 10); }
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+        "-" + String(d.getDate()).padStart(2, "0");
+    }
     function renderHabit() {
       var streakEl = $("kpi-streak"); if (!streakEl) return;
       var streak = streakCount(habit.days, todayKey());
@@ -321,13 +338,14 @@ if (typeof document !== "undefined") {
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
-          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted }));
+          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted, youtubeProof: state.youtubeProof || "", tiktokProof: state.tiktokProof || "" }));
       } catch (e) { /* ignore */ }
     }
     var toastTimers = {};
     function showToast(text, ok) {
       var region = $("toast-region"); if (!region || !text) return;
-      var toast = document.createElement("div");
+      var toast = document.createElement("button");
+      toast.type = "button";
       toast.className = "toast " + (ok ? "ok" : "err");
       toast.textContent = text;
       toast.addEventListener("click", function () { toast.remove(); });
@@ -337,29 +355,28 @@ if (typeof document !== "undefined") {
       setTimeout(function () { toast.remove(); }, ok ? 4500 : 7500);
     }
     function setMsg(el, text, ok) {
-      // One-time message: shows once, then vanishes. No persistent banners.
-      if (el) {
-        el.textContent = text;
-        el.className = "msg " + (ok ? "ok" : "err");
-        el.hidden = !text;
-        if (toastTimers[el.id]) clearTimeout(toastTimers[el.id]);
-        if (text) toastTimers[el.id] = setTimeout(function () { el.hidden = true; }, ok ? 4000 : 7000);
-      }
+      // One-time toast only: never the same message inline AND as a toast.
+      if (el) el.hidden = true;
       showToast(text, ok);
+    }
+    function proofHeaders() {
+      var proof = state.tiktokProof || state.youtubeProof || "";
+      return proof ? { Authorization: "Bearer " + proof } : {};
     }
     function refresh() {
       $("state-youtube").textContent = state.youtube
-        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google"
+        ? "@" + state.youtube + (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " confirmed by Google"
         : (state.youtubeTitle ? state.youtubeTitle + " (no @handle on channel; add a handle on YouTube, then reconnect)" : "Not connected");
       $("state-tiktok").textContent = state.tiktok
-        ? "@" + state.tiktok + (state.tiktokReal ? " connected via TikTok Login Kit" : " connected (demo)") : "Not connected";
+        ? "@" + state.tiktok + " connected via TikTok Login Kit" : "Not connected";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
         banner.hidden = true;
       } else if (match === false) {
-        setMsg(banner, "Same-handle check failed: YouTube @" + state.youtube +
-          " vs TikTok @" + state.tiktok + ". Posting is blocked.", false);
+        banner.textContent = "Same-handle check failed: YouTube @" + state.youtube +
+          " vs TikTok @" + state.tiktok + ". Posting is blocked.";
+        banner.className = "msg err"; banner.hidden = false;
       } else {
         banner.hidden = true;
       }
@@ -392,13 +409,19 @@ if (typeof document !== "undefined") {
       }
       $("composer-note").textContent = reverse
         ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short. Permissions are asked only when you connect them; nothing posts without confirmation."
-        : "Demo flow: the selected video stays on your device for preview only. It is not uploaded. Real TikTok posting opens after TikTok approval.";
+        : "Preview only on this device. Nothing uploads until TikTok approval and your explicit confirmation.";
       save();
+    }
+    function invalidateDraft() {
+      gateApproval = null;
+      var c = $("input-confirm"); if (c) c.checked = false;
     }
     function setDirection(direction) {
       state.direction = normalizeDirection(direction);
       allShorts = []; shortsPage = 1; renderShortsPage();
-      clearVideo();
+      clearVideo(); invalidateDraft(); setDeclaredAi(null);
+      $("input-title").maxLength = state.direction === DIRECTION_TT_YT ? 100 : 2200;
+      $("input-caption").maxLength = state.direction === DIRECTION_TT_YT ? 5000 : 2200;
       applyDirection();
     }
     function showGoogleResult() {
@@ -417,9 +440,24 @@ if (typeof document !== "undefined") {
           b.textContent = (ch.handle ? "@" + ch.handle + " " : "") + "(" + (ch.title || ch.channel_id) + ")";
           b.addEventListener("click", function () {
             if (!isValidHandle(ch.handle || "")) { setMsg(box, ch.title + " has no @handle on YouTube. Add a handle, then reconnect.", false); return; }
-            state.youtube = normalizeHandle(ch.handle); state.youtubeTitle = ch.title || "";
-            state.youtubeChannelId = ch.channel_id || ""; $("input-youtube").value = "@" + state.youtube;
-            refresh(); setMsg(box, "YouTube connected: @" + state.youtube + " (" + state.youtubeTitle + ") ownership confirmed by Google.", true);
+            b.disabled = true;
+            fetch(GATE_API + "/auth/google/choose", { method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ choice_token: params.get("google_choice_token") || "",
+                channel_id: ch.channel_id }) })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (res) {
+                if (!res.ok) throw new Error(res.j.error || "channel choice failed");
+                state.youtube = normalizeHandle(res.j.youtube_handle);
+                state.youtubeTitle = res.j.youtube_title || "";
+                state.youtubeChannelId = res.j.youtube_channel_id || "";
+                state.youtubeProof = res.j.connect_proof || "";
+                state.tiktokScopes = state.tiktokScopes || "";
+                if (res.j.youtube_upload_granted) state.youtubeUploadGranted = true;
+                box.hidden = true; refresh(); applyDirection();
+                setMsg(box, "YouTube connected: @" + state.youtube + " (" + state.youtubeTitle + ") confirmed by Google.", true);
+              })
+              .catch(function (e) { b.disabled = false; setMsg(box, e.message || String(e), false); });
           });
           box.appendChild(document.createElement("br")); box.appendChild(b);
         });
@@ -427,7 +465,7 @@ if (typeof document !== "undefined") {
         return;
       }
       if (params.get("ownership") === "google" && state.youtube) {
-        $("panel-youtube").hidden = false; $("input-youtube").value = "@" + state.youtube;
+        $("panel-youtube").hidden = false;
         setMsg($("msg-youtube"), "YouTube connected: @" + state.youtube +
           (state.youtubeTitle ? " (" + state.youtubeTitle + ")" : "") + " ownership confirmed by Google.", true);
         $("panel-youtube").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -445,24 +483,32 @@ if (typeof document !== "undefined") {
       var panel = $("panel-" + platform);
       panel.hidden = false;
       panel.scrollIntoView({ behavior: "smooth", block: "center" });
-      $("input-" + platform).focus();
+      var btn = $("btn-do-connect-" + platform);
+      if (btn) btn.focus();
     }
-    function doConnect(platform) {
-      var result = connect(state, platform, $("input-" + platform).value);
-      setMsg($("msg-" + platform),
-        result.ok ? result.message : result.error,
-        result.ok && result.match !== false);
-      refresh();
-      if (result.ok && result.match === true) {
-        $("publish").scrollIntoView({ behavior: "smooth" });
-      }
-    }
+    var postInFlight = false;
     function doPost(mode) {
+      if (postInFlight) return;
       var draft = currentDraft();
+      if (mode === "schedule") {
+        var when = Date.parse(($("input-schedule-time") || {}).value || "");
+        if (!when || when <= Date.now()) {
+          setMsg($("msg-post"), "Schedule needs a future date and time.", false);
+          return;
+        }
+      }
+      postInFlight = true;
+      $("btn-publish").disabled = true; $("btn-schedule").disabled = true;
+      var release = function () { postInFlight = false;
+        $("btn-publish").disabled = false; $("btn-schedule").disabled = false; };
+      setTimeout(release, 15000);
+      var origFinish = finishPost;
+      // release guard when this attempt settles via message paths below
+      window.__cp96ReleasePost = release;
       // Plan check first (handle trial). Expired = upgrade prompt.
-      if (api96.deviceId && state.tiktok && state.youtube === state.tiktok) {
+      if (state.tiktok && state.youtube === state.tiktok && (state.tiktokProof || state.youtubeProof)) {
         fetch(GATE_API + "/plan/check", { method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
           body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
             direction: state.direction, mode: mode }) })
           .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
@@ -471,6 +517,7 @@ if (typeof document !== "undefined") {
             if (res.status === 402) {
               setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
                 "Free trial ended for this. Upgrade: one direction $5/month, both directions $9/month, scheduling +$3/month, extra handle +$5/month (payment is not added yet, no charge is made).", false);
+              if (window.__cp96ReleasePost) window.__cp96ReleasePost();
               return;
             }
             finishPost(mode, draft);
@@ -483,10 +530,11 @@ if (typeof document !== "undefined") {
     function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
       var errors0 = publishErrors(state, draft);
-      if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false); return; }
+      if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false);
+        if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
       // Record every approved posting on the server dashboard first.
       fetch(GATE_API + "/post/prepare", { method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
         body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
           direction: state.direction, title: draft.title, caption: draft.caption, is_ai: draft.isAi === true,
           youtube_url: (draft.video && draft.video.youtubeUrl) || "",
@@ -495,16 +543,19 @@ if (typeof document !== "undefined") {
             (draft.video && draft.video.name ? "file:" + draft.video.name : ""),
           video_id: (draft.video && draft.video.videoId) || "",
           device_id: api96.deviceId || "", mode: mode,
-          scheduled_at: mode === "schedule" ? (($("input-schedule-time") || {}).value || null) : null,
+          scheduled_at: mode === "schedule" ? new Date($("input-schedule-time").value).toISOString() : null,
           gate96_approval_token: draft.gateApproved && gateApproval ? gateApproval.token : undefined }) })
         .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
-          if (res.status === 402) { setMsg($("msg-post"), res.j.error || "Free trial ended. Upgrade to keep posting.", false); return; }
-          if (!res.j.ok) { setMsg($("msg-post"), "Posting not approved: " + (res.j.error || "server check failed"), false); return; }
+          if (res.status === 402) { setMsg($("msg-post"), res.j.error || "Free trial ended. Upgrade to keep posting.", false);
+            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+          if (!res.j.ok) { setMsg($("msg-post"), "Posting not approved: " + (res.j.error || "server check failed"), false);
+            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
           finishPostRecorded(mode, draft);
           loadPostings();
         })
-        .catch(function () { setMsg($("msg-post"), "Posting record server unreachable; nothing was approved or recorded. Try again.", false); });
+        .catch(function () { setMsg($("msg-post"), "Posting record server unreachable; nothing was approved or recorded. Try again.", false);
+          if (window.__cp96ReleasePost) window.__cp96ReleasePost(); });
     }
     function finishPostRecorded(mode, draft) {
       var result = createPost(state, draft, mode);
@@ -544,7 +595,8 @@ if (typeof document !== "undefined") {
         time: ($("input-schedule-time") || {}).value || habit.defaults.time || "" };
       saveHabit(); renderHabit();
       setMsg(msg, result.entry.status + ": \"" + result.entry.title +
-        "\" added to your status list (demo).", true);
+        "\" recorded in your dashboard. Nothing was posted to the platform yet.", true);
+      if (window.__cp96ReleasePost) window.__cp96ReleasePost();
     }
 
     function clearVideo() {
@@ -568,7 +620,7 @@ if (typeof document !== "undefined") {
       meta.hidden = false;
     }
     function selectYouTubeShort(videoId, title) {
-      clearVideo();
+      clearVideo(); invalidateDraft();
       selectedVideo = {
         source: "youtube",
         name: title || ("YouTube Short " + videoId),
@@ -586,7 +638,7 @@ if (typeof document !== "undefined") {
       setMsg($("msg-post"), "YouTube Short selected (demo). Real posting opens after TikTok approval.", true);
     }
     function selectTikTokVideo(videoId, title, url) {
-      clearVideo();
+      clearVideo(); invalidateDraft();
       selectedVideo = { source: "tiktok",
         name: title || ("TikTok video " + videoId),
         tiktokUrl: url || ("https://www.tiktok.com/@" + (state.tiktok || "") + "/video/" + videoId),
@@ -659,8 +711,8 @@ if (typeof document !== "undefined") {
           return;
         }
         setMsg($("msg-post"), "Loading TikTok videos for @" + state.tiktok + "...", true);
-        fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/tiktok/videos", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+        fetch(GATE_API + "/tiktok/videos", {
+          method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
           body: JSON.stringify({ handle: state.tiktok }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
@@ -678,7 +730,7 @@ if (typeof document !== "undefined") {
           });
         return;
       }
-      var handle = state.youtube || normalizeHandle($("input-youtube").value);
+      var handle = state.youtube;
       if (!isValidHandle(handle || "")) {
         setMsg($("msg-post"), "Connect YouTube first, then load your Shorts.", false);
         return;
@@ -691,7 +743,9 @@ if (typeof document !== "undefined") {
           return fetch("https://crosspost96-connector.sultanramzanrana.workers.dev/api/youtube/shorts?channel_id=" +
             encodeURIComponent(res.d.channel.channel_id));
         })
-        .then(function (r) { return r.json(); })
+        .then(function (r) { return r.json().then(function (d) {
+          if (!r.ok || !Array.isArray(d.shorts)) throw new Error(d.error || "shorts list failed");
+          return d; }); })
         .then(function (data) {
           allShorts = data.shorts || [];
           shortsPage = 1;
@@ -699,9 +753,10 @@ if (typeof document !== "undefined") {
           setMsg($("msg-post"), allShorts.length +
             " Shorts loaded, 5 at a time. Tap one to select it, Next for more.", true);
         })
-        .catch(function () {
+        .catch(function (e) {
           setMsg($("msg-post"),
-            "Shorts list backend is not deployed yet. Paste your Shorts link below, or choose a video file. Real list loads after the free Worker deploy.", false);
+            "Shorts list could not load: " + ((e && e.message) || "server error") +
+            ". Paste your Shorts link below, or choose a video file. No fake list was shown.", false);
         });
     });
 
@@ -716,6 +771,7 @@ if (typeof document !== "undefined") {
         return;
       }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
+      invalidateDraft();
       previewUrl = URL.createObjectURL(file);
       selectedVideo = { name: file.name, size: file.size, type: file.type, duration: null };
       var preview = $("video-preview");
@@ -761,18 +817,10 @@ if (typeof document !== "undefined") {
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
     $("btn-schedule").addEventListener("click", function () { doPost("schedule"); });
     ["youtube", "tiktok"].forEach(function (platform) {
-      $("input-" + platform).addEventListener("keydown", function (event) {
-        if (event.key === "Enter") doConnect(platform);
-      });
-      if (state[platform]) {
-        $("panel-" + platform).hidden = false;
-        $("input-" + platform).value = "@" + state[platform];
-      }
+      if (state[platform]) $("panel-" + platform).hidden = false;
     });
 
     var gateApproval = null; // {key, token} memory only, one exact post
-    var MSR_API = "https://msr-4096.sultanramzanrana.workers.dev";
-    var GATE_API = "https://crosspost96-connector.sultanramzanrana.workers.dev";
     function gateMsg(text, ok) { setMsg($("msg-gate96"), text, ok); }
     function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
     function ub64(s) { var t = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var bin = atob(t), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
@@ -787,7 +835,6 @@ if (typeof document !== "undefined") {
     function gateActiveCheck() {
       fetch(MSR_API + "/health").then(function (r) { return r.json().then(function (j) {
         if (!r.ok || !j.ok) throw new Error("HTTP " + r.status);
-        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
       }); }).catch(function (e) { gateMsg("96 Security status unavailable right now. Normal connecting and posting still work.", false); });
     }
     function gateSaveSession(d) { var token = d.session_token || d.sessionToken || d.token;
@@ -815,9 +862,19 @@ if (typeof document !== "undefined") {
         .then(function (d) { var token = gateSaveSession(d);
           gateMsg("96 ready. Fingerprint verified by MSR server.", true); gateShowEmail(); return token; })
         .catch(function (loginErr) {
+          if (loginErr && (loginErr.name === "NotAllowedError" || loginErr.name === "AbortError")) {
+            gateMsg("Fingerprint permission was not approved. Nothing was created.", false);
+            throw loginErr;
+          }
           return gateAutoRegister()
             .then(function (d) { var token = gateSaveSession(d);
-              gateMsg("96 account created and fingerprint verified. Save your recovery phrase: " + (d.recovery_phrase || "(shown once - keep it safe)"), true);
+              if (d.recovery_phrase) {
+                $("recovery-text").textContent =
+                  "Save your recovery phrase now. It is shown once: " + d.recovery_phrase;
+                $("recovery-box").hidden = false;
+                $("recovery-box").scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+              gateMsg("96 account created and fingerprint verified.", true);
               gateShowEmail(); return token; })
             .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; }); }); }
 
@@ -862,10 +919,8 @@ if (typeof document !== "undefined") {
         });
       }).then(function (ig) {
         api96.session = ig.session_token;
-        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
         return api96;
       }).catch(function () {
-        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
         return null;
       });
     }
@@ -911,7 +966,7 @@ if (typeof document !== "undefined") {
       isAi: declaredAi }; }
     function approvePost96() {
       var draft = currentDraft();
-      var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true }));
+      var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
       if (errors.length) { setMsg($("msg-post"), errors.join(" "), false); return; }
       var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
         direction: state.direction,
@@ -920,7 +975,7 @@ if (typeof document !== "undefined") {
         tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
         video_id: (draft.video && draft.video.videoId) || "" };
       if (!binding.youtube_url && !binding.tiktok_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
-      fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(binding) })
+      fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()), body: JSON.stringify(binding) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
         .then(function (chal) { return gateContinue().then(function (token) {
           return fetch(GATE_API + "/gate96/approve", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -930,11 +985,7 @@ if (typeof document !== "undefined") {
           setMsg($("msg-post"), "Optional fingerprint approval added for this exact post.", true); })
         .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "Optional 96 approval not added: " + (e.message || e), false); });
     }
-    function deviceMsg(text, ok) {
-      ["msg-device", "msg-device-panel"].forEach(function (id) {
-        var el = $(id); if (el) setMsg(el, text, ok);
-      });
-    }
+    function deviceMsg(text, ok) { setMsg($("msg-device"), text, ok); }
     function addDevice() {
       if (!state.youtube || !state.tiktok || state.youtube !== state.tiktok) {
         deviceMsg("Connect YouTube and TikTok first with the exact same handle, then add this device.", false);
@@ -947,7 +998,7 @@ if (typeof document !== "undefined") {
       }).then(function (r) {
         if (r && r.deviceId && r.session) {
           return fetch(GATE_API + "/device/add", { method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
             body: JSON.stringify({ device_id: r.deviceId, youtube_handle: state.youtube,
               tiktok_handle: state.tiktok }) })
             .then(function (resp) { return resp.json().then(function (j) { return { status: resp.status, j: j }; }); })
@@ -993,14 +1044,29 @@ if (typeof document !== "undefined") {
     });
     $("btn-ai-yes").addEventListener("click", function () { setDeclaredAi(true); });
     $("btn-ai-no").addEventListener("click", function () { setDeclaredAi(false); });
+    ["input-title", "input-caption", "input-short-url", "input-schedule-time"].forEach(function (id) {
+      $(id).addEventListener("input", invalidateDraft);
+    });
+    $("btn-recovery-copy").addEventListener("click", function () {
+      var text = $("recovery-text").textContent.replace(/^.*shown once: /, "");
+      if (navigator.clipboard) navigator.clipboard.writeText(text)
+        .then(function () { showToast("Recovery phrase copied. Save it somewhere safe.", true); })
+        .catch(function () { showToast("Copy failed. Write the phrase down now.", false); });
+    });
+    $("btn-recovery-saved").addEventListener("click", function () {
+      $("recovery-box").hidden = true;
+      $("recovery-text").textContent = "";
+    });
     $("btn-logout").addEventListener("click", logout);
     $("btn-logout-dash").addEventListener("click", logout);
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
+    if (window.location.search) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    }
     var hasSavedDevice = false;
     try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
     if (state.youtube && state.tiktok && state.youtube === state.tiktok) {
       $("panel-device").hidden = false;
-      deviceMsg("Fingerprint operated. Tap Add device to verify this device.", true);
     }
     function renderPostings(j) {
       var body = $("postings-body"); if (!body) return;
@@ -1026,54 +1092,77 @@ if (typeof document !== "undefined") {
     function loadPostings() {
       if (!state.tiktok) { renderPostings(null); return Promise.resolve(null); }
       return fetch(GATE_API + "/postings/list", { method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
         body: JSON.stringify({ handle: state.tiktok }) })
         .then(function (r) { return r.json(); })
         .then(function (j) { renderPostings(j); renderUsage(j); return j; })
         .catch(function () { return null; });
     }
     function renderUsage(j) {
-      var u = (j && j.usage) || {}, plan = (j && j.plan) || {};
+      var u = (j && j.usage) || null, plan = (j && j.plan) || null;
       var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
       var bar = function (id, pct) { var el = $(id); if (el) el.style.width = Math.max(0, Math.min(100, pct)) + "%"; };
       set("usage-handle", state.tiktok ? "@" + state.tiktok + " · same handle on YouTube and TikTok" : "Not connected yet");
-      set("kpi-today", String(u.posts_today || 0));
-      set("kpi-total", "Total " + (u.posts_total || 0));
-      set("kpi-scheduled", String(u.scheduled_total || 0));
-      set("kpi-device", api96.deviceId ? "Active" : "Not added");
-      var single = plan.single_days_left ?? 90, both = plan.both_days_left ?? 30, sched = plan.schedule_days_left ?? 15;
-      set("plan-single-days", single + " days"); bar("plan-single-bar", single / 90 * 100);
-      set("plan-both-days", both + " days"); bar("plan-both-bar", both / 30 * 100);
-      set("plan-schedule-days", sched + " days"); bar("plan-schedule-bar", sched / 15 * 100);
-      var yt = u.youtube_to_tiktok || 0, tt = u.tiktok_to_youtube || 0, max = Math.max(yt, tt, 1);
+      if (u) {
+        set("kpi-today", String(u.posts_today || 0));
+        set("kpi-total", "Total " + (u.posts_total || 0));
+        set("kpi-scheduled", String(u.scheduled_total || 0));
+      }
+      var activeDevice = j && Array.isArray(j.devices) && api96.deviceId &&
+        j.devices.some(function (d) { return d.device_id === api96.deviceId && d.status === "active"; });
+      set("kpi-device", activeDevice ? "Active" : "Not added");
+      var single = plan ? plan.single_days_left : null;
+      var both = plan ? plan.both_days_left : null;
+      var sched = plan ? plan.schedule_days_left : null;
+      set("plan-single-days", single === null || single === undefined ? "Not started" : single + " days");
+      bar("plan-single-bar", single ? single / 90 * 100 : 0);
+      set("plan-both-days", both === null || both === undefined ? "Not started" : both + " days");
+      bar("plan-both-bar", both ? both / 30 * 100 : 0);
+      set("plan-schedule-days", sched === null || sched === undefined ? "Not started" : sched + " days");
+      bar("plan-schedule-bar", sched ? sched / 15 * 100 : 0);
+      var yt = u ? (u.youtube_to_tiktok || 0) : 0, tt = u ? (u.tiktok_to_youtube || 0) : 0, max = Math.max(yt, tt, 1);
       set("dir-yt-tt-count", String(yt)); bar("dir-yt-tt-bar", yt / max * 100);
       set("dir-tt-yt-count", String(tt)); bar("dir-tt-yt-bar", tt / max * 100);
       var loggedIn = !!(state.youtube || state.tiktok || api96.deviceId);
       ["btn-logout", "btn-logout-dash"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
     function logout() {
-      var deviceId = api96.deviceId, handle = state.tiktok;
+      var savedDevice = null;
+      try { savedDevice = JSON.parse(localStorage.getItem("crosspost96-device96") || "null"); } catch (e) {}
+      var deviceId = api96.deviceId || (savedDevice && savedDevice.deviceId);
+      var handle = state.tiktok;
       var finish = function () {
         try {
           localStorage.removeItem("crosspost96-demo");
           localStorage.removeItem("crosspost96-device96");
+          localStorage.removeItem("crosspost96-habit");
           sessionStorage.removeItem("msr4096_session");
         } catch (e) {}
         state.youtube = ""; state.tiktok = ""; state.youtubeTitle = "";
-        state.youtubeChannelId = ""; state.tiktokScopes = ""; state.youtubeUploadGranted = false;
-        api96.deviceId = null; gateApproval = null;
-        ["input-youtube", "input-tiktok", "input-title", "input-caption", "input-short-url"].forEach(function (id) {
-          var el = $(id); if (el) el.value = "";
-        });
-        ["panel-youtube", "panel-tiktok", "panel-device"].forEach(function (id) { $(id).hidden = true; });
-        clearVideo(); refresh(); renderUsage(null); renderPostings(null);
+        state.youtubeChannelId = ""; state.tiktokScopes = "";
+        state.youtubeUploadGranted = false; state.tiktokReal = false;
+        state.youtubeProof = ""; state.tiktokProof = "";
+        state.direction = DIRECTION_YT_TT;
+        api96.deviceId = null; api96.session = null; gateApproval = null;
+        habit = { days: [], queue: [], defaults: {} };
+        allShorts = []; shortsPage = 1; renderShortsPage();
+        ["input-title", "input-caption", "input-short-url", "input-schedule-time", "input-msr-email"]
+          .forEach(function (id) { var el = $(id); if (el) el.value = ""; });
+        $("input-confirm").checked = false; setDeclaredAi(null);
+        ["panel-youtube", "panel-tiktok", "panel-device", "gate-email-box", "recovery-box"]
+          .forEach(function (id) { $(id).hidden = true; });
+        $("status-list").innerHTML =
+          '<div class="status-row" id="status-empty"><span class="badge">Queue</span>' +
+          "<div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>";
+        clearVideo(); refresh(); applyDirection(); renderHabit();
+        renderUsage(null); renderPostings(null);
         window.history.replaceState({}, "", window.location.pathname);
         window.scrollTo({ top: 0, behavior: "smooth" });
         showToast("Logged out. This device session is cleared.", true);
       };
       if (deviceId && handle) {
         fetch(GATE_API + "/device/revoke", { method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
           body: JSON.stringify({ device_id: deviceId, handle: handle }) })
           .then(finish).catch(finish);
       } else finish();
@@ -1082,7 +1171,7 @@ if (typeof document !== "undefined") {
     (hasSavedDevice ? api96Init() : Promise.resolve(null)).then(function () {
       if (state.tiktok) {
         fetch(GATE_API + "/plan/status", { method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
           body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
             direction: state.direction, mode: "publish", touch: false }) })
           .then(function (r) { return r.json(); })

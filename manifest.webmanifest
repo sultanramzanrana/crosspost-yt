@@ -3,7 +3,7 @@
   "short_name": "CrossPost96",
   "lang": "en",
   "dir": "ltr",
-  "description": "Publish your own short videos between your same-handle YouTube and TikTok, both directions, AI label always on. Fingerprint operated.",
+  "description": "Publish your own short videos between your same-handle YouTube and TikTok, both directions, AI label when you declare AI. Fingerprint operated.",
   "id": "./",
   "start_url": "./index.html?source=pwa",
   "scope": "./",

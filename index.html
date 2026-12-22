@@ -14,15 +14,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=16">
-<script src="app.js?v=28" defer></script>
-<script src="pwa.js?v=1" defer></script>
+<link rel="stylesheet" href="theme.css?v=17">
+<script src="app.js?v=29" defer></script>
+<script src="pwa.js?v=2" defer></script>
 </head>
 <body>
 <header class="site-header">
 <div class="header-inner">
 <a class="brand" href="index.html"><img src="logo.svg" width="48" height="48" alt="CrossPost96 shield logo"><span><span class="brand-name">CrossPost<span>96</span></span><br><span class="brand-sub">Security Beyond Passwords</span></span></a>
-<nav class="site-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><button class="nav-logout" type="button" id="btn-logout" hidden>Log out</button></nav>
+<nav class="site-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav><button class="nav-logout" type="button" id="btn-logout" hidden>Log out</button>
 </div>
 </header>
 <main>
@@ -54,15 +54,13 @@
 <div class="connect-grid">
 <div class="connect-panel" id="panel-youtube" hidden>
 <h3><span class="step-dot" aria-hidden="true">1</span>YouTube</h3>
-<div class="field"><label for="input-youtube">YouTube handle</label>
-<input class="text-input" id="input-youtube" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
+<p class="queue-note" id="youtube-connect-state">Google sign-in confirms your channel handle. Typing a handle proves nothing, so there is no handle box.</p>
 <button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
 <p class="msg" id="msg-youtube" hidden></p>
 </div>
 <div class="connect-panel" id="panel-tiktok" hidden>
 <h3><span class="step-dot" aria-hidden="true">2</span>TikTok</h3>
-<div class="field"><label for="input-tiktok">TikTok handle</label>
-<input class="text-input" id="input-tiktok" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
+<p class="queue-note" id="tiktok-connect-state">TikTok sign-in confirms your username. It must match your YouTube handle exactly.</p>
 <button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
 <p class="msg" id="msg-tiktok" hidden></p>
 </div>
@@ -83,6 +81,11 @@
 <div class="connect-panel">
 <button class="button secondary" type="button" id="btn-gate-continue">Use fingerprint</button>
 <p class="msg" id="msg-gate96" hidden></p>
+<div id="recovery-box" hidden>
+<p class="msg err" id="recovery-text"></p>
+<button class="button secondary" type="button" id="btn-recovery-copy">Copy recovery phrase</button>
+<button class="button secondary" type="button" id="btn-recovery-saved">I saved it</button>
+</div>
 <div id="gate-email-box" hidden>
 <div class="field"><label for="input-msr-email">Email (optional, for recovery)</label><input class="text-input" id="input-msr-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
 <button class="button secondary" type="button" id="btn-gate-email">Save email</button>
@@ -98,15 +101,15 @@
 <div class="dash-grid">
 <div class="dash-panel">
 <h3>Composer</h3>
-<div class="field"><label>Direction</label>
-<div class="direction-switch" role="group" aria-label="Post direction">
+<div class="field"><span class="field-label" id="label-direction">Direction</span>
+<div class="direction-switch" role="group" aria-labelledby="label-direction">
 <button class="direction-btn is-active" type="button" id="btn-dir-yt-tt" aria-pressed="true">YouTube → TikTok</button>
 <button class="direction-btn" type="button" id="btn-dir-tt-yt" aria-pressed="false">TikTok → YouTube</button>
 </div>
 <p class="queue-note" id="direction-note">Posting your YouTube Short to your same-handle TikTok.</p>
 <button class="button secondary" type="button" id="btn-reverse-permissions" hidden>Connect reverse permissions</button>
 </div>
-<div class="field"><label>Select video</label>
+<div class="field"><span class="field-label">Select video</span>
 <button class="button" type="button" id="btn-load-shorts">Load my YouTube Shorts</button>
 <div class="shorts-list" id="shorts-list"></div>
 <div class="shorts-pager" id="shorts-pager" hidden>
@@ -117,7 +120,7 @@
 <div class="field"><label for="input-short-url" id="label-short-url">Or paste a YouTube Shorts link</label>
 <input class="text-input" id="input-short-url" type="url" placeholder="https://youtube.com/shorts/VIDEO_ID" autocomplete="off"></div>
 <button class="button secondary" type="button" id="btn-use-short-url">Use this video</button>
-<iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" allowfullscreen hidden></iframe>
+<iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
 </div>
 <div class="field"><label for="input-video">Or choose a video file</label>
 <input class="file-input" id="input-video" type="file" accept="video/*">
@@ -125,17 +128,17 @@
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
 <button class="button secondary" type="button" id="btn-remove-video" hidden>Remove selected video</button>
-<p class="queue-note" id="composer-note">Demo flow: the selected video stays on your device for preview only. It is not uploaded. Real TikTok posting opens after TikTok approval.</p></div>
+<p class="queue-note" id="composer-note">Preview only on this device. Nothing uploads until TikTok approval and your explicit confirmation.</p></div>
 <div class="field"><label for="input-title">Video title</label>
-<input class="text-input" id="input-title" type="text" placeholder="Your Short title" autocomplete="off"></div>
+<input class="text-input" id="input-title" type="text" placeholder="Your Short title" autocomplete="off" maxlength="100"></div>
 <div class="field"><label for="input-caption">Caption</label>
-<textarea class="text-input" id="input-caption" rows="3" placeholder="Write your caption once..."></textarea></div>
-<div class="field"><label>Post to</label>
+<textarea class="text-input" id="input-caption" rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea></div>
+<div class="field"><span class="field-label">Post to</span>
 <div class="account-row"><span class="dot"></span>YouTube<span class="state" id="state-youtube">Not connected</span></div>
 <div class="account-row"><span class="dot"></span>TikTok<span class="state" id="state-tiktok">Not connected</span></div>
 </div>
-<div class="field"><label>Is this video AI-generated?</label>
-<div class="direction-switch" role="group" aria-label="AI declaration">
+<div class="field"><span class="field-label" id="label-ai">Is this video AI-generated?</span>
+<div class="direction-switch" role="group" aria-labelledby="label-ai">
 <button class="direction-btn" type="button" id="btn-ai-yes" aria-pressed="false">Yes, AI — label on</button>
 <button class="direction-btn" type="button" id="btn-ai-no" aria-pressed="false">No, not AI — no label</button>
 </div>
@@ -143,8 +146,8 @@
 </div>
 <button class="button" type="button" id="btn-gate-approve-post">Approve with fingerprint</button>
 <label class="confirm-row"><input type="checkbox" id="input-confirm"> I confirm this exact video, caption and AI declaration above.</label>
-<div class="field"><label for="input-schedule-time">Schedule time (saved as your default)</label>
-<input class="text-input" id="input-schedule-time" type="time"></div>
+<div class="field"><label for="input-schedule-time">Schedule date and time</label>
+<input class="text-input" id="input-schedule-time" type="datetime-local"></div>
 <div class="publish-row">
 <button class="button" type="button" id="btn-publish">Publish now</button>
 <button class="button secondary" type="button" id="btn-schedule">Schedule</button>
@@ -180,11 +183,11 @@
 <div class="dash-columns">
 <div class="dash-card">
 <h4>Free plan left</h4>
-<div class="meter-row"><span>One direction</span><strong id="plan-single-days">90 days</strong></div>
+<div class="meter-row"><span>One direction</span><strong id="plan-single-days">Not started</strong></div>
 <div class="meter"><span id="plan-single-bar"></span></div>
-<div class="meter-row"><span>Both directions</span><strong id="plan-both-days">30 days</strong></div>
+<div class="meter-row"><span>Both directions</span><strong id="plan-both-days">Not started</strong></div>
 <div class="meter"><span id="plan-both-bar"></span></div>
-<div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">15 days</strong></div>
+<div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">Not started</strong></div>
 <div class="meter"><span id="plan-schedule-bar"></span></div>
 <p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5.</p>
 </div>

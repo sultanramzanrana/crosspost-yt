@@ -167,7 +167,7 @@ test("add device: fingerprint permission first, no success message on refresh", 
   const init = src.slice(src.indexOf("function api96Init()"), src.indexOf("function api96Assign"));
   assert.doesNotMatch(init, /Device added and bound/,
     "background ignition/refresh must not show device-added success");
-  assert.match(src, /Fingerprint operated\. Tap Add device to verify this device\./);
+  assert.doesNotMatch(src, /deviceMsg\("Fingerprint operated\. Tap Add device/);
 });
 test("dashboard KPI, toast vanish, logout clears session", () => {
   const fs = require("node:fs"); const path = require("node:path");
@@ -177,7 +177,7 @@ test("dashboard KPI, toast vanish, logout clears session", () => {
     assert.ok(html.includes(`id="${id}"`), id);
   assert.doesNotMatch(html, /plan-box|msg-plan|Next scheduled post|Publishing to TikTok/);
   assert.match(src, /showToast/);
-  assert.match(src, /el\.hidden = true; \}, ok \? 4000 : 7000/);
+  assert.match(src, /toast-out/); assert.match(src, /One-time toast only/);
   assert.match(src, /function logout\(\)/);
   assert.match(src, /localStorage\.removeItem\("crosspost96-demo"\)/);
   assert.match(src, /localStorage\.removeItem\("crosspost96-device96"\)/);
@@ -209,7 +209,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=16/);
+  assert.match(html, /theme\.css\?v=17/);
   assert.match(html, /<nav class="site-nav"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -242,5 +242,24 @@ test("reverse permissions only in TikTok to YouTube, composer and dashboard name
   assert.ok(publishAt >= 0 && dashboardAt > publishAt);
   assert.ok(html.indexOf('id="usage-dashboard"') > dashboardAt);
   assert.match(html, /<p class="kicker">Dashboard<\/p>/);
-  assert.match(src, /\$\("publish"\)\.scrollIntoView/);
+});
+
+test("audit: typed handle is not proof, one toast, full logout, recovery box", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.doesNotMatch(html, /id="input-youtube"|id="input-tiktok"/);
+  assert.doesNotMatch(src, /function doConnect/);
+  assert.match(src, /connect_proof/);
+  assert.match(src, /proofHeaders/);
+  assert.match(src, /localStorage\.removeItem\("crosspost96-habit"\)/);
+  assert.match(html, /id="recovery-box" hidden/);
+  assert.match(src, /NotAllowedError/);
+  assert.match(html, /type="datetime-local"/);
+  assert.match(src, /Schedule needs a future date and time/);
+  assert.doesNotMatch(html, /AI label always on/);
+  for (const f of ["terms.html","privacy.html","support.html","manifest.webmanifest"]) {
+    const t = fs.readFileSync(path.join(__dirname, f), "utf8");
+    assert.doesNotMatch(t, /AI label always|always published with the AI/, f);
+  }
 });
