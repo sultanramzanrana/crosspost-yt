@@ -807,7 +807,7 @@ if (typeof document !== "undefined") {
     });
 
     var gateApproval = null; // {key, token} memory only, one exact post
-    function gateMsg(text, ok) { setMsg($("msg-gate96"), text, ok); }
+    function gateMsg(text, ok) { setMsg($("msg-device-panel"), text, ok); }
     function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
     function ub64(s) { var t = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var bin = atob(t), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
     function credJSON(c) { var r = c.response, o = { id: c.id, rawId: b64u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || null, response: { clientDataJSON: b64u(r.clientDataJSON) } };
@@ -826,7 +826,6 @@ if (typeof document !== "undefined") {
     function gateSaveSession(d) { var token = d.session_token || d.sessionToken || d.token;
       if (!token) throw new Error("MSR server returned no session token");
       sessionStorage.setItem("msr4096_session", token); return token; }
-    function gateShowEmail() { var box = $("gate-email-box"); if (box) box.hidden = false; }
     function gateContinueLogin() {
       return msrPost("/auth/continue/options", {})
         .then(function (opt) { var pk = opt.publicKey; pk.challenge = ub64(pk.challenge);
@@ -846,7 +845,7 @@ if (typeof document !== "undefined") {
       if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
       return gateContinueLogin()
         .then(function (d) { var token = gateSaveSession(d);
-          gateMsg("96 ready. Fingerprint verified by MSR server.", true); gateShowEmail(); return token; })
+          gateMsg("96 ready. Fingerprint verified by MSR server.", true); return token; })
         .catch(function (loginErr) {
           if (loginErr && (loginErr.name === "NotAllowedError" || loginErr.name === "AbortError")) {
             gateMsg("Fingerprint permission was not approved. Nothing was created.", false);
@@ -861,7 +860,7 @@ if (typeof document !== "undefined") {
                 $("recovery-box").scrollIntoView({ behavior: "smooth", block: "center" });
               }
               gateMsg("96 account created and fingerprint verified.", true);
-              gateShowEmail(); return token; })
+              return token; })
             .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; }); }); }
 
     // 96 API background: device auto-register + ignition + work assignment.
@@ -924,16 +923,6 @@ if (typeof document !== "undefined") {
           nonce: Date.now() + "-" + Math.random().toString(36).slice(2) }) })
         .catch(function () {});
     }
-    function gateSaveEmail() {
-      var email = $("input-msr-email").value.trim().toLowerCase();
-      var token = sessionStorage.getItem("msr4096_session");
-      if (!email || !token) { gateMsg("Add your email after Continue with 96.", false); return; }
-      fetch(MSR_API + "/auth/profile/email", { method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ email: email }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; }); })
-        .then(function () { gateMsg("Email saved for recovery.", true); $("gate-email-box").hidden = true; })
-        .catch(function (e) { gateMsg("Email not saved: " + (e.message || e), false); }); }
     var declaredAi = null;
     function setDeclaredAi(value) {
       declaredAi = value;
@@ -971,7 +960,17 @@ if (typeof document !== "undefined") {
           setMsg($("msg-post"), "Optional fingerprint approval added for this exact post.", true); })
         .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "Optional 96 approval not added: " + (e.message || e), false); });
     }
-    function deviceMsg(text, ok) { setMsg($("msg-device"), text, ok); }
+    function deviceMsg(text, ok) { setMsg($("msg-device-panel"), text, ok); }
+    function setDeviceButton(on) {
+      var b = $("btn-do-add-device"); if (!b) return;
+      b.textContent = on ? "96 Security activated" : "Add device";
+      b.classList.toggle("is-on", !!on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      try {
+        if (on) localStorage.setItem("crosspost96-96-activated", state.tiktok || "");
+        else localStorage.removeItem("crosspost96-96-activated");
+      } catch (e) {}
+    }
     function addDevice() {
       if (!state.youtube || !state.tiktok || state.youtube !== state.tiktok) {
         deviceMsg("Connect YouTube and TikTok first with the exact same handle, then add this device.", false);
@@ -991,6 +990,7 @@ if (typeof document !== "undefined") {
             .then(function (res) {
               if (!res.j.ok) { deviceMsg("Device not added: " + (res.j.error || "handle check failed"), false); return null; }
               var removedCount = (res.j.removed_devices || []).length;
+              setDeviceButton(true);
               deviceMsg("Device added and bound to @" + state.tiktok + ". " +
                 (removedCount ? "Previous device removed. " : "") +
                 "This is now your only active device. Handle and plan stay the same. 96 Security active, ignition on.", true);
@@ -1003,13 +1003,11 @@ if (typeof document !== "undefined") {
         }
         return r;
       }).catch(function () {
-        deviceMsg("Fingerprint permission needed first. Device not added yet. Tap Add device and approve fingerprint.", false);
+        setDeviceButton(false); deviceMsg("Fingerprint permission needed first. Device not added yet. Tap Add device and approve fingerprint.", false);
         return null;
       });
     }
     $("btn-do-add-device").addEventListener("click", addDevice);
-    $("btn-gate-continue").addEventListener("click", function () { gateContinue(); });
-    $("btn-gate-email").addEventListener("click", gateSaveEmail);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
     $("btn-dir-yt-tt").addEventListener("click", function () { setDirection(DIRECTION_YT_TT); });
     $("btn-dir-tt-yt").addEventListener("click", function () { setDirection(DIRECTION_TT_YT); });
@@ -1030,6 +1028,10 @@ if (typeof document !== "undefined") {
     });
     $("btn-logout").addEventListener("click", logout);
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
+    try {
+      var activatedFor = localStorage.getItem("crosspost96-96-activated") || "";
+      if (activatedFor && state.tiktok && activatedFor === state.tiktok) setDeviceButton(true);
+    } catch (e) {}
     if (window.location.search) {
       window.history.replaceState({}, "", window.location.pathname + window.location.hash);
     }
@@ -1106,6 +1108,7 @@ if (typeof document !== "undefined") {
           localStorage.removeItem("crosspost96-demo");
           localStorage.removeItem("crosspost96-device96");
           localStorage.removeItem("crosspost96-habit");
+          localStorage.removeItem("crosspost96-96-activated");
           sessionStorage.removeItem("msr4096_session");
         } catch (e) {}
         state.youtube = ""; state.tiktok = ""; state.youtubeTitle = "";
@@ -1116,10 +1119,10 @@ if (typeof document !== "undefined") {
         api96.deviceId = null; api96.session = null; gateApproval = null;
         habit = { days: [], queue: [], defaults: {} };
         allShorts = []; shortsPage = 1; renderShortsPage();
-        ["input-title", "input-caption", "input-short-url", "input-schedule-time", "input-msr-email"]
+        ["input-title", "input-caption", "input-short-url", "input-schedule-time"]
           .forEach(function (id) { var el = $(id); if (el) el.value = ""; });
         $("input-confirm").checked = false; setDeclaredAi(null);
-        ["panel-youtube", "panel-tiktok", "panel-device", "gate-email-box", "recovery-box"]
+        ["recovery-box"]
           .forEach(function (id) { $(id).hidden = true; });
         $("status-list").innerHTML =
           '<div class="status-row" id="status-empty"><span class="badge">Queue</span>' +

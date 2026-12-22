@@ -158,7 +158,7 @@ test("device history shows removed previous device, one active", () => {
 test("add device: fingerprint permission first, no success message on refresh", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  const add = src.slice(src.indexOf("function addDevice()"), src.indexOf('$("btn-do-add-device")'));
+  const add = src.slice(src.indexOf("function addDevice()"), src.indexOf('$("btn-do-add-device").addEventListener'));
   assert.ok(add.indexOf("gateContinue()") >= 0);
   assert.ok(add.indexOf("gateContinue()") < add.indexOf('"/device/add"'),
     "fingerprint prompt must come before device add");
@@ -168,6 +168,11 @@ test("add device: fingerprint permission first, no success message on refresh", 
   assert.doesNotMatch(init, /Device added and bound/,
     "background ignition/refresh must not show device-added success");
   assert.doesNotMatch(src, /deviceMsg\("Fingerprint operated\. Tap Add device/);
+  // One button: Add device -> fingerprint -> "96 Security activated" ON.
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.doesNotMatch(html, /btn-gate-continue|Use fingerprint/);
+  assert.match(src, /"96 Security activated"/);
+  assert.match(add, /setDeviceButton\(true\)/);
 });
 test("dashboard KPI, toast vanish, logout clears session", () => {
   const fs = require("node:fs"); const path = require("node:path");
