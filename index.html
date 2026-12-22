@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=15">
-<script src="app.js?v=27" defer></script>
+<link rel="stylesheet" href="theme.css?v=16">
+<script src="app.js?v=28" defer></script>
 <script src="pwa.js?v=1" defer></script>
 </head>
 <body>
@@ -89,15 +89,15 @@
 </div>
 </div>
 </section>
-<section class="wrap" id="dashboard">
+<section class="wrap" id="publish">
 <p class="kicker">Publish</p>
 <h2 class="section-title">One composer. Every post under control.</h2>
-<p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard shows the status of every post, per platform, with its live link.</p>
+<p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard below shows your usage and the status of every post.</p>
 <div class="dashboard">
-<div class="dash-bar"><strong>CrossPost96 Dashboard</strong><span class="dash-pill">Sandbox connect live</span></div>
+<div class="dash-bar"><strong>New post</strong><span class="dash-pill">Fingerprint operated</span></div>
 <div class="dash-grid">
 <div class="dash-panel">
-<h3>New post</h3>
+<h3>Composer</h3>
 <div class="field"><label>Direction</label>
 <div class="direction-switch" role="group" aria-label="Post direction">
 <button class="direction-btn is-active" type="button" id="btn-dir-yt-tt" aria-pressed="true">YouTube → TikTok</button>
@@ -158,9 +158,17 @@
 </div>
 </div>
 </div>
+</div>
+</section>
+
+<section class="wrap" id="dashboard">
+<p class="kicker">Dashboard</p>
+<h2 class="section-title">Your usage</h2>
+<p class="section-lead">Posts, plan, devices and your posting record for this handle.</p>
+<div class="dashboard">
 <div class="dash-overview" id="usage-dashboard">
 <div class="dash-overview-head">
-<div><h3>Dashboard</h3><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
+<div><h3>Posting record and plan</h3><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
 <button class="button secondary logout-button" type="button" id="btn-logout-dash" hidden>Log out</button>
 </div>
 <div class="kpi-grid">

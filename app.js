@@ -454,7 +454,7 @@ if (typeof document !== "undefined") {
         result.ok && result.match !== false);
       refresh();
       if (result.ok && result.match === true) {
-        $("dashboard").scrollIntoView({ behavior: "smooth" });
+        $("publish").scrollIntoView({ behavior: "smooth" });
       }
     }
     function doPost(mode) {

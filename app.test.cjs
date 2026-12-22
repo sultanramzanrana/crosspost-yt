@@ -209,7 +209,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=15/);
+  assert.match(html, /theme\.css\?v=16/);
   assert.match(html, /<nav class="site-nav"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -218,4 +218,29 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.steps\{grid-template-columns:1fr 1fr\}/);
   assert.match(css, /\.dash-columns\{grid-template-columns:1fr 1fr\}/);
   assert.doesNotMatch(html, / style=/);
+});
+
+test("reverse permissions only in TikTok to YouTube, composer and dashboard named separately", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // Root cause of the screenshot: .button{display:flex} overrode the hidden
+  // attribute, so the reverse button showed in YouTube -> TikTok too.
+  assert.match(css, /\[hidden\]\{display:none!important\}/);
+  assert.match(src, /\$\("btn-reverse-permissions"\)\.hidden = !reverse \|\| !missing\.length;/);
+  assert.match(html, /id="btn-reverse-permissions" hidden/);
+  // Publish card is the New post composer, not the dashboard; no sandbox badge.
+  assert.doesNotMatch(html, /CrossPost96 Dashboard/);
+  assert.doesNotMatch(html, /Sandbox connect live/);
+  assert.match(html, /<section class="wrap" id="publish">/);
+  assert.match(html, /<div class="dash-bar"><strong>New post<\/strong>/);
+  assert.match(html, /<h3>Composer<\/h3>/);
+  // Dashboard is its own section after publish, holding usage + record.
+  const publishAt = html.indexOf('id="publish"');
+  const dashboardAt = html.indexOf('id="dashboard"');
+  assert.ok(publishAt >= 0 && dashboardAt > publishAt);
+  assert.ok(html.indexOf('id="usage-dashboard"') > dashboardAt);
+  assert.match(html, /<p class="kicker">Dashboard<\/p>/);
+  assert.match(src, /\$\("publish"\)\.scrollIntoView/);
 });

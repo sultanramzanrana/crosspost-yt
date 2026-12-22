@@ -1,5 +1,6 @@
 /* CrossPost96 — one theme for every page. Phone-first, professional. */
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 :root{
   --black:#0b0b0f;--ink:#14161c;--muted:#5b6270;--faint:#8a91a0;
   --orange:#f97316;--orange-deep:#ea580c;--orange-soft:#fff4e8;--orange-line:#ffd9b3;
@@ -183,7 +184,7 @@ textarea.text-input{resize:vertical;min-height:96px}
 /* Dashboard overview — KPI strip, meters, record (real dashboard pattern) */
 .nav-logout{font:inherit;font-weight:800;font-size:.92rem;color:var(--err);background:#fff;border:1.5px solid var(--err-line);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .nav-logout:hover,.nav-logout:focus-visible{background:var(--err-bg)}
-.dash-overview{border-top:1px solid var(--line);padding:22px 18px;background:var(--soft)}
+.dash-overview{padding:22px 18px;background:var(--soft)}
 .dash-overview-head{display:flex;align-items:flex-start;gap:14px}
 .dash-overview-head h3{margin:0;font-size:1.28rem}
 .dash-handle{margin:2px 0 0;color:var(--muted);font-weight:700;font-size:.94rem;overflow-wrap:anywhere}
