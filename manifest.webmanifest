@@ -44,7 +44,7 @@
   "shortcuts": [
     {
       "name": "Connect accounts",
-      "url": "./index.html#connect",
+      "url": "./index.html#connect-section",
       "icons": [
         {
           "src": "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=3",

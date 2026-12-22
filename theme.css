@@ -28,9 +28,8 @@ p{text-wrap:pretty}
 .site-nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:.92rem;padding:9px 11px;border-radius:999px;white-space:nowrap}
 .site-nav a:hover,.site-nav a:focus{background:var(--orange-soft);color:var(--orange-deep)}
 
-/* Hero — single column on phone, two columns only on wide screens */
+/* Hero */
 .hero{background:radial-gradient(720px 420px at 85% -10%,rgba(249,115,22,.34),transparent 62%),linear-gradient(160deg,#17171f 0%,var(--black) 58%);color:#fff}
-.hero-inner{max-width:1120px;margin:0 auto;padding:28px 16px 30px;display:grid;gap:20px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(249,115,22,.16);color:#ffb27a;border:1px solid rgba(249,115,22,.5);font-weight:800;font-size:.76rem;letter-spacing:.15em;text-transform:uppercase;padding:7px 13px;border-radius:999px}
 .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .hero h1{font-size:clamp(2.35rem,9vw,3.6rem);line-height:1.04;margin:16px 0 14px;font-weight:850}
@@ -39,9 +38,6 @@ p{text-wrap:pretty}
 .trust-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .trust-chip{font-size:.86rem;font-weight:700;color:#e8eaf0;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px}
 .trust-chip b{color:var(--orange);font-weight:850}
-.hero-card{background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px;box-shadow:var(--shadow-lg)}
-.hero-card h2{margin:0 0 4px;font-size:1.32rem}
-.hero-card>p{color:var(--muted);margin:0 0 8px;font-size:.98rem}
 
 /* Buttons — big tap targets, one primary style */
 .button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;text-align:center;background:var(--black);color:#fff;text-decoration:none;font-weight:800;font-size:1.04rem;padding:15px 18px;margin:10px 0 0;border-radius:14px;border:2px solid var(--black);cursor:pointer;font-family:inherit;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
@@ -52,7 +48,6 @@ p{text-wrap:pretty}
 .button:disabled{opacity:.45;cursor:not-allowed}
 .button.is-on{background:#0a7a42;border-color:#0a7a42;color:#fff}
 .button.is-on:hover,.button.is-on:focus-visible{background:#0a7a42;border-color:#0a7a42;color:#fff}
-.button-note{font-size:.9rem;color:var(--muted);margin:14px 0 0}
 .install-button{background:var(--orange);border-color:var(--orange);color:var(--black)}
 .install-button:hover,.install-button:focus-visible{background:var(--black);border-color:var(--black);color:#fff}
 
@@ -111,9 +106,6 @@ textarea.text-input{resize:vertical;min-height:96px}
 .confirm-row{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-weight:700;cursor:pointer;background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:14px 15px}
 .confirm-row input{width:26px;height:26px;flex:0 0 auto;margin-top:1px;accent-color:var(--orange-deep)}
 .publish-row{display:grid;gap:0;margin-top:8px}
-.plan-box{border:1.5px solid var(--orange-line);background:var(--orange-soft);border-radius:16px;padding:18px 16px;margin-top:18px}
-.plan-box>strong{font-size:1.04rem}
-.plan-box .badge{margin:2px 4px 2px 0}
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px;border:1.5px solid var(--line);border-radius:13px;background:#fff}
 .postings-table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:560px}
 .postings-table th,.postings-table td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
@@ -139,9 +131,6 @@ textarea.text-input{resize:vertical;min-height:96px}
 .card.featured{background:var(--black);color:#fff;border-color:var(--black)}
 .card.featured p{color:#c9cdd6}
 .card.featured .mark{color:var(--orange)}
-.notice{background:linear-gradient(160deg,#17171f,var(--black));color:#fff;border-radius:22px;padding:26px 20px}
-.notice h2{margin:0 0 8px;font-size:1.45rem}
-.notice p{margin:0;color:#c9cdd6;max-width:720px}
 
 /* Inner pages + footer */
 .page{max-width:760px;margin:0 auto;padding:28px 16px 36px}
@@ -158,8 +147,7 @@ textarea.text-input{resize:vertical;min-height:96px}
 /* Wider screens only — phone stays single column */
 @media(min-width:700px){
   .wrap{padding:36px 20px}
-  .hero-inner{padding:40px 20px 44px}
-  .header-inner{padding:12px 20px}
+    .header-inner{padding:12px 20px}
   .connect-grid{grid-template-columns:repeat(3,1fr)}
   .steps{grid-template-columns:1fr 1fr}
   .cards{grid-template-columns:repeat(2,1fr)}
@@ -167,9 +155,7 @@ textarea.text-input{resize:vertical;min-height:96px}
   .dash-panel{padding:26px 24px}
 }
 @media(min-width:1024px){
-  .hero-inner{grid-template-columns:1.05fr .95fr;align-items:center;padding:52px 20px 56px;gap:36px}
-  .hero-card{padding:28px 26px}
-  .dash-grid{grid-template-columns:1.08fr .92fr}
+      .dash-grid{grid-template-columns:1.08fr .92fr}
   .dash-panel{border-top:0}
   .dash-panel+.dash-panel{border-left:1px solid var(--line)}
   .cards{grid-template-columns:repeat(4,1fr)}
@@ -191,8 +177,6 @@ textarea.text-input{resize:vertical;min-height:96px}
 .dash-overview-head{display:flex;align-items:flex-start;gap:14px}
 .dash-overview-head h3{margin:0;font-size:1.28rem}
 .dash-handle{margin:2px 0 0;color:var(--muted);font-weight:700;font-size:.94rem;overflow-wrap:anywhere}
-.logout-button{width:auto;margin:0 0 0 auto;min-height:48px;padding:11px 20px;color:var(--err);border-color:var(--err-line);flex:0 0 auto}
-.logout-button:hover,.logout-button:focus-visible{background:var(--err-bg);border-color:var(--err);color:var(--err)}
 .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 .kpi-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .kpi-label{display:block;font-size:.74rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
@@ -297,10 +281,10 @@ section[id]{scroll-margin-top:118px}
 /* Bootstrap 5 method — grid/utilities drive layout; this one theme overrides Bootstrap variables and component look. */
 :root{--bs-body-font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--bs-body-color:var(--ink);--bs-body-bg:var(--soft);--bs-primary:#f97316;--bs-primary-rgb:249,115,22;--bs-link-color:#ea580c;--bs-link-hover-color:#f97316;--bs-border-color:var(--line);--bs-border-radius:14px}
 .container-fluid{--bs-gutter-x:2rem}
-.wrap.container-fluid,.hero-inner.container-fluid,.header-inner.container-fluid,.footer-inner.container-fluid{max-width:1120px}
+.wrap.container-fluid,.header-inner.container-fluid,.footer-inner.container-fluid{max-width:1120px}
 .page.container{max-width:760px}
 /* Bootstrap row is the layout engine now — retire the old CSS-grid parents */
-.hero-inner.row,.connect-grid.row,.dash-grid.row,.kpi-grid.row,.dash-columns.row,.steps.row,.cards.row,.publish-row.row,.footer-inner.row{display:flex}
+.connect-grid.row,.dash-grid.row,.kpi-grid.row,.dash-columns.row,.steps.row,.cards.row,.publish-row.row,.footer-inner.row{display:flex}
 .connect-grid.row>.connect-panel,.kpi-grid.row>.kpi-card,.dash-columns.row>.dash-card,.steps.row>.step,.cards.row>.card{background-clip:padding-box}
 .cards.three>.card:last-child,.steps>.step:last-child{grid-column:auto}
 @media(max-width:991.98px){.cards.three>.card:last-child,.steps>.step:last-child{flex:0 0 auto;width:100%}}
@@ -319,7 +303,7 @@ section[id]{scroll-margin-top:118px}
 @media(max-width:640px){.container-fluid{--bs-gutter-x:1.5rem}}
 
 /* Justified paragraph text site-wide; headings/buttons keep their alignment */
-p,.section-lead,.hero-lead,.queue-note,.card p,.step p,.connect-panel p,.notice p,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
+p,.section-lead,.hero-lead,.queue-note,.card p,.step p,.connect-panel p,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
 h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.kpi-card,.meter-row,.footer-brand{text-align:left}
 .hero h1,.section-title{text-align:left}
 .msg,.toast,.status-row p,.dash-foot,.footer-note{text-align:left}
@@ -336,7 +320,7 @@ h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.kpi-card,
 input:disabled,textarea:disabled{background:var(--soft);color:var(--faint)}
 /* Justify only wide text; narrow cards stay left */
 p,.card p,.step p,.connect-panel p,.queue-note{text-align:left;hyphens:none}
-.hero-lead,.section-lead,.notice p,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
+.hero-lead,.section-lead,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
 /* Dashboard table fits phone without sideways squeeze */
 .postings-table{min-width:0;table-layout:fixed;font-size:.8rem}
 .postings-table th,.postings-table td{padding:8px 6px;word-break:break-word}
@@ -372,7 +356,7 @@ section.wrap .dashboard,section.wrap .connect-panel,section.wrap .card,section.w
 }
 
 /* PageSpeed + recheck fixes: no justify gaps, no stretch, compact boxes */
-.hero-lead,.section-lead,.notice p,.page p{text-align:left;hyphens:none}
+.hero-lead,.section-lead,.page p{text-align:left;hyphens:none}
 .eyebrow,.dash-pill{align-self:flex-start;width:auto;flex:0 0 auto}
 .card .mark{align-self:flex-start;width:auto}
 .kpi-grid{grid-template-columns:1fr 1fr}
@@ -509,7 +493,7 @@ section.wrap .dashboard{border:0;box-shadow:none}
 }
 
 /* Paragraphs justified site-wide, gaps kept small with hyphenation */
-p,.hero-lead,.section-lead,.queue-note,.card p,.step p,.connect-panel p,.notice p,.page p,.dash-foot{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;word-spacing:-.01em}
+p,.hero-lead,.section-lead,.queue-note,.card p,.step p,.connect-panel p,.page p,.dash-foot{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;word-spacing:-.01em}
 h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.trust-chip,.kpi-card,.meter-row,.footer-brand,.msg,.toast,.status-row p{text-align:left}
 .footer-note{text-align:center}
 
@@ -518,3 +502,25 @@ h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.trust-chi
 .hero .trust-chip{flex:1 1 0;min-width:0;text-align:center;font-size:.72rem;padding:7px 4px;line-height:1.25}
 @media(min-width:700px){.hero .trust-row{gap:10px;padding:0 34px 30px}.hero .trust-chip{font-size:.86rem;padding:8px 13px}}
 #ai-check-note{margin:8px 0 0}
+
+/* Compact footer: logo + name left, links right side by side, small note.
+   Phone: links 2x2 beside the brand, no wasted space. Wide: one row. */
+.site-footer .footer-inner{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;max-width:1120px;margin:0 auto;padding:14px 16px}
+.site-footer .footer-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.site-footer .footer-brand img{width:44px;height:44px;flex:0 0 44px;border-radius:12px}
+.site-footer .footer-brand-name{font-size:1.18rem}
+.site-footer .footer-nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;justify-self:end;width:min(340px,100%)}
+.site-footer .footer-nav a{padding:7px 8px;font-size:.86rem;line-height:1.2;text-align:center;white-space:normal}
+.site-footer .footer-note{grid-column:1/-1;text-align:center;font-size:.8rem;margin:0}
+@media(max-width:640px){
+  .site-footer .footer-inner{padding:12px;gap:6px 10px}
+  .site-footer .footer-brand{gap:7px}
+  .site-footer .footer-brand img{width:38px;height:38px;flex-basis:38px;border-radius:10px}
+  .site-footer .footer-brand-name{font-size:1.02rem}
+  .site-footer .footer-nav{gap:5px}
+  .site-footer .footer-nav a{padding:6px 4px;font-size:.78rem}
+}
+@media(min-width:700px){
+  .site-footer .footer-nav{grid-template-columns:repeat(4,auto);width:auto}
+  .site-footer .footer-nav a{white-space:nowrap;padding:7px 12px}
+}

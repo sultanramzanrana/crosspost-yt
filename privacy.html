@@ -14,9 +14,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="preload" href="bootstrap-subset.css?v=1" as="style">
-<link rel="stylesheet" href="bootstrap-subset.css?v=1">
-<link rel="stylesheet" href="theme.min.css?v=32">
+<link rel="preload" href="bootstrap-subset.css?v=2" as="style">
+<link rel="stylesheet" href="bootstrap-subset.css?v=2">
+<link rel="stylesheet" href="theme.min.css?v=33">
+<script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -28,20 +29,23 @@
 <main class="page container">
 <h1>Privacy Policy</h1>
 <p>CrossPost96 is operated by Sultan Ramzan.</p>
+<p>Effective date: 2026-12-22.</p>
 <h2>What we collect</h2>
 <p>When you connect YouTube with Google and TikTok with Login Kit, we receive access tokens and basic profile information (channel handle/title and TikTok username/display name) needed to list your own videos and publish to your own accounts. We store your handle, plan and trial dates, linked device IDs and history, and your posting record (post link, direction, title, caption, date, AI declaration, status and approving device) so your dashboard and ledger work. Your browser stores your connected handles, a connect proof, device key, streak and saved defaults on your device.</p>
 <h2>What we do not do</h2>
-<p>We do not sell your data. We do not post to accounts you did not connect. We do not collect passwords. Fingerprint data stays on your device and is never sent to CrossPost96. Tokens are stored securely outside the public website and are never shown publicly.</p>
+<p>We do not sell your data. We do not post to accounts you did not connect. We do not collect passwords. Fingerprint data stays on your device and is never sent to CrossPost96. Tokens are stored on the server in Cloudflare KV (Cloudflare's key-value storage), outside the public website, and are never shown publicly.</p>
+<h2>Storage and retention</h2>
+<p>Server-side records are stored in Cloudflare KV. Access tokens are kept for up to 30 days and then expire. Plan and device records (your handle, plan and trial dates, and linked device IDs and history) are kept for up to 400 days.</p>
 <h2>Your control</h2>
-<p>Log out on CrossPost96 clears this device session and removes the active device. You can also revoke CrossPost96 access in your TikTok account settings and in your Google account third-party access settings. Revoking access stops all future posting. Contact support to ask for deletion of your stored handle, plan and posting record.</p>
+<p>Logging out of CrossPost96 clears this device session and removes the active device, but it does not delete the access tokens stored on the server in Cloudflare KV. Those tokens stay stored until they expire (up to 30 days) or you ask us to delete them. You can also revoke CrossPost96 access in your TikTok account settings and in your Google account third-party access settings; revoking access stops all future posting. To delete your stored tokens, handle, plan, device records and posting record, email <a href="mailto:ceo@msr4096.com">ceo@msr4096.com</a> with your handle. We complete verified deletion requests within 30 days.</p>
 <h2>Contact</h2>
-<p>Contact the operator through the <a href="support.html">Support page</a>.</p>
+<p>Contact the operator through the <a href="support.html">Support page</a> or by email at <a href="mailto:ceo@msr4096.com">ceo@msr4096.com</a>.</p>
 </main>
 <footer class="site-footer">
-<div class="footer-inner container-fluid row g-3 align-items-center">
-<div class="footer-brand col-auto d-flex align-items-center"><img src="logo.svg?v=3" width="64" height="64" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
-<nav class="footer-nav col d-flex flex-wrap justify-content-end"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
-<p class="footer-note col-12 mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
+<div class="footer-inner container-fluid">
+<div class="footer-brand"><img src="logo.svg?v=3" width="48" height="48" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
+<nav class="footer-nav" aria-label="Footer"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
+<p class="footer-note mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
 </div>
 </footer>
 </body>

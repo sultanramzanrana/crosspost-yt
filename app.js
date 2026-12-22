@@ -178,7 +178,7 @@ function createPost(state, draft, mode) {
     videoDuration: draft.video.duration || null,
     isAi: draft.isAi === true, aiLabel: draft.isAi === true, security96: "background", gate96Approved: draft.gateApproved === true,
     note: mode === "schedule"
-      ? "Scheduled record saved. Published shows only after the real upload succeeds."
+      ? "Scheduled record only: it will not post automatically until the scheduler is live. Published shows only after the real upload succeeds."
       : "Approved only. Published shows only after the real platform upload succeeds."
   };
   state.posts.unshift(entry);
@@ -188,6 +188,15 @@ function createPost(state, draft, mode) {
 function confirmEndpoint(direction) {
   return normalizeDirection(direction) === DIRECTION_TT_YT
     ? "/post/confirm-youtube" : "/post/confirm";
+}
+// HTTP 202 (or a processing status in the body) means the platform
+// accepted the upload but it is not live yet: show Processing, never
+// Published live, and the dashboard never counts it as published.
+function publishResultState(httpStatus, body) {
+  if (!body || body.ok !== true) return "failed";
+  if (httpStatus === 202 || body.status === "processing" ||
+      body.processing === true) return "processing";
+  return "published";
 }
 function publishFileError(draft) {
   if (draft && draft.video && draft.video.file) return "";
@@ -239,7 +248,9 @@ function streakCount(days, today) {
   var count = 0; var cursor = new Date(today + "T12:00:00");
   if (!set[today]) cursor.setDate(cursor.getDate() - 1);
   while (true) {
-    var key = cursor.toISOString().slice(0, 10);
+    var key = cursor.getFullYear() + "-" +
+      String(cursor.getMonth() + 1).padStart(2, "0") + "-" +
+      String(cursor.getDate()).padStart(2, "0");
     if (!set[key]) break;
     count += 1; cursor.setDate(cursor.getDate() - 1);
   }
@@ -262,16 +273,18 @@ function postingRow(p) {
     cross: p.cross || ((p.source || "") + " -> " + (p.destination || "")),
     title: p.title || "",
     date: p.date || (p.created_at ? new Date(p.created_at).toISOString() : ""),
-    approvedBy: "@" + (approved.handle || p.handle || ""),
+    approvedBy: (approved.handle || p.handle) ? "@" + (approved.handle || p.handle) : "Not recorded",
     aiLabel: p.ai_label === "on" || p.is_ai === true ? "On (AI)" : "Off (not AI)",
     status: p.status === "published" ? "Published"
+      : p.status === "processing" ? "Processing \u2014 not published yet"
       : p.status === "scheduled-approved" ? "Scheduled"
       : p.status === "approved" ? "Approved — not published"
       : (p.status || "")
   };
 }
 // Dashboard stats from posting records: published only counts as a
-// post; approved/scheduled stay in the queue, never in posts today.
+// post; approved/scheduled/processing stay in the queue, never in
+// posts today, posts total or the direction split.
 function dashboardStats(postings, nowMs) {
   var rows = Array.isArray(postings) ? postings : [];
   var published = rows.filter(function (p) { return p.status === "published"; });
@@ -343,7 +356,7 @@ if (typeof module !== "undefined" && module.exports) {
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
     formatDuration: formatDuration,
-    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo,
+    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
@@ -412,6 +425,9 @@ if (typeof document !== "undefined") {
     if (params.get("youtube_upload_granted") === "1") state.youtubeUploadGranted = true;
     var habit = { days: [], queue: [], defaults: {} };
     try { habit = Object.assign(habit, JSON.parse(localStorage.getItem("crosspost96-habit") || "{}")); } catch (e) {}
+    if (!Array.isArray(habit.days)) habit.days = [];
+    if (!Array.isArray(habit.queue)) habit.queue = [];
+    if (!habit.defaults || typeof habit.defaults !== "object") habit.defaults = {};
     function saveHabit() { try { localStorage.setItem("crosspost96-habit", JSON.stringify(habit)); } catch (e) {} }
     function todayKey() {
       var d = new Date();
@@ -468,6 +484,14 @@ if (typeof document !== "undefined") {
       var cc = $("composer-controls"); if (cc) cc.hidden = !ready;
       var cn = $("composer-locked-note"); if (cn) cn.hidden = ready;
       ["btn-load-shorts","btn-use-short-url","btn-select-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","btn-schedule","input-short-url","input-title","input-caption","input-schedule-time","input-confirm"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
+      var ytState = $("youtube-connect-state");
+      if (ytState) ytState.textContent = state.youtube
+        ? "Connected @" + state.youtube + " - Google confirmed."
+        : "Google sign-in confirms your handle.";
+      var ttState = $("tiktok-connect-state");
+      if (ttState) ttState.textContent = state.tiktok
+        ? "Connected @" + state.tiktok + " - same handle checked."
+        : "Must match your YouTube handle exactly.";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -583,6 +607,8 @@ if (typeof document !== "undefined") {
       if (btn) btn.focus();
     }
     var postInFlight = false;
+    var releasePostGuard = null;
+    function releasePost() { if (releasePostGuard) releasePostGuard(); }
     function doPost(mode) {
       if (postInFlight) return;
       var draft = currentDraft();
@@ -602,12 +628,15 @@ if (typeof document !== "undefined") {
       }
       postInFlight = true;
       $("btn-publish").disabled = true; $("btn-schedule").disabled = true;
-      var release = function () { postInFlight = false;
-        $("btn-publish").disabled = false; $("btn-schedule").disabled = false; };
-      setTimeout(release, 15000);
-      var origFinish = finishPost;
-      // release guard when this attempt settles via message paths below
-      window.__cp96ReleasePost = release;
+      var guardTimer = null;
+      releasePostGuard = function () {
+        if (guardTimer) clearTimeout(guardTimer);
+        guardTimer = null; releasePostGuard = null; postInFlight = false;
+        $("btn-publish").disabled = false; $("btn-schedule").disabled = false;
+      };
+      // Failsafe only if a request never settles; a real video upload
+      // can take minutes, so this must not re-enable Publish mid-upload.
+      guardTimer = setTimeout(releasePost, 180000);
       // Plan check first (handle trial). Expired = upgrade prompt.
       if (state.tiktok && state.youtube === state.tiktok && (state.tiktokProof || state.youtubeProof)) {
         fetch(GATE_API + "/plan/check", { method: "POST",
@@ -619,8 +648,8 @@ if (typeof document !== "undefined") {
             if (res.j && res.j.plan) renderUsage(res.j);
             if (res.status === 402) {
               setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
-                "Free trial ended for this. Upgrade: one direction $5/month, both directions $9/month, scheduling +$3/month, extra handle +$5/month (payment is not added yet, no charge is made).", false);
-              if (window.__cp96ReleasePost) window.__cp96ReleasePost();
+                "Free trial ended for this. Upgrade: one direction $5/month, both directions $9/month, scheduling +$3/month, extra handle +$5/month (extra handle is not yet available and payment is not added yet, so no charge is made).", false);
+              releasePost();
               return;
             }
             finishPost(mode, draft);
@@ -638,7 +667,7 @@ if (typeof document !== "undefined") {
         if (fileError) errors0.push(fileError);
       }
       if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false);
-        if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+        releasePost(); return; }
       setMsg($("msg-post"), mode === "publish"
         ? "Approval received. Preparing the post on the server..."
         : "Approval received. Recording the scheduled post...", true);
@@ -658,18 +687,18 @@ if (typeof document !== "undefined") {
         .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
           if (res.status === 402) { setMsg($("msg-post"), res.j.error || "Free trial ended. Upgrade to keep posting.", false);
-            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+            releasePost(); return; }
           if (!res.j.ok) { setMsg($("msg-post"), "Posting not approved: " + (res.j.error || "server check failed"), false);
-            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+            releasePost(); return; }
           if (mode === "schedule") { finishPostRecorded(mode, draft); loadPostings(); return; }
           confirmPublish(res.j.confirmation_token, draft);
         })
         .catch(function () { setMsg($("msg-post"), "Posting record server unreachable; nothing was approved or recorded. Try again.", false);
-          if (window.__cp96ReleasePost) window.__cp96ReleasePost(); });
+          releasePost(); });
     }
     function confirmPublish(token, draft) {
       if (!token) { setMsg($("msg-post"), "Publish failed: server gave no confirmation token. Nothing was posted. Tap Publish now again.", false);
-        if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+        releasePost(); return; }
       var dest = normalizeDirection(state.direction) === DIRECTION_TT_YT ? "YouTube" : "TikTok";
       setMsg($("msg-post"), "Approved. Uploading your video to " + dest + " now. Keep this page open...", true);
       var form = new FormData();
@@ -681,26 +710,28 @@ if (typeof document !== "undefined") {
           .then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
           loadPostings();
-          if (!res.j.ok) {
+          var resultState = publishResultState(res.status, res.j);
+          if (resultState === "failed") {
             setMsg($("msg-post"), "Publish failed on " + dest + " (HTTP " + res.status + "): " +
               (res.j.error || res.j.message || "platform upload failed") +
               " Nothing is live. Fix this, tick confirmation again and tap Publish now.", false);
             $("input-confirm").checked = false; gateApproval = null;
-            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return;
+            releasePost(); return;
           }
-          finishPostRecorded("publish", draft, res.j);
+          finishPostRecorded("publish", draft, res.j, resultState === "processing");
         })
         .catch(function (e) {
           setMsg($("msg-post"), "Publish upload could not reach the server: " + ((e && e.message) || e) +
             ". Check " + dest + " before retrying, so it does not post twice.", false);
-          if (window.__cp96ReleasePost) window.__cp96ReleasePost();
+          releasePost();
         });
     }
-    function finishPostRecorded(mode, draft, live) {
+    function finishPostRecorded(mode, draft, live, processing) {
       var result = createPost(state, draft, mode);
       var msg = $("msg-post");
       if (!result.ok) {
         setMsg(msg, result.errors.join(" "), false);
+        releasePost();
         return;
       }
       api96Assign(draft);
@@ -711,19 +742,26 @@ if (typeof document !== "undefined") {
       row.className = "status-row";
       var badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = live ? "Published" : result.entry.status;
+      badge.textContent = processing ? "Processing"
+        : live ? "Published" : result.entry.status;
       var body = document.createElement("div");
       var title = document.createElement("strong");
       title.textContent = result.entry.title + " (" + result.entry.source + " → " +
         result.entry.destination + ") → @" + result.entry.handle;
+      var outcomeDetail = processing
+        ? ((live && live.publish_id ? "Publish ID " + live.publish_id + " · " : "") +
+          "Still processing on " + result.entry.destination +
+          " \u2014 not published live yet" +
+          (live && live.note ? " · " + live.note : ""))
+        : live ? ((live.youtube_url || (live.publish_id ? "TikTok publish ID " + live.publish_id : "")) +
+          (live.privacy_level ? " · privacy " + live.privacy_level : "") +
+          (live.note ? " · " + live.note : "")) : result.entry.note;
       var detail = document.createElement("p");
       detail.textContent = result.entry.videoName + " (" +
         formatBytes(result.entry.videoSize) + ", " +
         formatDuration(result.entry.videoDuration) + ") · " + result.entry.caption +
         " · AI label " + (result.entry.aiLabel ? "on (declared AI)" : "off (declared not AI)") + " · " +
-        (live ? ((live.youtube_url || (live.publish_id ? "TikTok publish ID " + live.publish_id : "")) +
-          (live.privacy_level ? " · privacy " + live.privacy_level : "") +
-          (live.note ? " · " + live.note : "")) : result.entry.note);
+        outcomeDetail;
       body.appendChild(title);
       body.appendChild(detail);
       row.appendChild(badge);
@@ -736,14 +774,20 @@ if (typeof document !== "undefined") {
       habit.defaults = { caption: draft.caption, direction: state.direction,
         time: ($("input-schedule-time") || {}).value || habit.defaults.time || "" };
       saveHabit(); renderHabit();
-      setMsg(msg, live
+      setMsg(msg, processing
+        ? "Processing on " + result.entry.destination + ": \"" + result.entry.title +
+          "\" was accepted and is still processing \u2014 not published live yet. " +
+          "It is not counted as published in your dashboard; check " +
+          result.entry.destination + " and refresh the dashboard later. AI label " +
+          (result.entry.aiLabel ? "on." : "off.")
+        : live
         ? "Published live: \"" + result.entry.title + "\" on " + result.entry.destination +
           (live.youtube_url ? " " + live.youtube_url : "") +
           (live.privacy_level === "SELF_ONLY" ? " (private: TikTok sandbox/unaudited app limit, public after TikTok approval)" : "") +
           ". AI label " + (result.entry.aiLabel ? "on." : "off.")
         : result.entry.status + ": \"" + result.entry.title +
-          "\" recorded in your dashboard. Scheduled posts are queued records; keep the original file ready.", true);
-      if (window.__cp96ReleasePost) window.__cp96ReleasePost();
+          "\" recorded in your dashboard. Scheduling is record-only until the scheduler is live, so it will not post automatically; keep the original file ready and publish it yourself at the scheduled time.", true);
+      releasePost();
     }
 
     function clearVideo() {
@@ -981,10 +1025,6 @@ if (typeof document !== "undefined") {
       setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
     });
-    if (params.get("tiktok_error")) {
-      $("panel-tiktok").hidden = false;
-      setMsg($("msg-tiktok"), "TikTok connect blocked: " + params.get("tiktok_error"), false);
-    }
     if (params.get("tiktok_connected") === "1" && state.tiktok) {
       $("panel-tiktok").hidden = false; $("panel-device").hidden = false;
       setMsg($("msg-tiktok"), "TikTok connected: @" + state.tiktok + " (same-handle check passed on the server).", true);
@@ -1008,6 +1048,7 @@ if (typeof document !== "undefined") {
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error((j.error || ("MSR server HTTP " + r.status)) + " [" + path + " HTTP " + r.status + "]"); return j; }); })
       .catch(function (e) { if (e instanceof TypeError) throw new Error("MSR 4096 server unreachable or origin blocked for " + location.origin + " [" + path + "]: " + e.message); throw e; }); }
     function gateActiveCheck() {
+      if (!state.youtube && !state.tiktok) return;
       fetch(MSR_API + "/health").then(function (r) { return r.json().then(function (j) {
         if (!r.ok || !j.ok) throw new Error("HTTP " + r.status);
       }); }).catch(function (e) { gateMsg("96 Security status unavailable right now. Normal connecting and posting still work.", false); });
@@ -1260,9 +1301,10 @@ if (typeof document !== "undefined") {
     });
     $("btn-recovery-copy").addEventListener("click", function () {
       var text = $("recovery-text").textContent.replace(/^.*shown once: /, "");
-      if (navigator.clipboard) navigator.clipboard.writeText(text)
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text)
         .then(function () { showToast("Recovery phrase copied. Save it somewhere safe.", true); })
         .catch(function () { showToast("Copy failed. Write the phrase down now.", false); });
+      else showToast("Copy is not available here. Write the phrase down now.", false);
     });
     $("btn-recovery-saved").addEventListener("click", function () {
       $("recovery-box").hidden = true;
@@ -1302,6 +1344,7 @@ if (typeof document !== "undefined") {
         var detail = document.createElement("p");
         detail.textContent = (r.date ? r.date.slice(0, 10) + " · " : "") +
           (p.status === "published" ? "Live on " + (p.destination || "destination")
+            : p.status === "processing" ? "Processing \u2014 not published yet"
             : p.status === "scheduled-approved"
               ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "")
               : "Approved only — not published yet");
@@ -1319,7 +1362,7 @@ if (typeof document !== "undefined") {
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
         td.colSpan = 7;
-        td.textContent = "No postings yet. Approved, scheduled and published posts will be recorded here.";
+        td.textContent = "No postings yet. Approved, scheduled, processing and published posts will be recorded here.";
         tr.appendChild(td); body.appendChild(tr);
       }
       rows.forEach(function (p) {
@@ -1402,12 +1445,13 @@ if (typeof document !== "undefined") {
         ["input-title", "input-caption", "input-short-url", "input-schedule-time"]
           .forEach(function (id) { var el = $(id); if (el) el.value = ""; });
         $("input-confirm").checked = false; setDeclaredAi(null);
-        ["recovery-box"]
-          .forEach(function (id) { $(id).hidden = true; });
+        $("recovery-box").hidden = true;
+        $("recovery-text").textContent = "";
+        resetAiCheck();
         $("status-list").innerHTML =
           '<div class="status-row" id="status-empty"><span class="badge">Queue</span>' +
           "<div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>";
-        clearVideo(); refresh(); applyDirection(); renderHabit();
+        clearVideo(); setDeviceButton(false); applyDirection(); renderHabit();
         renderUsage(null); renderPostings(null);
         window.history.replaceState({}, "", window.location.pathname);
         window.scrollTo({ top: 0, behavior: "smooth" });

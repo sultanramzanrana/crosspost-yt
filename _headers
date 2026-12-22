@@ -1,12 +1,23 @@
-/*.css
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+/bootstrap-subset.css
   Cache-Control: public, max-age=31536000, immutable
-/*.js
+/theme.min.css
+  Cache-Control: public, max-age=31536000, immutable
+/app.min.js
+  Cache-Control: public, max-age=31536000, immutable
+/pwa.min.js
   Cache-Control: public, max-age=31536000, immutable
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
 /*.png
   Cache-Control: public, max-age=31536000, immutable
-/sw.js
-  Cache-Control: no-cache
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)

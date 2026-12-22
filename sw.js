@@ -1,10 +1,10 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v28";
+var CACHE = "crosspost96-pwa-v30";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./bootstrap-subset.css?v=1", "./theme.min.css?v=32", "./app.min.js?v=39", "./pwa.min.js?v=3", "./logo.svg?v=3",
+  "./bootstrap-subset.css?v=2", "./theme.min.css?v=33", "./app.min.js?v=41", "./pwa.min.js?v=4", "./logo.svg?v=3",
   "./privacy.html", "./terms.html", "./support.html",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=3",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=3",
@@ -25,22 +25,16 @@ self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  // Never cache OAuth callback, API or account traffic.
+  // Never intercept OAuth callback, API or account traffic.
   if (url.pathname.indexOf("callback") >= 0) return;
-  if (url.origin !== self.location.origin &&
-      url.pathname.indexOf("/pwa/icon-") !== 0 && false) return;
+  // Cross-origin: only the PWA icons may be cached. Everything else
+  // (connector/MSR APIs, YouTube oEmbed and embeds) goes straight
+  // to the network, untouched and uncached.
+  var isIcon = url.origin !== self.location.origin &&
+    url.pathname.indexOf("/pwa/icon-") === 0;
+  if (url.origin !== self.location.origin && !isIcon) return;
   if (req.mode === "navigate") {
-    // cache-first for versioned static assets (long cache lifetime)
-  if (/[?&]v=/.test(url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
-    event.respondWith(caches.match(req).then(function (hit) {
-      return hit || fetch(req).then(function (res) {
-        if (res && res.status === 200) { var c2 = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, c2); }); }
-        return res;
-      });
-    }));
-    return;
-  }
-  event.respondWith(fetch(req).then(function (res) {
+    event.respondWith(fetch(req).then(function (res) {
       // Only the home page may refresh the cached home shell; visiting
       // Privacy/Terms must never overwrite it.
       if (res.ok && (url.pathname === "/" || url.pathname.endsWith("/index.html"))) {
@@ -55,21 +49,17 @@ self.addEventListener("fetch", function (event) {
     }));
     return;
   }
-  // cache-first for versioned static assets (long cache lifetime)
+  // Cache-first for versioned static assets (long cache lifetime).
   if (/[?&]v=/.test(url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
     event.respondWith(caches.match(req).then(function (hit) {
       return hit || fetch(req).then(function (res) {
-        if (res && res.status === 200) { var c2 = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, c2); }); }
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
         return res;
       });
     }));
-    return;
   }
-  event.respondWith(fetch(req).then(function (res) {
-    if (res && res.status === 200) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copy); });
-    }
-    return res;
-  }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
+  // Any other same-origin GET uses the browser default (network).
 });

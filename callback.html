@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connected - CrossPost96</title>
 <meta name="description" content="CrossPost96 by Sultan Ramzan: publish your own original short videos to your same-handle account, with AI-generated content labelled.">
-<link rel="canonical" href="https://crosspost96.msr4096.com/callback.html">
+<meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="logo.svg?v=3">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,9 +14,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="preload" href="bootstrap-subset.css?v=1" as="style">
-<link rel="stylesheet" href="bootstrap-subset.css?v=1">
-<link rel="stylesheet" href="theme.min.css?v=32">
+<link rel="preload" href="bootstrap-subset.css?v=2" as="style">
+<link rel="stylesheet" href="bootstrap-subset.css?v=2">
+<link rel="stylesheet" href="theme.min.css?v=33">
+<script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -28,6 +29,7 @@
 <main class="page container">
 <h1>CrossPost96</h1>
 <p id="cb-msg">Authorization received. Finishing your TikTok connection securely...</p>
+<p><a href="index.html">Return to CrossPost96</a></p>
 <script>
 (function(){var q=new URLSearchParams(window.location.search);
 if(q.get("code")&&q.get("state")){window.location.replace("https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/callback?code="+encodeURIComponent(q.get("code"))+"&state="+encodeURIComponent(q.get("state")));}
@@ -36,10 +38,10 @@ else{document.getElementById("cb-msg").textContent="No authorization code receiv
 </script>
 </main>
 <footer class="site-footer">
-<div class="footer-inner container-fluid row g-3 align-items-center">
-<div class="footer-brand col-auto d-flex align-items-center"><img src="logo.svg?v=3" width="64" height="64" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
-<nav class="footer-nav col d-flex flex-wrap justify-content-end"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
-<p class="footer-note col-12 mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
+<div class="footer-inner container-fluid">
+<div class="footer-brand"><img src="logo.svg?v=3" width="48" height="48" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
+<nav class="footer-nav" aria-label="Footer"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
+<p class="footer-note mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
 </div>
 </footer>
 </body>

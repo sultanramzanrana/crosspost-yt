@@ -12,9 +12,9 @@
              msg: document.getElementById("msg-install") };
   }
   var msgTimer = null;
-  function show(text) {
+  function show(text, showButton) {
     var e = els(); if (!e.btn) return;
-    e.btn.hidden = false;
+    if (showButton !== false) e.btn.hidden = false;
     if (e.msg && text) {
       e.msg.hidden = false; e.msg.textContent = text;
       e.msg.className = "msg ok";
@@ -31,7 +31,7 @@
     deferred = null;
     var e = els();
     if (e.btn) e.btn.hidden = true;
-    show("CrossPost96 installed on this device."); if (e.btn) e.btn.hidden = true;
+    show("CrossPost96 installed on this device.", false);
   });
   document.addEventListener("DOMContentLoaded", function () {
     var e = els(); if (!e.btn) return;

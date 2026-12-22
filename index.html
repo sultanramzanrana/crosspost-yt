@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="preload" href="bootstrap-subset.css?v=1" as="style">
-<link rel="stylesheet" href="bootstrap-subset.css?v=1">
-<link rel="stylesheet" href="theme.min.css?v=32">
-<script src="app.min.js?v=39" defer></script>
-<script src="pwa.min.js?v=3" defer></script>
+<link rel="preload" href="bootstrap-subset.css?v=2" as="style">
+<link rel="stylesheet" href="bootstrap-subset.css?v=2">
+<link rel="stylesheet" href="theme.min.css?v=33">
+<script src="app.min.js?v=41" defer></script>
+<script src="pwa.min.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -37,6 +37,7 @@
 <div class="hero-little">
 <p class="hero-lead">CrossPost96 publishes your own original short videos between your YouTube channel and your TikTok account with the exact same handle, in either direction. No mismatched accounts, no silent posting. AI videos carry the AI label; non-AI videos do not.</p>
 <button class="button install-button btn w-100" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
+<p class="msg ok" id="msg-install" hidden></p>
 </div>
 <div class="trust-row"><span class="trust-chip"><b>Same handle</b> only</span><span class="trust-chip"><b>AI label</b> when AI</span><span class="trust-chip"><b>You confirm</b> every post</span></div>
 </div>
@@ -78,7 +79,7 @@
 <section class="wrap container-fluid" id="publish">
 <p class="kicker">Publish</p>
 <h2 class="section-title">One composer. Every post under control.</h2>
-<p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish or schedule. Your dashboard below shows your usage and the status of every post.</p>
+<p class="section-lead">Connect your accounts once with official login, prepare your video and caption once, pick your account, then publish, or save a scheduled record (record-only until the scheduler is live; it does not post automatically yet). Your dashboard below shows your usage and the status of every post.</p>
 <div class="dashboard">
 <div class="dash-bar"><strong>New post</strong><span class="dash-pill">Fingerprint operated</span></div>
 <div class="dash-grid row g-0">
@@ -106,7 +107,7 @@
 <iframe class="video-embed" id="video-embed" title="Selected YouTube Short preview" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
 </div>
 <div class="field"><span class="field-label">Original MP4 file</span>
-<input class="file-input" id="input-video" type="file" accept="video/*">
+<input class="file-input" id="input-video" type="file" accept="video/*" tabindex="-1" aria-hidden="true">
 <button class="button secondary btn w-100" type="button" id="btn-select-video" disabled>Choose original MP4</button>
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
@@ -129,7 +130,8 @@
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
 <div class="field"><label for="input-schedule-time">Schedule date and time</label>
-<input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local"></div>
+<input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local">
+<p class="queue-note">Scheduling is record-only for now: it saves your approved queue entry and does not post automatically until the scheduler is live. Publish it yourself at the scheduled time.</p></div>
 <div class="publish-row row g-2">
 <button class="button btn col-6" type="button" id="btn-publish" disabled>Publish now</button>
 <button class="button secondary btn col-6" type="button" id="btn-schedule" disabled>Schedule</button>
@@ -171,7 +173,7 @@
 <div class="meter"><span id="plan-both-bar"></span></div>
 <div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">Not started</strong></div>
 <div class="meter"><span id="plan-schedule-bar"></span></div>
-<p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5.</p>
+<p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5 (not yet available). Payment is not added yet, so no charge is made today.</p>
 </div>
 <div class="dash-card col-6">
 <h4>Direction split</h4>
@@ -215,8 +217,8 @@
 <div class="cards row g-3">
 <div class="card col-6 col-lg-3"><div class="mark">$5</div><h3>One direction</h3><p>YouTube → TikTok or TikTok → YouTube. Free for 3 months, then $5/month.</p></div>
 <div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>Both directions</h3><p>Post both ways with the switcher. Free for 1 month, then $9/month.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">+$3</div><h3>Scheduling</h3><p>Schedule posts ahead. Free for 15 days, then +$3/month.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Add another same-handle account pair for +$5/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$3</div><h3>Scheduling</h3><p>Save scheduled post records ahead. Record-only until the scheduler is live: it does not post automatically yet. Free for 15 days, then +$3/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Not yet available. Planned: add another same-handle account pair for +$5/month when it opens.</p></div>
 </div>
 </section>
 
@@ -234,17 +236,17 @@
 <section class="wrap container-fluid">
 <p class="kicker">About</p>
 <h2 class="section-title">About 96 Security</h2>
-<div class="cards row g-3 about-cards">
+<div class="cards row g-3">
 <div class="card featured col-6"><div class="mark">96</div><h3>Background security</h3><p>96 Security works in the background, not as a gate: signed OAuth state, session and device binding, exact same-handle checks, one-time confirmations and replay protection.</p></div>
 <div class="card col-6"><div class="mark">✓</div><h3>Fingerprint operated</h3><p>Normal Google and TikTok connecting and posting are never blocked by 96. Fingerprint operated.</p></div>
 </div>
 </section>
 </main>
 <footer class="site-footer">
-<div class="footer-inner container-fluid row g-3 align-items-center">
-<div class="footer-brand col-auto d-flex align-items-center"><img src="logo.svg?v=3" width="64" height="64" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
-<nav class="footer-nav col d-flex flex-wrap justify-content-end"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
-<p class="footer-note col-12 mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
+<div class="footer-inner container-fluid">
+<div class="footer-brand"><img src="logo.svg?v=3" width="48" height="48" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96</span></span></div>
+<nav class="footer-nav" aria-label="Footer"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
+<p class="footer-note mb-0">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
 </div>
 </footer>
 <div class="toast-region" id="toast-region" aria-live="polite"></div>
