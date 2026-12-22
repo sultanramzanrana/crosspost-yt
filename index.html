@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="theme.css?v=8">
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -27,27 +27,35 @@
 </div>
 <div class="hero-card" id="connect">
 <h2>Connect your accounts</h2>
-<p>Connect both accounts once. CrossPost96 checks that both handles match exactly before anything can post.</p>
-<button class="button" type="button" id="btn-connect-youtube">Connect YouTube</button>
-<button class="button secondary" type="button" id="btn-connect-tiktok">Connect TikTok</button>
-<p class="button-note">Connect YouTube with Google, then TikTok with TikTok Login Kit (sandbox). 96 Security protects you in the background and never blocks normal use. Nothing posts without your explicit confirmation.</p>
+<p>Three steps: add this device, connect YouTube, then connect TikTok. CrossPost96 checks that both handles match exactly before anything can post.</p>
+<button class="button" type="button" id="btn-add-device">1. Add device</button>
+<button class="button secondary" type="button" id="btn-connect-youtube">2. Connect YouTube</button>
+<button class="button secondary" type="button" id="btn-connect-tiktok">3. Connect TikTok</button>
+<p class="msg" id="msg-device" hidden></p>
+<p class="button-note">Add device registers this phone with 96 Security in one tap, no form. Then connect YouTube with Google, then TikTok with TikTok Login Kit (sandbox). Nothing posts without your explicit confirmation.</p>
 </div>
 </div>
 </section>
 
 <section class="wrap" id="connect-section">
 <h2 class="section-title">Connect your accounts</h2>
-<p class="section-lead">Connect YouTube with Google first, then TikTok Login Kit. CrossPost96 checks the exact same handle on the server before anything can post. 96 Security runs in the background; optional fingerprint protection is available for sensitive actions.</p>
+<p class="section-lead">Step 1 add this device, step 2 connect YouTube with Google, step 3 connect TikTok Login Kit. CrossPost96 checks the exact same handle on the server before anything can post.</p>
 <div class="connect-grid">
+<div class="connect-panel" id="panel-device">
+<h3>1. Add device</h3>
+<p>One tap. This device registers with 96 Security and ignition turns on. No form, no password.</p>
+<button class="button" type="button" id="btn-do-add-device">Add device</button>
+<p class="msg" id="msg-device-panel" hidden></p>
+</div>
 <div class="connect-panel" id="panel-youtube" hidden>
-<h3>YouTube</h3>
+<h3>2. YouTube</h3>
 <div class="field"><label for="input-youtube">YouTube handle</label>
 <input class="text-input" id="input-youtube" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
 <button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
 <p class="msg" id="msg-youtube" hidden></p>
 </div>
 <div class="connect-panel" id="panel-tiktok" hidden>
-<h3>TikTok</h3>
+<h3>3. TikTok</h3>
 <div class="field"><label for="input-tiktok">TikTok handle</label>
 <input class="text-input" id="input-tiktok" type="text" placeholder="@beastmodeasia" autocomplete="off"></div>
 <button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>

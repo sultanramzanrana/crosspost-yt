@@ -578,6 +578,7 @@ if (typeof document !== "undefined") {
       }).then(function (ig) {
         api96.session = ig.session_token;
         gateMsg("96 Security active · device registered · ignition on. Normal use is never blocked.", true);
+        if (typeof deviceMsg === "function") deviceMsg("Device added. 96 Security active, ignition on. Next: connect YouTube.", true);
         return api96;
       }).catch(function () {
         gateMsg("96 Security active in the background. Normal use is never blocked.", true);
@@ -627,6 +628,25 @@ if (typeof document !== "undefined") {
           setMsg($("msg-post"), "Optional fingerprint approval added for this exact post.", true); })
         .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "Optional 96 approval not added: " + (e.message || e), false); });
     }
+    function deviceMsg(text, ok) {
+      ["msg-device", "msg-device-panel"].forEach(function (id) {
+        var el = $(id); if (el) setMsg(el, text, ok);
+      });
+    }
+    function addDevice() {
+      deviceMsg("Adding this device...", true);
+      return api96Init().then(function (r) {
+        if (r && r.deviceId && r.session) {
+          deviceMsg("Device added. 96 Security active, ignition on. Next: connect YouTube.", true);
+          openPanel("youtube");
+        } else {
+          deviceMsg("Device could not be added right now. You can still connect YouTube; 96 Security retries in the background.", false);
+        }
+        return r;
+      });
+    }
+    $("btn-add-device").addEventListener("click", addDevice);
+    $("btn-do-add-device").addEventListener("click", addDevice);
     $("btn-gate-continue").addEventListener("click", function () { gateContinue(); });
     $("btn-gate-email").addEventListener("click", gateSaveEmail);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
