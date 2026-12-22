@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://crosspost96.msr4096.com/">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="theme.css?v=8">
-<script src="app.js?v=11" defer></script>
+<script src="app.js?v=12" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -30,14 +30,14 @@
 <p>Connect both accounts once. CrossPost96 checks that both handles match exactly before anything can post.</p>
 <button class="button" type="button" id="btn-connect-youtube">Connect YouTube</button>
 <button class="button secondary" type="button" id="btn-connect-tiktok">Connect TikTok</button>
-<p class="button-note">Connect YouTube with Google, then TikTok with TikTok Login Kit (sandbox). 96 gate is installed fail-closed: fresh device/fingerprint approval is required for every post. Nothing posts without your explicit confirmation.</p>
+<p class="button-note">Connect YouTube with Google, then TikTok with TikTok Login Kit (sandbox). 96 Security protects you in the background and never blocks normal use. Nothing posts without your explicit confirmation.</p>
 </div>
 </div>
 </section>
 
 <section class="wrap" id="connect-section">
 <h2 class="section-title">Connect your accounts</h2>
-<p class="section-lead">Connect YouTube with Google first, then TikTok Login Kit. CrossPost96 checks the exact same handle on the server before anything can post. MSR 4096 device/fingerprint approval (96) is required before every post.</p>
+<p class="section-lead">Connect YouTube with Google first, then TikTok Login Kit. CrossPost96 checks the exact same handle on the server before anything can post. 96 Security runs in the background; optional fingerprint protection is available for sensitive actions.</p>
 <div class="connect-grid">
 <div class="connect-panel" id="panel-youtube" hidden>
 <h3>YouTube</h3>
@@ -58,17 +58,15 @@
 </section>
 
 <section class="wrap" id="gate96">
-<h2 class="section-title">96 approval</h2>
-<p class="section-lead">Sign up with your device and fingerprint, sign in with device / fingerprint, then approve every exact post fresh. If server verification fails, posting stays blocked. No fingerprint success is claimed without MSR 4096 server verification.</p>
+<h2 class="section-title">96 Security</h2>
+<p class="section-lead"><span class="badge">96 Security active</span> Protection runs in the background: signed sessions, device binding, same-handle checks and replay protection. It never blocks normal connecting or posting. Fingerprint protection is optional, for sensitive actions only.</p>
 <div class="connect-panel">
-<div class="field"><label for="input-msr-name">Full name (sign up)</label><input class="text-input" id="input-msr-name" type="text" autocomplete="name"></div>
-<div class="field"><label for="input-msr-email">Email (sign up)</label><input class="text-input" id="input-msr-email" type="email" autocomplete="email"></div>
-<div class="field"><label for="input-msr-phone">Phone (sign up)</label><input class="text-input" id="input-msr-phone" type="tel" autocomplete="tel"></div>
-<div class="field"><label for="input-msr-username">MSR 4096 username, email or phone</label><input class="text-input" id="input-msr-username" type="text" autocomplete="username"></div>
-<button class="button" type="button" id="btn-gate-add-device">Add device</button>
-<button class="button" type="button" id="btn-gate-add-fingerprint">Add fingerprint</button>
-<button class="button secondary" type="button" id="btn-gate-login">Sign in with device / fingerprint</button>
+<button class="button secondary" type="button" id="btn-gate-continue">Add fingerprint protection (optional)</button>
 <p class="msg" id="msg-gate96" hidden></p>
+<div id="gate-email-box" hidden>
+<div class="field"><label for="input-msr-email">Email (optional, for recovery)</label><input class="text-input" id="input-msr-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<button class="button secondary" type="button" id="btn-gate-email">Save email</button>
+</div>
 </div>
 </section>
 <section class="wrap" id="dashboard">
@@ -107,7 +105,7 @@
 <div class="account-row"><span class="dot"></span>YouTube<span class="state" id="state-youtube">Not connected</span></div>
 <div class="account-row"><span class="dot"></span>TikTok<span class="state" id="state-tiktok">Not connected · AI label on</span></div>
 </div>
-<button class="button" type="button" id="btn-gate-approve-post">Approve this post with 96</button>
+<button class="button" type="button" id="btn-gate-approve-post">Add fingerprint approval (optional)</button>
 <label class="confirm-row"><input type="checkbox" id="input-confirm"> I confirm this exact video and caption, with the AI-generated content label on.</label>
 <div class="publish-row">
 <button class="button" type="button" id="btn-publish">Publish now</button>
@@ -156,8 +154,8 @@
 
 <section class="wrap">
 <div class="notice">
-<h2>About MSR 4096 fingerprint approval</h2>
-<p>The 96 gate is installed fail-closed: signup needs device + fingerprint, login needs device / fingerprint approval, and every post needs fresh approval bound to the exact handle, video, title and caption. The CrossPost96 server verifies the MSR 4096 session before issuing a one-time approval. If verification fails, the post is blocked.</p>
+<h2>About 96 Security</h2>
+<p>96 Security works in the background, not as a gate: signed OAuth state, session and device binding, exact same-handle checks, one-time confirmations and replay protection. Normal Google and TikTok connecting and posting are never blocked by 96. Optional fingerprint approval can be added for sensitive actions.</p>
 </div>
 </section>
 </main>

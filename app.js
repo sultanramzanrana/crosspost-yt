@@ -113,9 +113,6 @@ function publishErrors(state, draft) {
   if (!draft || draft.confirmed !== true) {
     errors.push("Tick the confirmation box: you confirm this exact video and caption.");
   }
-  if (!draft || draft.gateApproved !== true) {
-    errors.push("96 gate: approve this exact post with device / fingerprint first.");
-  }
   return errors;
 }
 
@@ -133,7 +130,7 @@ function createPost(state, draft, mode) {
     youtubeUrl: draft.video.youtubeUrl || "",
     videoSize: draft.video.size || 0,
     videoDuration: draft.video.duration || null,
-    aiLabel: true, gate96Approved: true,
+    aiLabel: true, security96: "background", gate96Approved: draft.gateApproved === true,
     note: mode === "schedule"
       ? "Demo queue entry. Real scheduling opens after TikTok approval."
       : "Demo preview only. Real TikTok posting opens after TikTok approval."
@@ -504,46 +501,49 @@ if (typeof document !== "undefined") {
     function gateActiveCheck() {
       fetch(MSR_API + "/health").then(function (r) { return r.json().then(function (j) {
         if (!r.ok || !j.ok) throw new Error("HTTP " + r.status);
-        gateMsg("96 active: MSR 4096 server reachable from this site. Add device / fingerprint or sign in; fingerprint test is on your phone.", true);
-      }); }).catch(function (e) { gateMsg("96 blocked: MSR 4096 server not reachable from " + location.origin + " (" + (e.message || e) + ")", false); });
+        gateMsg("96 Security active in the background. Normal use is never blocked.", true);
+      }); }).catch(function (e) { gateMsg("96 Security status unavailable right now. Normal connecting and posting still work.", false); });
     }
-    function gateFields() { return { name: $("input-msr-name").value.trim(), email: $("input-msr-email").value.trim().toLowerCase(),
-      phone: $("input-msr-phone").value.trim(), username: $("input-msr-username").value.trim().toLowerCase() }; }
-    function gateRegister(kind) {
-      var f = gateFields();
-      if (!f.username || !f.email || !f.name || !f.phone) { gateMsg("96 sign up: fill name, email, phone and username first.", false); return Promise.reject(new Error("fields")); }
-      if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no device/fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
-      gateMsg("Requesting MSR 4096 options...", true);
-      return msrPost("/auth/register/options", { username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind })
-        .then(function (opt) { var pk = opt.publicKey || opt.options || opt; if (pk.publicKey) pk = pk.publicKey;
-          pk.challenge = ub64(pk.challenge); pk.user.id = ub64(pk.user.id);
-          pk.authenticatorSelection = { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred", requireResidentKey: false };
-          gateMsg("Approve with your fingerprint...", true);
-          return navigator.credentials.create({ publicKey: pk }).then(function (cred) {
-            return msrPost("/auth/register/verify", { pendingId: opt.pendingId, challengeId: opt.challengeId, registrationId: opt.registrationId,
-              username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind, credential: credJSON(cred) }); }); })
-        .then(function (d) { if (d.session_token) sessionStorage.setItem("msr4096_session", d.session_token);
-          gateMsg("96 " + kind + " added and verified by MSR server.", true); return d; })
-        .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; });
-    }
-    function gateLogin() {
-      var f = gateFields();
-      if (!f.username) { gateMsg("96 login: enter your MSR 4096 username, email or phone first.", false); return Promise.reject(new Error("username")); }
-      if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no device/fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
-      return msrPost("/auth/login/options", { username: f.username, method: "fingerprint", kind: "fingerprint" })
-        .then(function (opt) { var pk = opt.publicKey || opt.options || opt; if (pk.publicKey) pk = pk.publicKey;
-          pk.challenge = ub64(pk.challenge); pk.userVerification = "required";
-          if (!pk.allowCredentials || !pk.allowCredentials.length) throw new Error("96: no fingerprint registered for msr4096.com on this account. Tap Add fingerprint with a new username."); pk.allowCredentials = (pk.allowCredentials || []).map(function (c) { return { type: "public-key", id: ub64(c.id), transports: c.transports || undefined }; });
-          gateMsg("Approve with your fingerprint...", true);
+    function gateSaveSession(d) { var token = d.session_token || d.sessionToken || d.token;
+      if (!token) throw new Error("MSR server returned no session token");
+      sessionStorage.setItem("msr4096_session", token); return token; }
+    function gateShowEmail() { var box = $("gate-email-box"); if (box) box.hidden = false; }
+    function gateContinueLogin() {
+      return msrPost("/auth/continue/options", {})
+        .then(function (opt) { var pk = opt.publicKey; pk.challenge = ub64(pk.challenge);
+          pk.allowCredentials = []; pk.userVerification = "required";
+          gateMsg("Use your fingerprint...", true);
           return navigator.credentials.get({ publicKey: pk }).then(function (cred) {
-            return msrPost("/auth/login/verify", { challengeId: opt.challengeId, pendingId: opt.pendingId,
-              username: f.username, method: "fingerprint", kind: "fingerprint", credential: credJSON(cred) }); }); })
-        .then(function (d) { var token = d.session_token || d.sessionToken || d.token;
-          if (!token) throw new Error("MSR server returned no session token");
-          sessionStorage.setItem("msr4096_session", token);
-          gateMsg("96 login verified by MSR server.", true); return token; })
-        .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; });
-    }
+            return msrPost("/auth/continue/verify", { challengeId: opt.challengeId, credential: credJSON(cred) }); }); }); }
+    function gateAutoRegister() {
+      gateMsg("No 96 fingerprint on this device yet. Creating your 96 account - use your fingerprint...", true);
+      return msrPost("/auth/register/options", { auto: true, method: "fingerprint", kind: "fingerprint" })
+        .then(function (opt) { var pk = opt.publicKey; pk.challenge = ub64(pk.challenge); pk.user.id = ub64(pk.user.id);
+          pk.authenticatorSelection = { authenticatorAttachment: "platform", userVerification: "required", residentKey: "required", requireResidentKey: true };
+          return navigator.credentials.create({ publicKey: pk }).then(function (cred) {
+            return msrPost("/auth/register/verify", { pendingId: opt.pendingId, username: opt.username,
+              method: "fingerprint", kind: "fingerprint", credential: credJSON(cred) }); }); }); }
+    function gateContinue() {
+      if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
+      return gateContinueLogin()
+        .then(function (d) { var token = gateSaveSession(d);
+          gateMsg("96 ready. Fingerprint verified by MSR server.", true); gateShowEmail(); return token; })
+        .catch(function (loginErr) {
+          return gateAutoRegister()
+            .then(function (d) { var token = gateSaveSession(d);
+              gateMsg("96 account created and fingerprint verified. Save your recovery phrase: " + (d.recovery_phrase || "(shown once - keep it safe)"), true);
+              gateShowEmail(); return token; })
+            .catch(function (e) { gateMsg("96 blocked: " + (e.message || e), false); throw e; }); }); }
+    function gateSaveEmail() {
+      var email = $("input-msr-email").value.trim().toLowerCase();
+      var token = sessionStorage.getItem("msr4096_session");
+      if (!email || !token) { gateMsg("Add your email after Continue with 96.", false); return; }
+      fetch(MSR_API + "/auth/profile/email", { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ email: email }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; }); })
+        .then(function () { gateMsg("Email saved for recovery.", true); $("gate-email-box").hidden = true; })
+        .catch(function (e) { gateMsg("Email not saved: " + (e.message || e), false); }); }
     function currentDraft() { return { video: selectedVideo, title: $("input-title").value,
       caption: $("input-caption").value, confirmed: $("input-confirm").checked }; }
     function approvePost96() {
@@ -557,18 +557,17 @@ if (typeof document !== "undefined") {
       if (!binding.youtube_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
       fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(binding) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
-        .then(function (chal) { return gateLogin().then(function (token) {
+        .then(function (chal) { return gateContinue().then(function (token) {
           return fetch(GATE_API + "/gate96/approve", { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ challenge_id: chal.challenge_id, msr_session_token: token }) })
             .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate approval failed"); return j; }); }); }); })
         .then(function (appr) { gateApproval = { key: gateBindingKey(state, draft), token: appr.approval_token };
-          setMsg($("msg-post"), "96 approved for this exact post. Now Publish or Schedule.", true); })
-        .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "96 gate blocked: " + (e.message || e), false); });
+          setMsg($("msg-post"), "Optional fingerprint approval added for this exact post.", true); })
+        .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "Optional 96 approval not added: " + (e.message || e), false); });
     }
-    $("btn-gate-add-device").addEventListener("click", function () { gateRegister("device"); });
-    $("btn-gate-add-fingerprint").addEventListener("click", function () { gateRegister("fingerprint"); });
-    $("btn-gate-login").addEventListener("click", function () { gateLogin(); });
+    $("btn-gate-continue").addEventListener("click", function () { gateContinue(); });
+    $("btn-gate-email").addEventListener("click", gateSaveEmail);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
-    try { var savedU = localStorage.getItem("crosspost96-msr-username"); if (savedU) $("input-msr-username").value = savedU; $("input-msr-username").addEventListener("change", function () { localStorage.setItem("crosspost96-msr-username", $("input-msr-username").value.trim().toLowerCase()); }); } catch (e) {} refresh(); showGoogleResult(); gateActiveCheck();
+    refresh(); showGoogleResult(); gateActiveCheck();
   });
 }
