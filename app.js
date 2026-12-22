@@ -173,6 +173,16 @@ function createPost(state, draft, mode) {
   return { ok: true, entry: entry };
 }
 
+function confirmEndpoint(direction) {
+  return normalizeDirection(direction) === DIRECTION_TT_YT
+    ? "/post/confirm-youtube" : "/post/confirm";
+}
+function publishFileError(draft) {
+  if (draft && draft.video && draft.video.file) return "";
+  return "Choose the original video file with Choose video file, then tap Publish now. " +
+    "A selected YouTube Short or TikTok link alone cannot be uploaded: CrossPost96 " +
+    "cannot download it, the platform upload needs your original MP4 file. Nothing was posted.";
+}
 function gateBindingKey(state, draft) {
   if (!state || !draft) return "";
   var video = draft.video || {};
@@ -260,7 +270,7 @@ if (typeof module !== "undefined" && module.exports) {
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
     formatDuration: formatDuration,
-    publishErrors: publishErrors,
+    publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishFileError: publishFileError,
     createPost: createPost, gateBindingKey: gateBindingKey,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
     parseTikTokVideoUrl: parseTikTokVideoUrl,
@@ -523,8 +533,15 @@ if (typeof document !== "undefined") {
     function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
       var errors0 = publishErrors(state, draft);
+      if (mode === "publish" && !errors0.length) {
+        var fileError = publishFileError(draft);
+        if (fileError) errors0.push(fileError);
+      }
       if (errors0.length) { setMsg($("msg-post"), errors0.join(" "), false);
         if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+      setMsg($("msg-post"), mode === "publish"
+        ? "Approval received. Preparing the post on the server..."
+        : "Approval received. Recording the scheduled post...", true);
       // Record every approved posting on the server dashboard first.
       fetch(GATE_API + "/post/prepare", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
@@ -544,13 +561,42 @@ if (typeof document !== "undefined") {
             if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
           if (!res.j.ok) { setMsg($("msg-post"), "Posting not approved: " + (res.j.error || "server check failed"), false);
             if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
-          finishPostRecorded(mode, draft);
-          loadPostings();
+          if (mode === "schedule") { finishPostRecorded(mode, draft); loadPostings(); return; }
+          confirmPublish(res.j.confirmation_token, draft);
         })
         .catch(function () { setMsg($("msg-post"), "Posting record server unreachable; nothing was approved or recorded. Try again.", false);
           if (window.__cp96ReleasePost) window.__cp96ReleasePost(); });
     }
-    function finishPostRecorded(mode, draft) {
+    function confirmPublish(token, draft) {
+      if (!token) { setMsg($("msg-post"), "Publish failed: server gave no confirmation token. Nothing was posted. Tap Publish now again.", false);
+        if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return; }
+      var dest = normalizeDirection(state.direction) === DIRECTION_TT_YT ? "YouTube" : "TikTok";
+      setMsg($("msg-post"), "Approved. Uploading your video to " + dest + " now. Keep this page open...", true);
+      var form = new FormData();
+      form.append("confirmation_token", token);
+      form.append("confirmed", "true");
+      form.append("video", draft.video.file, draft.video.file.name || draft.video.name || "video.mp4");
+      fetch(GATE_API + confirmEndpoint(state.direction), { method: "POST", body: form })
+        .then(function (r) { return r.json().catch(function () { return {}; })
+          .then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          loadPostings();
+          if (!res.j.ok) {
+            setMsg($("msg-post"), "Publish failed on " + dest + " (HTTP " + res.status + "): " +
+              (res.j.error || res.j.message || "platform upload failed") +
+              " Nothing is live. Fix this, tick confirmation again and tap Publish now.", false);
+            $("input-confirm").checked = false; gateApproval = null;
+            if (window.__cp96ReleasePost) window.__cp96ReleasePost(); return;
+          }
+          finishPostRecorded("publish", draft, res.j);
+        })
+        .catch(function (e) {
+          setMsg($("msg-post"), "Publish upload could not reach the server: " + ((e && e.message) || e) +
+            ". Check " + dest + " before retrying, so it does not post twice.", false);
+          if (window.__cp96ReleasePost) window.__cp96ReleasePost();
+        });
+    }
+    function finishPostRecorded(mode, draft, live) {
       var result = createPost(state, draft, mode);
       var msg = $("msg-post");
       if (!result.ok) {
@@ -565,7 +611,7 @@ if (typeof document !== "undefined") {
       row.className = "status-row";
       var badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = result.entry.status;
+      badge.textContent = live ? "Published" : result.entry.status;
       var body = document.createElement("div");
       var title = document.createElement("strong");
       title.textContent = result.entry.title + " (" + result.entry.source + " → " +
@@ -574,7 +620,10 @@ if (typeof document !== "undefined") {
       detail.textContent = result.entry.videoName + " (" +
         formatBytes(result.entry.videoSize) + ", " +
         formatDuration(result.entry.videoDuration) + ") · " + result.entry.caption +
-        " · AI label " + (result.entry.aiLabel ? "on (declared AI)" : "off (declared not AI)") + " · " + result.entry.note;
+        " · AI label " + (result.entry.aiLabel ? "on (declared AI)" : "off (declared not AI)") + " · " +
+        (live ? ((live.youtube_url || (live.publish_id ? "TikTok publish ID " + live.publish_id : "")) +
+          (live.privacy_level ? " · privacy " + live.privacy_level : "") +
+          (live.note ? " · " + live.note : "")) : result.entry.note);
       body.appendChild(title);
       body.appendChild(detail);
       row.appendChild(badge);
@@ -587,8 +636,13 @@ if (typeof document !== "undefined") {
       habit.defaults = { caption: draft.caption, direction: state.direction,
         time: ($("input-schedule-time") || {}).value || habit.defaults.time || "" };
       saveHabit(); renderHabit();
-      setMsg(msg, result.entry.status + ": \"" + result.entry.title +
-        "\" recorded in your dashboard. Nothing was posted to the platform yet.", true);
+      setMsg(msg, live
+        ? "Published live: \"" + result.entry.title + "\" on " + result.entry.destination +
+          (live.youtube_url ? " " + live.youtube_url : "") +
+          (live.privacy_level === "SELF_ONLY" ? " (private: TikTok sandbox/unaudited app limit, public after TikTok approval)" : "") +
+          ". AI label " + (result.entry.aiLabel ? "on." : "off.")
+        : result.entry.status + ": \"" + result.entry.title +
+          "\" recorded in your dashboard. Scheduled posts are queued records; keep the original file ready.", true);
       if (window.__cp96ReleasePost) window.__cp96ReleasePost();
     }
 
@@ -628,7 +682,7 @@ if (typeof document !== "undefined") {
       meta.textContent = selectedVideo.name + " · " + selectedVideo.youtubeUrl;
       meta.hidden = false;
       if (title && !$("input-title").value.trim()) $("input-title").value = title;
-      setMsg($("msg-post"), "YouTube Short selected (demo). Real posting opens after TikTok approval.", true);
+      setMsg($("msg-post"), "YouTube Short selected. To publish, also choose the original MP4 file below, then approve and tap Publish now.", true);
     }
     function selectTikTokVideo(videoId, title, url) {
       clearVideo(); invalidateDraft();
@@ -766,7 +820,7 @@ if (typeof document !== "undefined") {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       invalidateDraft();
       previewUrl = URL.createObjectURL(file);
-      selectedVideo = { name: file.name, size: file.size, type: file.type, duration: null };
+      selectedVideo = { name: file.name, size: file.size, type: file.type, duration: null, file: file };
       var preview = $("video-preview");
       preview.src = previewUrl;
       preview.hidden = false;
@@ -779,7 +833,7 @@ if (typeof document !== "undefined") {
       if (!$("input-title").value.trim()) {
         $("input-title").value = file.name.replace(/\.[^.]+$/, "");
       }
-      setMsg($("msg-post"), "Video selected: " + file.name + " (demo preview only, not uploaded).", true);
+      setMsg($("msg-post"), "Video file selected: " + file.name + ". It uploads only when you approve and tap Publish now.", true);
     });
 
     $("btn-do-connect-youtube").addEventListener("click", function () {

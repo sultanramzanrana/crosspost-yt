@@ -309,7 +309,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=34/); assert.match(html, /theme\.min\.css\?v=25/);
+  assert.match(html, /app\.min\.js\?v=35/); assert.match(html, /theme\.min\.css\?v=25/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -340,4 +340,11 @@ test("header footer logo big clear side by side name", () => {
     assert.match(h, /<span class="brand-sub">Security Beyond Passwords<\/span>/, f);
     assert.match(h, /width="64" height="64" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96<\/span>/, f);
   }
+});
+
+test("publish confirm endpoint both directions + file required", () => {
+  assert.equal(app.confirmEndpoint("youtube-to-tiktok"), "/post/confirm");
+  assert.equal(app.confirmEndpoint("tiktok-to-youtube"), "/post/confirm-youtube");
+  assert.match(app.publishFileError(draft({ video: short })), /original MP4 file/);
+  assert.equal(app.publishFileError(draft({ video: { ...video, file: { name: "clip.mp4" } } })), "");
 });
