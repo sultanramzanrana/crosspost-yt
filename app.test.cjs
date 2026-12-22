@@ -576,7 +576,7 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   const fs = require("node:fs"); const path = require("node:path");
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
   const privacy = read("privacy.html");
-  assert.match(privacy, /Effective date: 2026-12-22\./);
+  assert.match(privacy, /Effective date: 2026-12-23\./);
   assert.match(privacy, /Cloudflare KV/);
   assert.match(privacy, /Access tokens are kept for up to 30 days/);
   assert.match(privacy, /Plan and device records[\s\S]*kept for up to 400 days/);
@@ -589,6 +589,14 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(terms, /only when the scheduler is live/);
   assert.match(terms, /extra-handle add-on is not yet available/);
   assert.match(terms, /payment is not added yet, so no charge is made today/);
+  for (const platform of ["YouTube", "TikTok", "Facebook", "Instagram"]) {
+    assert.match(terms, new RegExp(platform));
+    assert.match(privacy, new RegExp(platform));
+  }
+  assert.match(terms, /same title and the same caption on every platform/);
+  assert.match(terms, /Facebook and Instagram publishing opens only after Meta App Review/);
+  assert.match(privacy, /One Facebook login connects your Page and its linked Instagram/);
+  assert.match(privacy, /Apps and Websites/);
   const html = read("index.html");
   assert.match(html, /id="btn-schedule"/); assert.match(html, /id="input-schedule-time"/);
   assert.match(html, /Publish at the same time to/);
