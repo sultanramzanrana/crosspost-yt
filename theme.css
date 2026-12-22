@@ -218,3 +218,60 @@ textarea.text-input{resize:vertical;min-height:96px}
   .toast-region{left:auto;width:min(420px,calc(100vw - 32px))}
 }
 @media(prefers-reduced-motion:reduce){.toast{animation:none}.meter span{transition:none}}
+
+/* Side-by-side layout — header never overlaps, pairs sit side by side on phone */
+.header-inner{justify-content:space-between}
+.brand{flex:0 0 auto;margin-right:0}
+.brand>span{min-width:0}
+.site-nav{flex:1 1 auto;min-width:0;justify-content:flex-end;align-items:center}
+.site-nav a,.site-nav .nav-logout{flex:0 0 auto}
+.connect-grid:has(>#panel-tiktok:not([hidden])){grid-template-columns:1fr 1fr}
+.connect-grid #panel-device{grid-column:1/-1}
+.publish-row{grid-template-columns:1fr 1fr;gap:10px}
+.cards{grid-template-columns:1fr 1fr}
+.cards.three>.card:last-child{grid-column:1/-1}
+.steps{grid-template-columns:1fr 1fr}
+.steps>.step:last-child{grid-column:1/-1}
+.dash-columns{grid-template-columns:1fr 1fr}
+.footer-inner{grid-template-columns:auto 1fr;align-items:center}
+.footer-nav{justify-content:flex-end}
+.footer-note{grid-column:1/-1}
+@media(max-width:640px){
+  .header-inner{padding:8px 12px;gap:8px}
+  .brand{gap:8px}
+  .brand img{width:36px;height:36px;flex-basis:36px;border-radius:9px}
+  .brand-name{font-size:1.05rem}
+  .brand-sub{display:none}
+  .site-nav{gap:0}
+  .site-nav a{padding:7px 7px;font-size:.84rem}
+  .nav-logout{font-size:.84rem;padding:7px 10px}
+  .connect-grid{gap:10px}
+  .connect-panel{padding:16px 12px}
+  .connect-panel h3{font-size:1.02rem;gap:7px}
+  .step-dot{width:26px;height:26px;font-size:.86rem}
+  .connect-panel .button{font-size:.92rem;padding:12px 6px}
+  .connect-panel .text-input{padding:12px 10px;font-size:.95rem}
+  .card{padding:18px 14px}
+  .card .mark{font-size:1.6rem}
+  .card h3{font-size:1.02rem}
+  .card p{font-size:.93rem}
+  .steps{gap:10px}
+  .step{gap:10px;padding:14px 12px}
+  .step-num{width:36px;height:36px;flex-basis:36px;border-radius:11px;font-size:1rem}
+  .step h3{font-size:1rem}
+  .step p{font-size:.9rem}
+  .dash-columns{gap:10px}
+  .dash-card{padding:14px 12px}
+  .meter-row{flex-wrap:wrap;gap:2px 8px;font-size:.86rem}
+  .footer-inner{gap:12px}
+  .footer-brand{font-size:1rem}
+  .footer-brand img{width:36px;height:36px;flex-basis:36px}
+  .footer-nav a{padding:7px 10px;font-size:.9rem}
+}
+@media(min-width:700px){
+  .connect-grid{grid-template-columns:repeat(3,1fr)}
+  .connect-grid #panel-device{grid-column:auto}
+  .cards.three>.card:last-child{grid-column:auto}
+  .steps>.step:last-child{grid-column:auto}
+  .footer-inner{grid-template-columns:auto 1fr}
+}
