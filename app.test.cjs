@@ -115,7 +115,7 @@ test("reverse post entry is honest, no fake live claim", () => {
   const r = app.createPost(s, draft({ video }), "publish");
   assert.equal(r.ok, true);
   assert.equal(r.entry.direction, "tiktok-to-youtube");
-  assert.match(r.entry.note, /video\.list/);
+  assert.match(r.entry.note, /connected accounts/);
   assert.notEqual(app.gateBindingKey(s, draft({ video })),
     app.gateBindingKey(connected(), draft({ video })));
 });
@@ -158,7 +158,7 @@ test("device history shows removed previous device, one active", () => {
 test("add device: fingerprint permission first, no success message on refresh", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  const add = src.slice(src.indexOf("function addDevice()"), src.indexOf('$("btn-add-device")'));
+  const add = src.slice(src.indexOf("function addDevice()"), src.indexOf('$("btn-do-add-device")'));
   assert.ok(add.indexOf("gateContinue()") >= 0);
   assert.ok(add.indexOf("gateContinue()") < add.indexOf('"/device/add"'),
     "fingerprint prompt must come before device add");
@@ -173,7 +173,7 @@ test("dashboard KPI, toast vanish, logout clears session", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-single-bar","dir-yt-tt-bar","btn-logout","btn-logout-dash","toast-region"])
+  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-single-bar","dir-yt-tt-bar","btn-logout","toast-region"])
     assert.ok(html.includes(`id="${id}"`), id);
   assert.doesNotMatch(html, /plan-box|msg-plan|Next scheduled post|Publishing to TikTok/);
   assert.match(src, /showToast/);
@@ -220,16 +220,18 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.doesNotMatch(html, / style=/);
 });
 
-test("reverse permissions only in TikTok to YouTube, composer and dashboard named separately", () => {
+test("no reverse permissions button, composer and dashboard named separately", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  // Root cause of the screenshot: .button{display:flex} overrode the hidden
-  // attribute, so the reverse button showed in YouTube -> TikTok too.
   assert.match(css, /\[hidden\]\{display:none!important\}/);
-  assert.match(src, /\$\("btn-reverse-permissions"\)\.hidden = !reverse \|\| !missing\.length;/);
-  assert.match(html, /id="btn-reverse-permissions" hidden/);
+  // One connect covers both directions: no reverse-permissions step.
+  assert.doesNotMatch(html, /btn-reverse-permissions/);
+  assert.doesNotMatch(src, /btn-reverse-permissions|reversePermissionsMissing|phase=list|phase=upload/);
+  // No duplicate/unnecessary buttons: one connect set, one logout.
+  assert.doesNotMatch(html, /id="btn-connect-youtube"|id="btn-connect-tiktok"|id="btn-add-device"|id="btn-logout-dash"/);
+  assert.match(src, /shorts-pager"\)\.hidden = batch\.pages <= 1/);
   // Publish card is the New post composer, not the dashboard; no sandbox badge.
   assert.doesNotMatch(html, /CrossPost96 Dashboard/);
   assert.doesNotMatch(html, /Sandbox connect live/);

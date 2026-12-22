@@ -31,7 +31,7 @@ function directionMeta(direction) {
     ? { direction: DIRECTION_TT_YT, source: "TikTok", destination: "YouTube",
         loadLabel: "Load my TikTok videos", pasteLabel: "Or paste a TikTok video link",
         pastePlaceholder: "https://www.tiktok.com/@handle/video/VIDEO_ID",
-        note: "Posting your TikTok video to your same-handle YouTube as a Short. Needs TikTok video.list and YouTube youtube.upload permissions." }
+        note: "Posting your TikTok video to your same-handle YouTube as a Short. One connect covers both directions." }
     : { direction: DIRECTION_YT_TT, source: "YouTube", destination: "TikTok",
         loadLabel: "Load my YouTube Shorts", pasteLabel: "Or paste a YouTube Shorts link",
         pastePlaceholder: "https://youtube.com/shorts/VIDEO_ID",
@@ -164,7 +164,7 @@ function createPost(state, draft, mode) {
     videoDuration: draft.video.duration || null,
     isAi: draft.isAi === true, aiLabel: draft.isAi === true, security96: "background", gate96Approved: draft.gateApproved === true,
     note: meta.direction === DIRECTION_TT_YT
-      ? "Demo preview only. Real TikTok to YouTube posting needs TikTok video.list and YouTube youtube.upload permissions; no fake post was made."
+      ? "Demo preview only. Real TikTok to YouTube posting needs your connected accounts; no fake post was made."
       : (mode === "schedule"
         ? "Demo queue entry. Real scheduling opens after TikTok approval."
         : "Demo preview only. Real TikTok posting opens after TikTok approval.")
@@ -382,13 +382,7 @@ if (typeof document !== "undefined") {
       }
       save();
       var loggedIn = !!(state.youtube || state.tiktok);
-      ["btn-logout", "btn-logout-dash"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
-    }
-    function reversePermissionsMissing() {
-      var missing = [];
-      if (String(state.tiktokScopes || "").indexOf("video.list") < 0) missing.push("TikTok video.list");
-      if (!state.youtubeUploadGranted) missing.push("YouTube youtube.upload");
-      return missing;
+      ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
     function applyDirection() {
       var meta = directionMeta(state.direction);
@@ -401,14 +395,8 @@ if (typeof document !== "undefined") {
       $("btn-load-shorts").textContent = meta.loadLabel;
       $("label-short-url").textContent = meta.pasteLabel;
       $("input-short-url").placeholder = meta.pastePlaceholder;
-      var missing = reverse ? reversePermissionsMissing() : [];
-      $("btn-reverse-permissions").hidden = !reverse || !missing.length;
-      if (reverse && missing.length) {
-        $("btn-reverse-permissions").textContent =
-          "Connect reverse permissions (" + missing.join(" + ") + ")";
-      }
       $("composer-note").textContent = reverse
-        ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short. Permissions are asked only when you connect them; nothing posts without confirmation."
+        ? "Reverse flow: your TikTok video posts to your same-handle YouTube as a Short. One connect covers both directions; nothing posts without confirmation."
         : "Preview only on this device. Nothing uploads until TikTok approval and your explicit confirmation.";
       save();
     }
@@ -696,7 +684,7 @@ if (typeof document !== "undefined") {
         });
         list.appendChild(btn);
       });
-      $("shorts-pager").hidden = batch.total === 0;
+      $("shorts-pager").hidden = batch.pages <= 1;
       $("shorts-page-count").textContent = "Page " + batch.page + " of " + batch.pages + " · " + batch.total +
         (normalizeDirection(state.direction) === DIRECTION_TT_YT ? " TikTok videos" : " Shorts");
       $("btn-shorts-prev").disabled = !batch.hasPrev;
@@ -726,7 +714,7 @@ if (typeof document !== "undefined") {
             if (/failed to fetch/i.test(detail)) detail =
               "Could not reach the CrossPost96 server. Check your connection and tap Load again.";
             setMsg($("msg-post"), detail +
-              " If permission is missing, use Connect reverse permissions above; no fake list was shown.", false);
+              " If permission is missing, connect TikTok again and allow all permissions; no fake list was shown.", false);
           });
         return;
       }
@@ -789,8 +777,6 @@ if (typeof document !== "undefined") {
       setMsg($("msg-post"), "Video selected: " + file.name + " (demo preview only, not uploaded).", true);
     });
 
-    $("btn-connect-youtube").addEventListener("click", function () { openPanel("youtube"); });
-    $("btn-connect-tiktok").addEventListener("click", function () { openPanel("tiktok"); });
     $("btn-do-connect-youtube").addEventListener("click", function () {
       // Ownership only via Google OAuth (mine=true), never handle alone.
       setMsg($("msg-youtube"), "Opening Google sign-in to confirm your channel...", true);
@@ -1021,27 +1007,12 @@ if (typeof document !== "undefined") {
         return null;
       });
     }
-    $("btn-add-device").addEventListener("click", addDevice);
     $("btn-do-add-device").addEventListener("click", addDevice);
     $("btn-gate-continue").addEventListener("click", function () { gateContinue(); });
     $("btn-gate-email").addEventListener("click", gateSaveEmail);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
     $("btn-dir-yt-tt").addEventListener("click", function () { setDirection(DIRECTION_YT_TT); });
     $("btn-dir-tt-yt").addEventListener("click", function () { setDirection(DIRECTION_TT_YT); });
-    $("btn-reverse-permissions").addEventListener("click", function () {
-      var missing = reversePermissionsMissing();
-      if (missing.indexOf("TikTok video.list") >= 0) {
-        if (!state.youtube) {
-          setMsg($("msg-post"), "Connect YouTube first (Google confirms your handle), then connect TikTok video.list permission.", false);
-          openPanel("youtube"); return;
-        }
-        setMsg($("msg-post"), "Opening TikTok sign-in to allow video.list for @" + state.youtube + "...", true);
-        window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?phase=list&youtube_handle=" + encodeURIComponent(state.youtube);
-        return;
-      }
-      setMsg($("msg-post"), "Opening Google sign-in to allow YouTube upload (youtube.upload)...", true);
-      window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start?phase=upload";
-    });
     $("btn-ai-yes").addEventListener("click", function () { setDeclaredAi(true); });
     $("btn-ai-no").addEventListener("click", function () { setDeclaredAi(false); });
     ["input-title", "input-caption", "input-short-url", "input-schedule-time"].forEach(function (id) {
@@ -1058,7 +1029,6 @@ if (typeof document !== "undefined") {
       $("recovery-text").textContent = "";
     });
     $("btn-logout").addEventListener("click", logout);
-    $("btn-logout-dash").addEventListener("click", logout);
     refresh(); applyDirection(); showGoogleResult(); gateActiveCheck(); renderHabit();
     if (window.location.search) {
       window.history.replaceState({}, "", window.location.pathname + window.location.hash);
@@ -1124,7 +1094,7 @@ if (typeof document !== "undefined") {
       set("dir-yt-tt-count", String(yt)); bar("dir-yt-tt-bar", yt / max * 100);
       set("dir-tt-yt-count", String(tt)); bar("dir-tt-yt-bar", tt / max * 100);
       var loggedIn = !!(state.youtube || state.tiktok || api96.deviceId);
-      ["btn-logout", "btn-logout-dash"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
+      ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
     function logout() {
       var savedDevice = null;
