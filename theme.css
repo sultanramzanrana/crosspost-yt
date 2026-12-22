@@ -179,3 +179,42 @@ textarea.text-input{resize:vertical;min-height:96px}
   .status-row{flex-direction:column;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
+
+/* Dashboard overview — KPI strip, meters, record (real dashboard pattern) */
+.nav-logout{font:inherit;font-weight:800;font-size:.92rem;color:var(--err);background:#fff;border:1.5px solid var(--err-line);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.nav-logout:hover,.nav-logout:focus-visible{background:var(--err-bg)}
+.dash-overview{border-top:1px solid var(--line);padding:22px 18px;background:var(--soft)}
+.dash-overview-head{display:flex;align-items:flex-start;gap:14px}
+.dash-overview-head h3{margin:0;font-size:1.28rem}
+.dash-handle{margin:2px 0 0;color:var(--muted);font-weight:700;font-size:.94rem;overflow-wrap:anywhere}
+.logout-button{width:auto;margin:0 0 0 auto;min-height:48px;padding:11px 20px;color:var(--err);border-color:var(--err-line);flex:0 0 auto}
+.logout-button:hover,.logout-button:focus-visible{background:var(--err-bg);border-color:var(--err);color:var(--err)}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.kpi-label{display:block;font-size:.74rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.kpi-value{display:block;font-size:2rem;line-height:1.1;font-weight:850;letter-spacing:-.03em;margin:6px 0 2px}
+.kpi-value-sm{font-size:1.3rem;padding-top:8px}
+.kpi-sub{color:var(--muted);font-size:.9rem;font-weight:650}
+.dash-columns{display:grid;gap:12px;margin-top:12px}
+.dash-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;box-shadow:var(--shadow)}
+.dash-card h4{margin:0 0 12px;font-size:1rem}
+.meter-row{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:.94rem;margin-top:12px}
+.meter-row:first-of-type{margin-top:0}
+.meter{height:9px;background:var(--soft);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:6px}
+.meter span{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .4s ease}
+.dash-foot{color:var(--muted);font-size:.9rem;margin:14px 0 0;overflow-wrap:anywhere}
+.dash-record{margin-top:12px}
+/* Toasts — one-time messages that vanish */
+.toast-region{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;display:grid;gap:10px;pointer-events:none}
+.toast{pointer-events:auto;background:var(--black);color:#fff;font-weight:750;font-size:.96rem;border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-lg);overflow-wrap:anywhere;cursor:pointer;animation:toast-in .25s ease}
+.toast.ok{border-left:6px solid #12b76a}
+.toast.err{border-left:6px solid #f04438}
+.toast-out{opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(min-width:700px){
+  .kpi-grid{grid-template-columns:repeat(4,1fr)}
+  .dash-columns{grid-template-columns:1fr 1fr}
+  .dash-overview{padding:28px 24px}
+  .toast-region{left:auto;width:min(420px,calc(100vw - 32px))}
+}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.meter span{transition:none}}

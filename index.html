@@ -14,15 +14,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=12">
-<script src="app.js?v=25" defer></script>
+<link rel="stylesheet" href="theme.css?v=13">
+<script src="app.js?v=26" defer></script>
 <script src="pwa.js?v=1" defer></script>
 </head>
 <body>
 <header class="site-header">
 <div class="header-inner">
 <a class="brand" href="index.html"><img src="logo.svg" width="48" height="48" alt="CrossPost96 shield logo"><span><span class="brand-name">CrossPost<span>96</span></span><br><span class="brand-sub">Security Beyond Passwords</span></span></a>
-<nav class="site-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a></nav>
+<nav class="site-nav"><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="support.html">Support</a><button class="nav-logout" type="button" id="btn-logout" hidden>Log out</button></nav>
 </div>
 </header>
 <main>
@@ -43,7 +43,6 @@
 <p class="msg" id="msg-device" hidden></p>
 <button class="button install-button" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
 <p class="msg" id="msg-install" hidden></p>
-<p class="button-note">Connect YouTube with Google, then TikTok with TikTok Login Kit (sandbox). After both accounts are linked, add this device with 96 Security in one tap, no form. Nothing posts without your explicit confirmation.</p>
 </div>
 </div>
 </section>
@@ -144,40 +143,51 @@
 <button class="button secondary" type="button" id="btn-schedule">Schedule</button>
 </div>
 <p class="msg" id="msg-post" hidden></p>
-<div class="plan-box" id="plan-box">
-<strong>Your free plan</strong>
-<p class="queue-note">One direction free for 3 months, then <strong>$5/month</strong> · both directions free for 1 month, then <strong>$9/month</strong> · scheduling free for 15 days, then <strong>+$3/month</strong> · extra handle <strong>+$5/month</strong>. Your plan is tied to your handle; this device links to your handle. Payment is not added yet and no charge is made; after a free period ends you will see a clear upgrade prompt.</p>
-<p class="msg ok" id="msg-plan">Free trial: one direction 3 months, both directions 1 month, scheduling 15 days.</p>
-<p class="queue-note"><span class="badge" id="habit-streak">No streak yet</span> <span class="badge" id="habit-queue">Queue empty</span></p>
-<p class="queue-note" id="habit-reminder">Start your streak: queue one post today, your defaults are saved for next time.</p>
-</div>
-<div class="plan-box" id="usage-dashboard">
-<strong>Your usage</strong>
-<p class="queue-note" id="usage-handle">Handle: not connected yet</p>
-<p class="queue-note" id="usage-posts">Posts today: 0 · Total: 0</p>
-<p class="queue-note" id="usage-directions">YouTube → TikTok: 0 · TikTok → YouTube: 0 · Scheduled: 0</p>
-<p class="queue-note" id="usage-plan">Plan days left: one direction 90 · both directions 30 · scheduling 15</p>
-<p class="queue-note" id="usage-device">Device: not added yet · Streak: none · Queue: 0</p>
-<p class="queue-note">Lost your device? Log in on the new device with the same YouTube and TikTok handles, then add the new device. The previous device is removed automatically and shown as removed in your device history below. Your handle and plan stay the same, and only one device stays active.</p>
-<strong>Your posting record</strong>
-<div class="table-scroll"><table class="postings-table" id="postings-table">
-<thead><tr><th>Post</th><th>Cross</th><th>Title</th><th>Date</th><th>Approved by</th><th>Status</th></tr></thead>
-<tbody id="postings-body"><tr><td colspan="6">No approved postings yet. Every approved posting will be recorded here.</td></tr></tbody>
-</table></div>
-<p class="queue-note" id="devices-history">Devices: none added yet</p>
-</div>
-<p class="queue-note" id="publish-note">Demo flow: Publish and Schedule add a status entry here only after both accounts are connected with the same handle, a video is selected, and you tick confirmation. Real posting opens after TikTok approval.</p>
 </div>
 <div class="dash-panel">
 <h3>Queue and post status</h3>
 <div class="status-list" id="status-list">
-<div class="status-row" id="status-empty"><span class="badge">Demo</span><div><strong>No posts yet</strong><p>Connect both accounts, select a video, add a title and caption, confirm, then Publish or Schedule. Your entry appears here.</p></div></div>
-<div class="status-row"><span class="badge">Queued</span><div><strong>Next scheduled post</strong><p>Waiting in your queue for its time slot. You can review it before it posts.</p></div></div>
-<div class="status-row"><span class="badge">Posting</span><div><strong>Publishing to TikTok</strong><p>Upload in progress. CrossPost96 waits for TikTok to confirm before reporting success.</p></div></div>
-<div class="status-row"><span class="badge">Live</span><div><strong>Published post</strong><p>Live link saved in your dashboard and ledger, so the same video never posts twice.</p></div></div>
-<div class="status-row"><span class="badge">Calendar</span><div><strong>Your posting calendar</strong><p>See scheduled posts by day and time, and move a post before it goes live.</p></div></div>
+<div class="status-row" id="status-empty"><span class="badge">Queue</span><div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>
 </div>
-<p class="queue-note">Demo flow. Real account connection and posting open after TikTok approval.</p>
+</div>
+</div>
+<div class="dash-overview" id="usage-dashboard">
+<div class="dash-overview-head">
+<div><h3>Dashboard</h3><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
+<button class="button secondary logout-button" type="button" id="btn-logout-dash" hidden>Log out</button>
+</div>
+<div class="kpi-grid">
+<div class="kpi-card"><span class="kpi-label">Posts today</span><strong class="kpi-value" id="kpi-today">0</strong><span class="kpi-sub" id="kpi-total">Total 0</span></div>
+<div class="kpi-card"><span class="kpi-label">Scheduled</span><strong class="kpi-value" id="kpi-scheduled">0</strong><span class="kpi-sub">In your queue</span></div>
+<div class="kpi-card"><span class="kpi-label">Streak</span><strong class="kpi-value" id="kpi-streak">0</strong><span class="kpi-sub" id="kpi-queue">Queue empty</span></div>
+<div class="kpi-card"><span class="kpi-label">Device</span><strong class="kpi-value kpi-value-sm" id="kpi-device">Not added</strong><span class="kpi-sub">Fingerprint operated</span></div>
+</div>
+<div class="dash-columns">
+<div class="dash-card">
+<h4>Free plan left</h4>
+<div class="meter-row"><span>One direction</span><strong id="plan-single-days">90 days</strong></div>
+<div class="meter"><span id="plan-single-bar"></span></div>
+<div class="meter-row"><span>Both directions</span><strong id="plan-both-days">30 days</strong></div>
+<div class="meter"><span id="plan-both-bar"></span></div>
+<div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">15 days</strong></div>
+<div class="meter"><span id="plan-schedule-bar"></span></div>
+<p class="dash-foot">Then $5 / $9 / +$3 a month. Extra handle +$5.</p>
+</div>
+<div class="dash-card">
+<h4>Direction split</h4>
+<div class="meter-row"><span>YouTube → TikTok</span><strong id="dir-yt-tt-count">0</strong></div>
+<div class="meter"><span id="dir-yt-tt-bar"></span></div>
+<div class="meter-row"><span>TikTok → YouTube</span><strong id="dir-tt-yt-count">0</strong></div>
+<div class="meter"><span id="dir-tt-yt-bar"></span></div>
+<p class="dash-foot" id="devices-history">Devices: none added yet</p>
+</div>
+</div>
+<div class="dash-card dash-record">
+<h4>Posting record</h4>
+<div class="table-scroll"><table class="postings-table" id="postings-table">
+<thead><tr><th>Post</th><th>Cross</th><th>Title</th><th>Date</th><th>Approved by</th><th>Status</th></tr></thead>
+<tbody id="postings-body"><tr><td colspan="6">No approved postings yet.</td></tr></tbody>
+</table></div>
 </div>
 </div>
 </div>
@@ -235,5 +245,6 @@
 <p class="footer-note">By Sultan Ramzan. Part of MSR 4096 - Security Beyond Passwords.</p>
 </div>
 </footer>
+<div class="toast-region" id="toast-region" aria-live="polite"></div>
 </body>
 </html>

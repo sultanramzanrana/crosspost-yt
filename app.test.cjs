@@ -169,3 +169,17 @@ test("add device: fingerprint permission first, no success message on refresh", 
     "background ignition/refresh must not show device-added success");
   assert.match(src, /Fingerprint operated\. Tap Add device to verify this device\./);
 });
+test("dashboard KPI, toast vanish, logout clears session", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-single-bar","dir-yt-tt-bar","btn-logout","btn-logout-dash","toast-region"])
+    assert.ok(html.includes(`id="${id}"`), id);
+  assert.doesNotMatch(html, /plan-box|msg-plan|Next scheduled post|Publishing to TikTok/);
+  assert.match(src, /showToast/);
+  assert.match(src, /el\.hidden = true; \}, ok \? 4000 : 7000/);
+  assert.match(src, /function logout\(\)/);
+  assert.match(src, /localStorage\.removeItem\("crosspost96-demo"\)/);
+  assert.match(src, /localStorage\.removeItem\("crosspost96-device96"\)/);
+  assert.match(src, /\/device\/revoke/);
+});
