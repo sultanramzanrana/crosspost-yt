@@ -30,7 +30,7 @@ p{text-wrap:pretty}
 
 /* Hero — single column on phone, two columns only on wide screens */
 .hero{background:radial-gradient(720px 420px at 85% -10%,rgba(249,115,22,.34),transparent 62%),linear-gradient(160deg,#17171f 0%,var(--black) 58%);color:#fff}
-.hero-inner{max-width:1120px;margin:0 auto;padding:40px 16px 44px;display:grid;gap:26px}
+.hero-inner{max-width:1120px;margin:0 auto;padding:28px 16px 30px;display:grid;gap:20px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(249,115,22,.16);color:#ffb27a;border:1px solid rgba(249,115,22,.5);font-weight:800;font-size:.76rem;letter-spacing:.15em;text-transform:uppercase;padding:7px 13px;border-radius:999px}
 .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .hero h1{font-size:clamp(2.35rem,9vw,3.6rem);line-height:1.04;margin:16px 0 14px;font-weight:850}
@@ -55,10 +55,10 @@ p{text-wrap:pretty}
 .install-button:hover,.install-button:focus-visible{background:var(--black);border-color:var(--black);color:#fff}
 
 /* Sections */
-.wrap{max-width:1120px;margin:0 auto;padding:44px 16px}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 16px}
 .kicker{font-size:.76rem;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:var(--orange-deep);margin:0 0 8px}
 .wrap h2.section-title{font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.12;margin:0 0 8px;font-weight:850}
-.section-lead{color:var(--muted);max-width:640px;margin:0 0 26px;font-size:1.02rem}
+.section-lead{color:var(--muted);max-width:640px;margin:0 0 16px;font-size:1.02rem}
 
 /* Connect steps — stacked cards on phone */
 .connect-grid{display:grid;gap:14px}
@@ -141,11 +141,11 @@ textarea.text-input{resize:vertical;min-height:96px}
 .notice p{margin:0;color:#c9cdd6;max-width:720px}
 
 /* Inner pages + footer */
-.page{max-width:760px;margin:0 auto;padding:40px 16px 56px}
+.page{max-width:760px;margin:0 auto;padding:28px 16px 36px}
 .page h1{font-size:2.1rem;margin:0 0 14px}
 .page h2{margin-top:1.6em}
 .site-footer{background:var(--black);color:#aeb4c2}
-.footer-inner{max-width:1120px;margin:0 auto;padding:34px 16px;display:grid;gap:16px}
+.footer-inner{max-width:1120px;margin:0 auto;padding:24px 16px;display:grid;gap:14px}
 .footer-brand{display:flex;align-items:center;gap:11px;color:#fff;font-weight:850;font-size:1.12rem}
 .footer-nav{display:flex;gap:8px;flex-wrap:wrap}
 .footer-nav a{color:#fff;text-decoration:none;font-weight:700;padding:9px 13px;border:1px solid #33363f;border-radius:999px}
@@ -154,8 +154,8 @@ textarea.text-input{resize:vertical;min-height:96px}
 
 /* Wider screens only — phone stays single column */
 @media(min-width:700px){
-  .wrap{padding:56px 20px}
-  .hero-inner{padding:56px 20px 60px}
+  .wrap{padding:36px 20px}
+  .hero-inner{padding:40px 20px 44px}
   .header-inner{padding:12px 20px}
   .connect-grid{grid-template-columns:repeat(3,1fr)}
   .steps{grid-template-columns:1fr 1fr}
@@ -164,7 +164,7 @@ textarea.text-input{resize:vertical;min-height:96px}
   .dash-panel{padding:26px 24px}
 }
 @media(min-width:1024px){
-  .hero-inner{grid-template-columns:1.05fr .95fr;align-items:center;padding:76px 20px 84px;gap:44px}
+  .hero-inner{grid-template-columns:1.05fr .95fr;align-items:center;padding:52px 20px 56px;gap:36px}
   .hero-card{padding:28px 26px}
   .dash-grid{grid-template-columns:1.08fr .92fr}
   .dash-panel{border-top:0}

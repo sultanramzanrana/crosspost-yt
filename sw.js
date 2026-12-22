@@ -1,10 +1,10 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v8";
+var CACHE = "crosspost96-pwa-v9";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./theme.css?v=17", "./app.js?v=29", "./pwa.js?v=2", "./logo.svg",
+  "./theme.css?v=18", "./app.js?v=29", "./pwa.js?v=2", "./logo.svg",
   "./privacy.html", "./terms.html", "./support.html",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png",

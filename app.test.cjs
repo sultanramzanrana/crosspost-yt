@@ -209,7 +209,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.css\?v=17/);
+  assert.match(html, /theme\.css\?v=18/);
   assert.match(html, /<nav class="site-nav"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);

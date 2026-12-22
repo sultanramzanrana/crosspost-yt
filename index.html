@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
-<link rel="stylesheet" href="theme.css?v=17">
+<link rel="stylesheet" href="theme.css?v=18">
 <script src="app.js?v=29" defer></script>
 <script src="pwa.js?v=2" defer></script>
 </head>
@@ -52,19 +52,19 @@
 <h2 class="section-title">Connect your accounts</h2>
 <p class="section-lead">Step 1 connect YouTube with Google, step 2 connect TikTok Login Kit, step 3 add this device. CrossPost96 checks the exact same handle on the server before anything can post.</p>
 <div class="connect-grid">
-<div class="connect-panel" id="panel-youtube" hidden>
+<div class="connect-panel" id="panel-youtube">
 <h3><span class="step-dot" aria-hidden="true">1</span>YouTube</h3>
 <p class="queue-note" id="youtube-connect-state">Google sign-in confirms your channel handle. Typing a handle proves nothing, so there is no handle box.</p>
 <button class="button" type="button" id="btn-do-connect-youtube">Connect YouTube</button>
 <p class="msg" id="msg-youtube" hidden></p>
 </div>
-<div class="connect-panel" id="panel-tiktok" hidden>
+<div class="connect-panel" id="panel-tiktok">
 <h3><span class="step-dot" aria-hidden="true">2</span>TikTok</h3>
 <p class="queue-note" id="tiktok-connect-state">TikTok sign-in confirms your username. It must match your YouTube handle exactly.</p>
 <button class="button secondary" type="button" id="btn-do-connect-tiktok">Connect TikTok</button>
 <p class="msg" id="msg-tiktok" hidden></p>
 </div>
-<div class="connect-panel" id="panel-device" hidden>
+<div class="connect-panel" id="panel-device">
 <h3><span class="step-dot" aria-hidden="true">3</span>Add device</h3>
 <p>After both accounts are linked: one tap. Fingerprint operated. Adding this device removes your previous device; your handle and plan stay the same.</p>
 <button class="button" type="button" id="btn-do-add-device">Add device</button>
