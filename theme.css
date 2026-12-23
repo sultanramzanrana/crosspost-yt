@@ -584,3 +584,8 @@ html,body{overflow-x:clip}
 #composer-controls>#btn-gate-approve-post{margin-top:0;min-height:56px}
 #composer-controls>.confirm-row{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:12px;min-height:56px;align-items:center}
 #composer-controls .platform-row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Publish button green (Sultan 2026-12-23) */
+#btn-publish{background:#0a7a42;border-color:#0a7a42;color:#fff}
+#btn-publish:hover,#btn-publish:focus-visible{background:#086636;border-color:#086636;color:#fff}
+#btn-publish:disabled{background:#0a7a42;border-color:#0a7a42;color:#fff;opacity:.55}

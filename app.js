@@ -304,6 +304,27 @@ function gateBindingKey(state, draft) {
     draft.youtubePrivacy || "",
     JSON.stringify(draft.tiktokSettings || null)].join("|");
 }
+// Optional 96 approval is background security, never a gate. Its
+// result must never overwrite the publishing message mid-upload:
+// while a post is in flight the notice goes to the device panel and
+// says plainly that publishing continues without the optional
+// approval. Nothing here claims an approval that did not happen.
+function optionalApprovalNotice(approved, postInFlight, detail) {
+  var why = detail ? " (" + detail + ")" : "";
+  if (approved && !postInFlight)
+    return { target: "post", ok: true,
+      text: "96 approval added for this exact post." };
+  if (approved && postInFlight)
+    return { target: "device", ok: false,
+      text: "Optional 96 approval finished after publishing started, so it was not added to this post. Publishing continues; 96 stays background security." };
+  if (!approved && postInFlight)
+    return { target: "device", ok: false,
+      text: "Optional 96 approval was not added" + why +
+        ". Publishing continues without it; 96 is background security, not a gate." };
+  return { target: "post", ok: false,
+    text: "Optional 96 approval not added" + why +
+      ". You can still publish; 96 is background security, not a gate." };
+}
 
 // ---- Plan / habit (Sultan pricing lock, 2026-12-22) ----
 // One direction free 3 months, both directions free 1 month,
@@ -441,6 +462,7 @@ if (typeof module !== "undefined" && module.exports) {
     publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo, OFFICIAL_LIMIT_MESSAGE: OFFICIAL_LIMIT_MESSAGE, isPlatformVideo: isPlatformVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
+    optionalApprovalNotice: optionalApprovalNotice,
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
     parseTikTokVideoUrl: parseTikTokVideoUrl,
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
@@ -826,6 +848,14 @@ if (typeof document !== "undefined") {
         setMsg($("msg-post"), "Already working on it. Keep this page open...", true);
         return;
       }
+      // Never start publishing while the optional 96 approval is
+      // still running: its fingerprint prompt and result would land
+      // mid-upload and confuse a clean publish. It settles first.
+      if (gateApprovalInFlight) {
+        setMsg($("msg-post"),
+          "Finishing the optional 96 approval first. Tap Publish again in a moment; nothing was posted yet.", true);
+        return;
+      }
       if (mode !== "schedule") mode = "publish";
       if (mode === "schedule") {
         var when = Date.parse(($("input-schedule-time") || {}).value || "");
@@ -851,6 +881,8 @@ if (typeof document !== "undefined") {
       }
       postInFlight = true;
       $("btn-publish").disabled = true; $("btn-schedule").disabled = true;
+      var approveBtn = $("btn-gate-approve-post");
+      if (approveBtn) approveBtn.disabled = true;
       $("btn-publish").textContent = mode === "schedule" ? "Scheduling..." : "Publishing...";
       setMsg($("msg-post"), mode === "schedule"
         ? "Scheduling YouTube and TikTok together..."
@@ -860,6 +892,8 @@ if (typeof document !== "undefined") {
         if (guardTimer) clearTimeout(guardTimer);
         guardTimer = null; releasePostGuard = null; postInFlight = false;
         $("btn-publish").disabled = false; $("btn-schedule").disabled = false;
+        var approveBtn2 = $("btn-gate-approve-post");
+        if (approveBtn2) approveBtn2.disabled = false;
         $("btn-publish").textContent = "Publish to both";
       };
       guardTimer = setTimeout(releasePost, 300000);
@@ -1142,6 +1176,7 @@ if (typeof document !== "undefined") {
     });
 
     var gateApproval = null; // {key, token} memory only, one exact post
+    var gateApprovalInFlight = false;
     function gateMsg(text, ok) { setMsg($("msg-device-panel"), text, ok); }
     function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
     function ub64(s) { var t = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var bin = atob(t), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
@@ -1177,7 +1212,33 @@ if (typeof document !== "undefined") {
           return navigator.credentials.create({ publicKey: pk }).then(function (cred) {
             return msrPost("/auth/register/verify", { pendingId: opt.pendingId, username: opt.username,
               method: "fingerprint", kind: "fingerprint", credential: credJSON(cred) }); }); }); }
-    function gateContinue() {
+    // A session verified minutes ago (for example by Add device)
+    // must not trigger a second fingerprint prompt for the optional
+    // approval. Reuse it only after MSR itself confirms it on
+    // /auth/me from this same browser; an expired or rejected
+    // session is dropped and the fingerprint flow runs as before.
+    function gateVerifiedSession() {
+      var token = null;
+      try { token = sessionStorage.getItem("msr4096_session"); } catch (e) {}
+      if (!token) return Promise.resolve(null);
+      return fetch(MSR_API + "/auth/me", {
+        headers: { Authorization: "Bearer " + token } })
+        .then(function (r) {
+          if (r.ok) return token;
+          try { sessionStorage.removeItem("msr4096_session"); } catch (e) {}
+          return null;
+        })
+        .catch(function () { return null; });
+    }
+    function gateContinue(reuseVerifiedSession) {
+      var fresh = function () { return gateContinueFresh(); };
+      if (!reuseVerifiedSession) return fresh();
+      return gateVerifiedSession().then(function (token) {
+        if (token) return token; // already verified: no prompt, no extra toast
+        return fresh();
+      });
+    }
+    function gateContinueFresh() {
       if (!window.PublicKeyCredential || !navigator.credentials) { gateMsg("96 blocked: this browser has no fingerprint sign-in.", false); return Promise.reject(new Error("webauthn")); }
       return gateContinueLogin()
         .then(function (d) { var token = gateSaveSession(d);
@@ -1321,9 +1382,34 @@ if (typeof document !== "undefined") {
       youtubePrivacy: ($("select-yt-privacy") || {}).value || "",
       creatorInfo: creatorInfo }; }
     function approvePost96() {
+      if (gateApprovalInFlight) return;
+      if (postInFlight) {
+        var panel = $("msg-device-panel");
+        if (panel) { panel.hidden = false; panel.className = "msg err";
+          panel.textContent = "Publishing is already running, so the optional 96 approval cannot be added to this post now. Publishing continues; 96 stays background security."; }
+        return;
+      }
       var draft = currentDraft();
       var errors = publishErrors(state, Object.assign({}, draft, { gateApproved: true, confirmed: true }));
       if (errors.length) { setMsg($("msg-post"), errors[0], false); return; }
+      gateApprovalInFlight = true;
+      var approveBtn = $("btn-gate-approve-post");
+      if (approveBtn) approveBtn.disabled = true;
+      var settleApproval = function () {
+        gateApprovalInFlight = false;
+        if (approveBtn) approveBtn.disabled = false;
+      };
+      var showApprovalNotice = function (notice) {
+        if (notice.target === "device") {
+          // Inline only, no toast: a publishing flow in progress
+          // must not get a confusing optional-approval toast, but
+          // the honest result stays readable in the device panel.
+          var el = $("msg-device-panel");
+          if (el) { el.hidden = false;
+            el.className = "msg " + (notice.ok ? "ok" : "err");
+            el.textContent = notice.text; }
+        } else setMsg($("msg-post"), notice.text, notice.ok);
+      };
       // Fingerprint approval never opens the gallery and does not need
       // the file: it binds this exact video, title, caption and AI choice.
       var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
@@ -1337,13 +1423,25 @@ if (typeof document !== "undefined") {
       if (!binding.youtube_url && !binding.tiktok_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
       fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()), body: JSON.stringify(binding) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
-        .then(function (chal) { return gateContinue().then(function (token) {
+        .then(function (chal) { return gateContinue(true).then(function (token) {
           return fetch(GATE_API + "/gate96/approve", { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ challenge_id: chal.challenge_id, msr_session_token: token }) })
             .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate approval failed"); return j; }); }); }); })
-        .then(function (appr) { gateApproval = { key: gateBindingKey(state, draft), token: appr.approval_token };
-          setMsg($("msg-post"), "Optional fingerprint approval added for this exact post.", true); })
-        .catch(function (e) { gateApproval = null; setMsg($("msg-post"), "Optional 96 approval not added: " + (e.message || e), false); });
+        .then(function (appr) {
+          var key = gateBindingKey(state, draft);
+          if (key !== gateBindingKey(state, currentDraft())) {
+            gateApproval = null;
+            showApprovalNotice(optionalApprovalNotice(false, postInFlight,
+              "the post changed while approving"));
+            return;
+          }
+          gateApproval = { key: key, token: appr.approval_token };
+          showApprovalNotice(optionalApprovalNotice(true, postInFlight));
+        })
+        .catch(function (e) { gateApproval = null;
+          showApprovalNotice(optionalApprovalNotice(false, postInFlight,
+            String((e && e.message) || e))); })
+        .then(settleApproval, settleApproval);
     }
     function deviceMsg(text, ok) { setMsg($("msg-device-panel"), text, ok); }
     function setDeviceButton(on) {

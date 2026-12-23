@@ -224,7 +224,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.min\.css\?v=42/);
+  assert.match(html, /theme\.min\.css\?v=43/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -318,7 +318,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=51/); assert.match(html, /theme\.min\.css\?v=42/);
+  assert.match(html, /app.min.js\?v=52/); assert.match(html, /theme\.min\.css\?v=43/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -327,6 +327,7 @@ test("pagespeed: local subset, minified assets, composer hidden until ready", ()
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
   assert.ok(minCss.length < css.length);
   assert.match(css, /PageSpeed \+ recheck fixes/);
+  assert.match(css, /#btn-publish\{background:#0a7a42/);
   assert.match(css, /\.hero-lead,\.section-lead,\.page p\{text-align:left;hyphens:none\}/);
   const minJs = fs.readFileSync(path.join(__dirname, "app.min.js"), "utf8");
   assert.ok(minJs.length < fs.readFileSync(path.join(__dirname, "app.js"), "utf8").length);
@@ -436,7 +437,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=42/);
+  assert.match(html, /theme\.min\.css\?v=43/);
 });
 
 test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
@@ -449,7 +450,7 @@ test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme\.min\.css\?v=42/);
+  assert.match(html, /theme\.min\.css\?v=43/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -462,7 +463,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"'));
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme\.min\.css\?v=42/);
+  assert.match(html, /theme\.min\.css\?v=43/);
 });
 
 test("paragraphs justified site-wide without big gaps", () => {
@@ -475,7 +476,7 @@ test("paragraphs justified site-wide without big gaps", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme\.min\.css\?v=42/, f);
+    assert.match(h, /theme\.min\.css\?v=43/, f);
   }
 });
 
@@ -521,7 +522,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=42/, f);
+    assert.match(h, /theme\.min\.css\?v=43/, f);
     assert.match(h, /bootstrap-subset\.css\?v=2/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
@@ -603,10 +604,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=51/);
+  assert.match(html, /app\.min\.js\?v=52/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v42/);
-  assert.match(sw, /app\.min\.js\?v=51/);
+  assert.match(sw, /crosspost96-pwa-v44/);
+  assert.match(sw, /app\.min\.js\?v=52/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
@@ -737,4 +738,43 @@ test("publish button always answers: tap-through toasts, instant check, timeouts
   // Draft text/privacy survive refresh.
   assert.match(src, /crosspost96-draft/);
   assert.match(src, /savedDraft\.privacy/);
+});
+
+test("regression 2026-12-23 demo: optional 96 approval never toasts over publishing", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // Notice routing: mid-publish results go inline to the device
+  // panel, never as a toast over the publishing flow, and never
+  // claim an approval that did not happen.
+  const midFail = app.optionalApprovalNotice(false, true,
+    "96 approval blocked: MSR session verification failed (MSR HTTP 401)");
+  assert.equal(midFail.target, "device");
+  assert.match(midFail.text, /was not added/);
+  assert.match(midFail.text, /Publishing continues without it/);
+  assert.match(midFail.text, /background security, not a gate/);
+  const midOk = app.optionalApprovalNotice(true, true);
+  assert.equal(midOk.target, "device");
+  assert.match(midOk.text, /not added to this post/);
+  const ok = app.optionalApprovalNotice(true, false);
+  assert.deepEqual(ok, { target: "post", ok: true,
+    text: "96 approval added for this exact post." });
+  const fail = app.optionalApprovalNotice(false, false, "gate approval failed");
+  assert.equal(fail.target, "post");
+  assert.match(fail.text, /Optional 96 approval not added \(gate approval failed\)/);
+  assert.match(fail.text, /You can still publish/);
+  // Publish cannot start while optional approval is running, and
+  // approval cannot start while publishing is running.
+  assert.match(src, /if \(gateApprovalInFlight\) \{/);
+  assert.match(src, /Finishing the optional 96 approval first/);
+  assert.match(src, /if \(gateApprovalInFlight\) return;/);
+  assert.match(src, /Publishing is already running, so the optional 96 approval cannot be added/);
+  // A session already verified by Add device is reused after MSR
+  // confirms it on /auth/me: no second fingerprint prompt.
+  assert.match(src, /function gateVerifiedSession\(\)/);
+  assert.match(src, /MSR_API \+ "\/auth\/me"/);
+  assert.match(src, /gateContinue\(true\)/);
+  // Add device still runs the fresh fingerprint flow.
+  assert.match(src, /return gateContinue\(\)\.then\(function \(\) \{\s*deviceMsg\("Fingerprint verified\. Adding this device\.\.\."/);
+  // The old confusing mid-publish toast wording is gone.
+  assert.doesNotMatch(src, /Optional 96 approval not added: " \+/);
 });
