@@ -33,7 +33,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v76/);
+  assert.match(sw, /crosspost96-pwa-v77/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -60,7 +60,7 @@ test("final audit: sw never caches cross-origin api, shortcut anchor real", () =
   const sw = read("sw.js");
   assert.doesNotMatch(sw, /&& false/);
   assert.match(sw, /url\.origin !== self\.location\.origin && !isIcon/);
-  assert.match(sw, /theme\.min\.css\?v=58/);
+  assert.match(sw, /theme\.min\.css\?v=59/);
   assert.match(sw, /app.min.js\?v=66/);
   assert.match(sw, /bootstrap-subset\.css\?v=2/);
   const m = JSON.parse(read("manifest.webmanifest"));

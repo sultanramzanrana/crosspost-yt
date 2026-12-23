@@ -746,3 +746,18 @@ html,body{overflow-x:clip}
 #composer-controls .button,#composer-controls .text-input,#composer-controls select{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #composer-controls .account-row span,#composer-controls .platform-note{min-width:0;overflow-wrap:anywhere}
 #composer-controls .state{white-space:normal;text-align:right}
+
+/* TikTok settings side by side + compact composer (Sultan 2026-12-23):
+   allow/commercial checks in equal 2-column rows, no nested box,
+   smaller gaps so the page stays short. */
+#composer-controls{gap:8px;margin-top:10px}
+#composer-controls>.field{padding:10px}
+#composer-controls .queue-note{margin-top:6px}
+#composer-controls .direction-switch{grid-template-columns:1fr 1fr}
+#tiktok-settings .field{background:none;border:0;border-radius:0;padding:0;margin-top:8px}
+#tiktok-settings .account-row{padding:8px 10px}
+#tiktok-settings .creator-avatar{width:32px;height:32px}
+.tt-check-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.tt-check-row .confirm-row{margin-top:0;padding:9px 8px;gap:7px;align-items:center;min-height:48px;font-size:.85rem;line-height:1.25}
+.tt-check-row .confirm-row input{width:22px;height:22px}
+#commercial-options{margin-top:6px}
