@@ -203,6 +203,28 @@ function uploadProgressText(dest, offset, size, speedBps) {
       formatEta((size - offset) / speedBps);
   return text + ". Keep this page open...";
 }
+// Timing measurements (2026-12-23, measure before optimizing): the
+// Worker times each network leg separately (session init, phone ->
+// CrossPost96 chunk receive, CrossPost96 -> platform PUT, platform
+// status answer); the browser adds the total. Real measured values
+// only; a missing leg is omitted, never invented. This shows which
+// leg is slow before any chunk-size or parallel change is made.
+function formatTimingSummary(dest, t) {
+  if (!t) return "";
+  var sec = function (ms) { return (ms / 1000).toFixed(1) + "s"; };
+  var parts = [];
+  if (isFinite(t.session_init_ms) && t.session_init_ms !== null)
+    parts.push("session init " + sec(t.session_init_ms));
+  if (isFinite(t.phone_to_worker_ms) && t.phone_to_worker_ms > 0)
+    parts.push("phone → CrossPost96 " + sec(t.phone_to_worker_ms));
+  if (isFinite(t.worker_to_platform_ms) && t.worker_to_platform_ms > 0)
+    parts.push("CrossPost96 → " + dest + " " + sec(t.worker_to_platform_ms));
+  if (isFinite(t.status_ms) && t.status_ms !== null)
+    parts.push("status " + sec(t.status_ms));
+  if (isFinite(t.total_ms) && t.total_ms > 0)
+    parts.push("total " + sec(t.total_ms));
+  return parts.length ? "Timings: " + parts.join(" · ") : "";
+}
 // Resume record: same file + same platform within the 1-hour server
 // session life resumes from the server-confirmed offset instead of
 // opening a second upload (which could post twice).
@@ -569,7 +591,8 @@ if (typeof module !== "undefined" && module.exports) {
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
     formatDuration: formatDuration, formatEta: formatEta,
-    uploadProgressText: uploadProgressText, resumeKey: resumeKey,
+    uploadProgressText: uploadProgressText, formatTimingSummary: formatTimingSummary,
+    resumeKey: resumeKey,
     resumeRecord: resumeRecord,
     publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo, OFFICIAL_LIMIT_MESSAGE: OFFICIAL_LIMIT_MESSAGE, isPlatformVideo: isPlatformVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
@@ -1207,6 +1230,29 @@ if (typeof document !== "undefined") {
       if (!file) return Promise.resolve({ direction: direction, dest: dest,
         state: "failed", status: 0,
         j: { error: "choose the gallery video again; nothing was posted" } });
+      // Per-leg timings summed from the Worker's own measurements
+      // (see formatTimingSummary). Retry attempts count too: their
+      // time was really spent. A chunk whose response was lost and
+      // resynced by offset cannot be counted, so legs can slightly
+      // undercount; total is the browser's own elapsed time.
+      var publishStarted = Date.now();
+      var timings = { session_init_ms: null, phone_to_worker_ms: 0,
+        worker_to_platform_ms: 0, status_ms: null, total_ms: null };
+      var addTimings = function (t) {
+        if (!t) return;
+        if (isFinite(t.phone_to_worker_ms))
+          timings.phone_to_worker_ms += t.phone_to_worker_ms;
+        if (isFinite(t.worker_to_platform_ms))
+          timings.worker_to_platform_ms += t.worker_to_platform_ms;
+        if (isFinite(t.status_ms) && t.status_ms !== null)
+          timings.status_ms = t.status_ms;
+      };
+      var finishTimings = function (j) {
+        timings.total_ms = Date.now() - publishStarted;
+        j.timings = timings;
+        j.timing_text = formatTimingSummary(dest, timings);
+        return j;
+      };
       var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
       // Reliability: a dropped connection retries the SAME chunk for
       // up to 3 minutes (weak phone data), waiting while offline.
@@ -1263,10 +1309,12 @@ if (typeof document !== "undefined") {
         : openSessionRetry(Date.now());
       return openSession
         .then(function (session) {
+          if (session.j.timings && isFinite(session.j.timings.session_init_ms))
+            timings.session_init_ms = session.j.timings.session_init_ms;
           if (!session.j.ok || !session.j.session_token)
             return { direction: direction, dest: dest, status: session.status,
               state: "failed",
-              j: { error: session.j.error || "upload session could not be opened; nothing was posted" } };
+              j: finishTimings({ error: session.j.error || "upload session could not be opened; nothing was posted" }) };
           var chunkSize = session.j.chunk_size || (1024 * 1024);
           var maxChunkSize = session.j.max_chunk_size || chunkSize;
           var offset = session.j.offset || 0;
@@ -1303,6 +1351,7 @@ if (typeof document !== "undefined") {
               .then(function (r) { return r.json().catch(function () { return {}; })
                 .then(function (j) { return { status: r.status, j: j }; }); })
               .then(function (res) {
+                addTimings(res.j && res.j.timings);
                 if (res.j && typeof res.j.expected_offset === "number" &&
                     res.j.expected_offset !== offset && !res.j.retryable) {
                   // Server already has more of the file (a response was
@@ -1330,7 +1379,8 @@ if (typeof document !== "undefined") {
                   setLiveLine(dest,
                     "Upload complete. Waiting for platform processing...", "active");
                 return { direction: direction, dest: dest, status: res.status,
-                  j: res.j, state: publishResultState(res.status, res.j) };
+                  j: finishTimings(res.j || {}),
+                  state: publishResultState(res.status, res.j) };
               })
               .catch(function (e) {
                 if (dest === "YouTube")
@@ -1346,11 +1396,11 @@ if (typeof document !== "undefined") {
               persist();
               return { direction: direction, dest: dest,
                 status: res ? res.status : 0, state: "failed",
-                j: { error: "upload connection dropped at " +
+                j: finishTimings({ error: "upload connection dropped at " +
                   Math.round((offset / file.size) * 100) + "% (" +
                   formatBytes(offset) + " of " + formatBytes(file.size) +
                   " transferred). Tap Publish again with the same video " +
-                  "to resume from here; it will not post twice." } };
+                  "to resume from here; it will not post twice." }) };
             }
             var offline = typeof navigator !== "undefined" &&
               navigator.onLine === false;
@@ -1366,8 +1416,8 @@ if (typeof document !== "undefined") {
         })
         .catch(function (e) { return { direction: direction, dest: dest,
           status: 0, state: "failed",
-          j: { error: "upload session could not reach the server: " + ((e && e.message) || e) +
-            ". Check " + dest + " before retrying, so it does not post twice." } }; });
+          j: finishTimings({ error: "upload session could not reach the server: " + ((e && e.message) || e) +
+            ". Check " + dest + " before retrying, so it does not post twice." }) }; });
     }
     function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
@@ -1457,9 +1507,10 @@ if (typeof document !== "undefined") {
               return confirmOne(d, prepared[idx].j.confirmation_token, draft)
                 .then(function (r) {
                   results.push(r);
-                  setLiveLine(r.dest, r.state === "published" ? "Published"
+                  setLiveLine(r.dest, (r.state === "published" ? "Published"
                     : r.state === "processing" ? "Processing — not live yet"
-                    : "Failed — " + ((r.j && r.j.error) || "upload failed"),
+                    : "Failed — " + ((r.j && r.j.error) || "upload failed")) +
+                    ((r.j && r.j.timing_text) ? " · " + r.j.timing_text : ""),
                     r.state === "failed" ? "failed" : "done");
                 });
             });
@@ -1508,7 +1559,8 @@ if (typeof document !== "undefined") {
             (res.j.error || res.j.message || "platform upload failed") +
             " Nothing is live on " + res.dest + ".";
         detail.textContent = outcome + " · AI label " +
-          (draft.isAi ? "on (declared AI)" : "off (declared not AI)");
+          (draft.isAi ? "on (declared AI)" : "off (declared not AI)") +
+          ((res.j && res.j.timing_text) ? " · " + res.j.timing_text : "");
         body.appendChild(title); body.appendChild(detail);
         row.appendChild(badge); row.appendChild(body);
         list.prepend(row);

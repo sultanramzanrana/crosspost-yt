@@ -303,7 +303,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=78/); assert.match(html, /theme\.min\.css\?v=68/);
+  assert.match(html, /app\.min\.js\?v=79/); assert.match(html, /theme\.min\.css\?v=68/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -620,14 +620,14 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app\.min\.js\?v=78/);
+  assert.match(html, /app\.min\.js\?v=79/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v92/);
+  assert.match(sw, /crosspost96-pwa-v93/);
   assert.doesNotMatch(sw, /data-deletion\.html|logo-full|icon-512/); // light precache
   const appSrc = read("app.js");
   assert.doesNotMatch(appSrc, /allShorts|renderShortsPage|batchPage|gateActiveCheck/); // logout/cache regression
   assert.doesNotMatch(appSrc, /\/plan\/check|\/plan\/status/); // no duplicate preflight calls
-  assert.match(sw, /app\.min\.js\?v=78/);
+  assert.match(sw, /app\.min\.js\?v=79/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /"Publishing\.\.\. Keep this page open\."/);
@@ -1050,6 +1050,19 @@ test("upload progress speed/ETA + resume record (2026-12-23)", () => {
   assert.match(src, /navigator\.onLine === false/);
   assert.match(src, /Resuming upload from/);
   assert.match(src, /Waiting for platform processing/);
+  // Per-leg timing summary (measure before optimizing): exact legs,
+  // missing leg omitted, never invented.
+  assert.equal(app.formatTimingSummary("TikTok", { session_init_ms: 800,
+    phone_to_worker_ms: 12400, worker_to_platform_ms: 3100,
+    status_ms: 500, total_ms: 17000 }),
+    "Timings: session init 0.8s · phone → CrossPost96 12.4s · " +
+    "CrossPost96 → TikTok 3.1s · status 0.5s · total 17.0s");
+  assert.equal(app.formatTimingSummary("YouTube", { session_init_ms: null,
+    phone_to_worker_ms: 0, worker_to_platform_ms: 0,
+    status_ms: null, total_ms: 0 }), "");
+  assert.match(src, /addTimings\(res\.j && res\.j\.timings\)/);
+  assert.match(src, /j\.timing_text = formatTimingSummary\(dest, timings\)/);
+  assert.match(src, /r\.j\.timing_text/);
 });
 
 test("publish status bar full box below publish, shown on click", () => {
@@ -1097,7 +1110,7 @@ test("every selected platform has a live status line during publish", () => {
   assert.match(src, /setLiveLine\(dest, "Uploading\.\.\. " \+/);
   assert.match(src, /"Connection dropped — retrying at "/);
   // Final per-platform result stays on its own line.
-  assert.match(src, /setLiveLine\(r\.dest, r\.state === "published" \? "Published"/);
+  assert.match(src, /setLiveLine\(r\.dest, \(r\.state === "published" \? "Published"/);
   // Prepare refusal marks every platform; none silently missing.
   assert.match(src, /"Not posted — stopped before upload"/);
   // No double status (Sultan 2026-12-23): chunk progress/retry live
