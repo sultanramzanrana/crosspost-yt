@@ -631,3 +631,14 @@ html,body{overflow-x:clip}
   .card p,.step p,.connect-panel p,.queue-note{font-size:.8rem;line-height:1.45}
   .section-title{font-size:1.45rem}
 }
+
+/* PWA splash: full logo on app open (Sultan 2026-12-23). Standalone only. */
+.pwa-splash{display:none}
+@media(display-mode:standalone){
+  .pwa-splash{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
+  .pwa-splash img{width:min(92vw,520px);height:auto;display:block}
+  .pwa-splash.is-hidden{opacity:0;pointer-events:none}
+}
+.pwa-splash.is-shown{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
+.pwa-splash.is-shown img{width:min(92vw,520px);height:auto;display:block}
+.pwa-splash.is-hidden{opacity:0!important;pointer-events:none!important}

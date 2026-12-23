@@ -51,4 +51,27 @@
       deferred.userChoice.then(function () { deferred = null; });
     });
   });
+
+  /* PWA splash: full logo once per app launch, tap or 1.8s to dismiss. */
+  document.addEventListener("DOMContentLoaded", function () {
+    var splash = document.getElementById("pwa-splash");
+    if (!splash) return;
+    var standalone = window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true ||
+      /[?&]source=pwa/.test(window.location.search);
+    if (!standalone) { splash.remove(); return; }
+    try {
+      if (window.sessionStorage.getItem("crosspost96-splash-shown")) { splash.remove(); return; }
+      window.sessionStorage.setItem("crosspost96-splash-shown", "1");
+    } catch (err) {}
+    splash.classList.add("is-shown");
+    var done = false;
+    function hide() {
+      if (done) return; done = true;
+      splash.classList.add("is-hidden");
+      setTimeout(function () { splash.remove(); }, 500);
+    }
+    splash.addEventListener("click", hide);
+    setTimeout(hide, 1800);
+  });
 })();
