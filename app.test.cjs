@@ -130,11 +130,10 @@ test("reverse post entry is honest, no fake live claim", () => {
 });
 
 test("plan lock and habit streak/queue reminder", () => {
-  assert.equal(app.PLAN.singleDays, 90);
-  assert.equal(app.PLAN.bothDays, 30);
-  assert.equal(app.PLAN.scheduleDays, 15);
-  assert.match(app.planSummary({ single_days_left: 90, both_days_left: 30, schedule_days_left: 15 }),
-    /First direction free: 90 days left/);
+  assert.equal(app.PLAN.trialDays, 15);
+  assert.equal(app.PLAN.platforms, 4);
+  assert.match(app.planSummary({ trial_days_left: 15 }),
+    /All 4 platforms free: 15 days left/);
   assert.equal(app.streakCount(["2026-12-20", "2026-12-21", "2026-12-22"], "2026-12-22"), 3);
   assert.equal(app.streakCount(["2026-12-20"], "2026-12-22"), 0);
   assert.match(app.habitReminder({ days: ["2026-12-21"], queue: [] }, "2026-12-22"), /streak is waiting/);
@@ -150,9 +149,7 @@ test("posting record row shows post/cross/title/date/approved by", () => {
   assert.equal(r.date, "2026-12-22T16:51:00.000Z");
 });
 test("pricing lock shown in plan constants", () => {
-  assert.equal(app.PLAN.oneDirectionUsd, 5);
-  assert.equal(app.PLAN.bothDirectionsUsd, 9);
-  assert.equal(app.PLAN.scheduleAddonUsd, 3);
+  assert.equal(app.PLAN.allPlatformsUsd, 9);
   assert.equal(app.PLAN.extraHandleUsd, 5);
 });
 
@@ -188,7 +185,7 @@ test("dashboard KPI, toast vanish, logout clears session", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-single-bar","dir-yt-tt-bar","btn-logout","toast-region"])
+  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-trial-bar","dir-yt-tt-bar","btn-logout","toast-region"])
     assert.ok(html.includes(`id="${id}"`), id);
   assert.doesNotMatch(html, /plan-box|msg-plan|Next scheduled post|Publishing to TikTok/);
   assert.match(src, /showToast/);
@@ -318,7 +315,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=53/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=54/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -607,10 +604,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=53/);
+  assert.match(html, /app\.min\.js\?v=54/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v48/);
-  assert.match(sw, /app\.min\.js\?v=53/);
+  assert.match(sw, /crosspost96-pwa-v49/);
+  assert.match(sw, /app\.min\.js\?v=54/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
@@ -780,4 +777,14 @@ test("regression 2026-12-23 demo: optional 96 approval never toasts over publish
   assert.match(src, /return gateContinue\(\)\.then\(function \(\) \{\s*deviceMsg\("Fingerprint verified\. Adding this device\.\.\."/);
   // The old confusing mid-publish toast wording is gone.
   assert.doesNotMatch(src, /Optional 96 approval not added: " \+/);
+});
+
+test("pricing: 4 platforms 15 days free everywhere", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const terms = fs.readFileSync(path.join(__dirname, "terms.html"), "utf8");
+  assert.match(html, /All 4 platforms free for 15 days/);
+  assert.match(html, /plan-trial-days/);
+  assert.doesNotMatch(html, /One direction|Both directions|Free 1 month/);
+  assert.match(terms, /free trial is 15 days for all four platforms/);
 });

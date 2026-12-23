@@ -326,25 +326,21 @@ function optionalApprovalNotice(approved, postInFlight, detail) {
       ". You can still publish; 96 is background security, not a gate." };
 }
 
-// ---- Plan / habit (Sultan pricing lock, 2026-12-22) ----
-// One direction free 3 months, both directions free 1 month,
-// scheduling free 15 days. Habit: streak, queue ready, reminders,
+// ---- Plan / habit (Sultan pricing, 2026-12-23) ----
+// All 4 platforms free for 15 days, scheduling included, then
+// $9/month. Habit: streak, queue ready, reminders,
 // saved defaults. No payment yet; expiry shows a clear upgrade prompt.
-var PLAN = { singleDays: 90, bothDays: 30, scheduleDays: 15, oneDirectionUsd: 5, bothDirectionsUsd: 9, scheduleAddonUsd: 3, extraHandleUsd: 5 };
+var PLAN = { trialDays: 15, platforms: 4, allPlatformsUsd: 9, extraHandleUsd: 5 };
 function daysLeft(untilMs, nowMs) {
   if (!untilMs) return null;
   return Math.max(0, Math.ceil((untilMs - (nowMs || Date.now())) / 86400000));
 }
 function planSummary(plan, nowMs) {
-  if (!plan) return "Free trial: one direction 3 months, both directions 1 month, scheduling 15 days.";
-  var parts = [];
-  if (plan.single_days_left !== null && plan.single_days_left !== undefined)
-    parts.push("First direction free: " + plan.single_days_left + " days left");
-  if (plan.both_days_left !== null && plan.both_days_left !== undefined)
-    parts.push("Both directions free: " + plan.both_days_left + " days left");
-  if (plan.schedule_days_left !== null && plan.schedule_days_left !== undefined)
-    parts.push("Scheduling free: " + plan.schedule_days_left + " days left");
-  return parts.length ? parts.join(" · ") : "Free trial active.";
+  if (!plan) return "Free trial: all 4 platforms free for 15 days, scheduling included.";
+  var left = plan.trial_days_left;
+  if (left === null || left === undefined) left = plan.schedule_days_left;
+  return left === null || left === undefined ? "Free trial active."
+    : "All 4 platforms free: " + left + " days left";
 }
 function streakCount(days, today) {
   var set = {}; (days || []).forEach(function (d) { set[d] = true; });
@@ -907,7 +903,7 @@ if (typeof document !== "undefined") {
             if (res.j && res.j.plan) renderUsage(res.j);
             if (res.status === 402) {
               setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
-                "Free trial ended for this. Upgrade: both directions $9/month (payment is not added yet, so no charge is made).", false);
+                "Your free 15 days for all 4 platforms have ended. Upgrade: $9/month (payment is not added yet, so no charge is made).", false);
               releasePost();
               return;
             }
@@ -1621,15 +1617,10 @@ if (typeof document !== "undefined") {
       var activeDevice = j && Array.isArray(j.devices) && api96.deviceId &&
         j.devices.some(function (d) { return d.device_id === api96.deviceId && d.status === "active"; });
       set("kpi-device", activeDevice ? "Active" : "Not added");
-      var single = plan ? plan.single_days_left : null;
-      var both = plan ? plan.both_days_left : null;
-      var sched = plan ? plan.schedule_days_left : null;
-      set("plan-single-days", single === null || single === undefined ? "Not started" : single + " days");
-      bar("plan-single-bar", single ? single / 90 * 100 : 0);
-      set("plan-both-days", both === null || both === undefined ? "Not started" : both + " days");
-      bar("plan-both-bar", both ? both / 30 * 100 : 0);
-      set("plan-schedule-days", sched === null || sched === undefined ? "Not started" : sched + " days");
-      bar("plan-schedule-bar", sched ? sched / 15 * 100 : 0);
+      var trial = plan ? (plan.trial_days_left !== null && plan.trial_days_left !== undefined
+        ? plan.trial_days_left : plan.schedule_days_left) : null;
+      set("plan-trial-days", trial === null || trial === undefined ? "Not started" : trial + " days");
+      bar("plan-trial-bar", trial ? trial / PLAN.trialDays * 100 : 0);
       var yt = stats ? stats.youtubeToTiktok : (u ? (u.youtube_to_tiktok || 0) : 0),
         tt = stats ? stats.tiktokToYoutube : (u ? (u.tiktok_to_youtube || 0) : 0),
         max = Math.max(yt, tt, 1);
