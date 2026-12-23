@@ -4,7 +4,7 @@
 (function () {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js?v=67", { updateViaCache: "none" }).then(function (reg) { return reg.update(); }).catch(function () {});
+      navigator.serviceWorker.register("sw.js?v=68", { updateViaCache: "none" }).then(function (reg) { return reg.update(); }).catch(function () {});
     });
   }
   var deferred = null;

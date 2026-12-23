@@ -219,7 +219,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.min\.css\?v=51/);
+  assert.match(html, /theme\.min\.css\?v=52/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=65/); assert.match(html, /theme\.min\.css\?v=51/);
+  assert.match(html, /app.min.js\?v=65/); assert.match(html, /theme\.min\.css\?v=52/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -325,7 +325,7 @@ test("pagespeed: local subset, minified assets, composer hidden until ready", ()
   assert.doesNotMatch(css, /#btn-publish\{background:#0a7a42/);
   assert.match(css, /\.badge\.is-published\{background:#0a7a42;color:#fff\}/);
   assert.match(css, /\.postings-table td\.is-published\{color:var\(--ok\)/);
-  assert.match(css, /\.hero-lead,\.section-lead,\.page p\{text-align:left;hyphens:none\}/);
+  assert.match(css, /\.section-lead,\.page p\{text-align:left;hyphens:none\}/);
   const minJs = fs.readFileSync(path.join(__dirname, "app.min.js"), "utf8");
   assert.ok(minJs.length < fs.readFileSync(path.join(__dirname, "app.js"), "utf8").length);
   const headers = fs.readFileSync(path.join(__dirname, "_headers"), "utf8");
@@ -446,7 +446,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=51/);
+  assert.match(html, /theme\.min\.css\?v=52/);
   assert.doesNotMatch(html, /card featured/, "pricing/about first cards normal like the rest, no white-on-white featured");
 });
 
@@ -460,7 +460,7 @@ test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme\.min\.css\?v=51/);
+  assert.match(html, /theme\.min\.css\?v=52/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -473,20 +473,22 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"'));
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme\.min\.css\?v=51/);
+  assert.match(html, /theme\.min\.css\?v=52/);
 });
 
-test("paragraphs justified site-wide without big gaps", () => {
+test("justify only box/card words, not whole website", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
-  const tail = css.slice(css.indexOf("Paragraphs justified site-wide"));
-  assert.match(tail, /p,\.hero-lead,\.section-lead,\.queue-note,\.card p,\.step p,\.connect-panel p,\.page p,\.dash-foot\{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto/);
+  const tail = css.slice(css.indexOf("Justify only box/card words"));
+  assert.match(tail, /\.hero-box p,\.card p,\.step p,\.connect-panel p,\.dash-panel p,\.dash-card p\{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto/);
+  assert.match(tail, /p,\.section-lead,\.page p\{text-align:left;hyphens:none\}/);
+  assert.doesNotMatch(css, /(^|\n)p,[^{]*\{text-align:justify/);
   assert.match(tail, /word-spacing:-\.01em\}/);
   assert.match(tail, /h1,h2,h3,h4[^{]*\{text-align:left\}/);
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme\.min\.css\?v=51/, f);
+    assert.match(h, /theme\.min\.css\?v=52/, f);
   }
 });
 
@@ -532,7 +534,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=51/, f);
+    assert.match(h, /theme\.min\.css\?v=52/, f);
     assert.match(h, /bootstrap-subset\.css\?v=2/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
@@ -629,7 +631,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=65/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v67/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /crosspost96-pwa-v68/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=65/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");

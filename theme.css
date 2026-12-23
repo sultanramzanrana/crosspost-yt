@@ -301,8 +301,8 @@ section[id]{scroll-margin-top:118px}
 .table.postings-table th,.table.postings-table td{border-bottom:1px solid var(--line)}
 @media(max-width:640px){.container-fluid{--bs-gutter-x:1.5rem}}
 
-/* Justified paragraph text site-wide; headings/buttons keep their alignment */
-p,.section-lead,.hero-lead,.queue-note,.card p,.step p,.connect-panel p,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
+/* Justified words only inside boxes/cards; rest of the site stays left */
+.hero-box p,.card p,.step p,.connect-panel p,.dash-panel p,.dash-card p{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto}
 h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.kpi-card,.meter-row,.footer-brand{text-align:left}
 .hero h1,.section-title{text-align:left}
 .msg,.toast,.status-row p,.dash-foot,.footer-note{text-align:left}
@@ -317,9 +317,8 @@ h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.kpi-card,
 .direction-btn.is-active .dir-arrow{color:var(--orange)}
 .button:disabled,.direction-btn:disabled{opacity:.45;cursor:not-allowed}
 input:disabled,textarea:disabled{background:var(--soft);color:var(--faint)}
-/* Justify only wide text; narrow cards stay left */
-p,.card p,.step p,.connect-panel p,.queue-note{text-align:left;hyphens:none}
-.hero-lead,.section-lead,.page p{text-align:justify;text-justify:inter-word;hyphens:auto}
+/* Outside boxes/cards text stays left, never justified */
+p,.section-lead,.page p{text-align:left;hyphens:none}
 /* Dashboard table fits phone without sideways squeeze */
 .postings-table{min-width:0;table-layout:fixed;font-size:.8rem}
 .postings-table th,.postings-table td{padding:8px 6px;word-break:break-word}
@@ -355,7 +354,7 @@ section.wrap .dashboard,section.wrap .connect-panel,section.wrap .card,section.w
 }
 
 /* PageSpeed + recheck fixes: no justify gaps, no stretch, compact boxes */
-.hero-lead,.section-lead,.page p{text-align:left;hyphens:none}
+.section-lead,.page p{text-align:left;hyphens:none}
 .eyebrow,.dash-pill{align-self:flex-start;width:auto;flex:0 0 auto}
 .card .mark{align-self:flex-start;width:auto}
 .kpi-grid{grid-template-columns:1fr 1fr}
@@ -491,8 +490,10 @@ section.wrap .dashboard{border:0;box-shadow:none}
   .hero .trust-chip{font-size:.86rem;padding:7px 13px}
 }
 
-/* Paragraphs justified site-wide, gaps kept small with hyphenation */
-p,.hero-lead,.section-lead,.queue-note,.card p,.step p,.connect-panel p,.page p,.dash-foot{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;word-spacing:-.01em}
+/* Justify only box/card words (Sultan 2026-12-23), not the whole website */
+p,.section-lead,.page p{text-align:left;hyphens:none}
+.hero-box p,.card p,.step p,.connect-panel p,.dash-panel p,.dash-card p{text-align:justify;text-align-last:left;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;word-spacing:-.01em}
+.hero-box .msg,.card .msg,.connect-panel .msg,.dash-panel .msg,.dash-card .msg{text-align:left}
 h1,h2,h3,h4,.kicker,.eyebrow,.badge,.dash-pill,.button,.direction-btn,.trust-chip,.kpi-card,.meter-row,.footer-brand,.msg,.toast,.status-row p{text-align:left}
 .footer-note{text-align:center}
 
