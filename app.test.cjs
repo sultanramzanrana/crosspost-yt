@@ -533,7 +533,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
   assert.doesNotMatch(css, /\.hero-inner|\.hero-card|\.notice|\.plan-box|\.button-note|\.logout-button/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /msg-install/);
-  assert.match(html, /Install app \(optional\)/);
+  assert.doesNotMatch(html, /btn-install-app|Install app|Install CrossPost96/);
   assert.match(html, /id="input-gallery-video" type="file"/);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.doesNotMatch(src, /__cp96ReleasePost|setTimeout\(release, 15000\)/);
@@ -622,7 +622,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=63/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v63/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /crosspost96-pwa-v64/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=63/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");

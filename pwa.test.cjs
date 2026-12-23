@@ -33,7 +33,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v63/);
+  assert.match(sw, /crosspost96-pwa-v64/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -41,18 +41,18 @@ test("service worker offline shell, no oauth/api cache", () => {
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
 });
-test("index links manifest theme install button and pwa script", () => {
+test("index links manifest theme and pwa script without install UI", () => {
   const html = read("index.html");
   assert.match(html, /rel="manifest" href="manifest\.webmanifest\?v=6"/);
   assert.match(html, /name="theme-color" content="#0a0a0a"/);
   assert.match(html, /apple-touch-icon/);
-  assert.match(html, /id="btn-install-app"/);
-  assert.match(html, /pwa\.min\.js\?v=6/);
+  assert.doesNotMatch(html, /btn-install-app|Install app|Install CrossPost96/);
+  assert.match(html, /pwa\.min\.js\?v=7/);
   const pwa = read("pwa.js");
   assert.match(pwa, /beforeinstallprompt/);
-  assert.match(pwa, /serviceWorker.*register\("sw\.js"\)/s);
-  assert.match(pwa, /appinstalled/);
-  assert.match(pwa, /Add to Home Screen/);
+  assert.match(pwa, /register\("sw\.js\?v=64", \{ updateViaCache: "none" \}\)/);
+  assert.match(pwa, /reg\.update\(\)/);
+  assert.doesNotMatch(pwa, /btn-install-app|Add to Home Screen/);
 });
 
 test("final audit: sw never caches cross-origin api, shortcut anchor real", () => {
@@ -68,7 +68,7 @@ test("final audit: sw never caches cross-origin api, shortcut anchor real", () =
   const pwa2 = read("pwa.js");
   assert.doesNotMatch(pwa2, /msg-install|msg ok|Install CrossPost96 on this device|installed on this device/);
   assert.doesNotMatch(read("index.html"), /msg-install/);
-  assert.match(read("index.html"), /Install app \(optional\)/);
+  assert.doesNotMatch(read("index.html"), /btn-install-app|Install app|Install CrossPost96/);
 });
 test("pwa splash full logo on app open", () => {
   const html = read("index.html");

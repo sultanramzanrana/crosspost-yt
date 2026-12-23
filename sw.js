@@ -1,10 +1,10 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v63";
+var CACHE = "crosspost96-pwa-v64";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest?v=6",
-  "./bootstrap-subset.css?v=2", "./theme.min.css?v=50", "./app.min.js?v=63", "./pwa.min.js?v=6", "./logout.min.js?v=1", "./logo.svg?v=6", "./logo-full.svg?v=1",
+  "./bootstrap-subset.css?v=2", "./theme.min.css?v=50", "./app.min.js?v=63", "./pwa.min.js?v=7", "./logout.min.js?v=1", "./logo.svg?v=6", "./logo-full.svg?v=1",
   "./privacy.html", "./terms.html", "./support.html", "./data-deletion.html",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=6",
   "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=6",
@@ -34,7 +34,7 @@ self.addEventListener("fetch", function (event) {
     url.pathname.indexOf("/pwa/icon-") === 0;
   if (url.origin !== self.location.origin && !isIcon) return;
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).then(function (res) {
+    event.respondWith(fetch(req, { cache: "no-store" }).then(function (res) {
       // Only the home page may refresh the cached home shell; visiting
       // Privacy/Terms must never overwrite it.
       if (res.ok && (url.pathname === "/" || url.pathname.endsWith("/index.html"))) {
