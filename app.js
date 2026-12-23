@@ -463,6 +463,7 @@ function postingRow(p) {
       : p.status === "processing" ? "Processing \u2014 not published yet"
       : ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status) ? "Scheduled"
       : p.status === "approved" ? "Approved — not published"
+      : p.status === "failed" ? "Failed"
       : (p.status || "")
   };
 }
@@ -1951,6 +1952,8 @@ if (typeof document !== "undefined") {
             : ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status)
               ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "") +
                 (p.drive_file_id ? " · stored in your Google Drive" : "")
+              : p.status === "failed"
+                ? "Not published" + (p.error ? " — " + p.error : " — check the platform before preparing again.")
               : "Approved only — not published yet");
         body.appendChild(title); body.appendChild(detail);
         row.appendChild(badge); row.appendChild(body);
