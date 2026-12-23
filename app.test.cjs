@@ -584,8 +584,20 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(privacy, /Plan and device records[\s\S]*kept for up to 400 days/);
   assert.match(privacy, /does not delete the access tokens stored on the server in Cloudflare KV/);
   assert.match(privacy, /mailto:ceo@msr4096\.com/);
-  assert.match(privacy, /verified deletion requests within 30 days/);
+  assert.match(privacy, /uses YouTube API Services/);
+  assert.match(privacy, /google\.com\/policies\/privacy/);
+  assert.match(privacy, /Limited Use requirements/);
+  assert.match(privacy, /never used to train AI models/);
+  for (const sc of ["youtube.readonly","youtube.upload","drive.file","user.info.basic","user.info.profile","video.publish","pages_show_list","pages_manage_posts","instagram_basic","instagram_content_publish"])
+    assert.match(privacy, new RegExp(sc.replace(".","\\.")), sc);
+  assert.doesNotMatch(privacy, /pages_read_engagement/); assert.match(privacy, /We do not request video\.upload or video\.list/);
+  assert.match(privacy, /within 7 calendar days/);
+  assert.match(privacy, /data-deletion\.html/);
+  const del = read("data-deletion.html");
+  assert.match(del, /Data Deletion/); assert.match(del, /within 7 calendar days/);
   const terms = read("terms.html");
+  assert.match(terms, /not affiliated with, sponsored or endorsed by Google, YouTube, TikTok or Meta/);
+  assert.match(terms, /fake engagement/); assert.match(terms, /minimum age/);
   assert.match(terms, /stores your video in your own Google Drive/);
   assert.match(terms, /publishes it automatically at the scheduled minute/);
   assert.match(privacy, /drive\.file permission/);
@@ -607,7 +619,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=61/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v56/);
+  assert.match(sw, /crosspost96-pwa-v57/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=61/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
