@@ -20,4 +20,5 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; connect-src 'self' https://crosspost96-connector.sultanramzanrana.workers.dev https://msr-4096.sultanramzanrana.workers.dev; frame-src https://www.youtube.com https://www.tiktok.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://www.facebook.com https://www.tiktok.com https://accounts.google.com; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)

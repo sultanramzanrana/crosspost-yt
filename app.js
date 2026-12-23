@@ -30,9 +30,14 @@ function normalizeDirection(raw) {
 }
 // Sultan (2026-12-23): choose once from the gallery, publish to
 // YouTube and TikTok together, like Facebook and Instagram.
-function publishTargets(direction) {
-  return normalizeDirection(direction) === DIRECTION_BOTH
+function publishTargets(direction, metaConnected) {
+  var targets = normalizeDirection(direction) === DIRECTION_BOTH
     ? [DIRECTION_YT_TT, DIRECTION_TT_YT] : [normalizeDirection(direction)];
+  // Facebook + Instagram join the same-time publish only after the
+  // Meta connect succeeds (approval pending until then).
+  if (metaConnected && normalizeDirection(direction) === DIRECTION_BOTH)
+    targets = targets.concat(["facebook", "instagram"]);
+  return targets;
 }
 function directionMeta(direction) {
   if (normalizeDirection(direction) === DIRECTION_BOTH) {
@@ -250,10 +255,14 @@ function createPost(state, draft, mode) {
 }
 
 function confirmEndpoint(direction) {
+  if (direction === "facebook") return "/post/confirm-facebook";
+  if (direction === "instagram") return "/post/confirm-instagram";
   return normalizeDirection(direction) === DIRECTION_TT_YT
     ? "/post/confirm-youtube" : "/post/confirm";
 }
 function destinationName(direction) {
+  if (direction === "facebook") return "Facebook";
+  if (direction === "instagram") return "Instagram";
   return normalizeDirection(direction) === DIRECTION_TT_YT ? "YouTube" : "TikTok";
 }
 // HTTP 202 (or a processing status in the body) means the platform
@@ -506,6 +515,9 @@ if (typeof document !== "undefined") {
       state.direction = DIRECTION_BOTH;
       state.tiktokScopes = state.tiktok ? (saved.tiktokScopes || "") : "";
       state.youtubeUploadGranted = state.youtube && saved.youtubeUploadGranted === true;
+      state.metaConnected = saved.metaConnected === true;
+      state.facebookPage = saved.facebookPage || "";
+      state.instagramHandle = saved.instagramHandle || "";
     } catch (e) { /* demo state is optional */ }
 
     function $(id) { return document.getElementById(id); }
@@ -534,6 +546,12 @@ if (typeof document !== "undefined") {
       state.tiktokScopes = params.get("tiktok_scopes") || state.tiktokScopes || "";
     }
     if (params.get("youtube_upload_granted") === "1") state.youtubeUploadGranted = true;
+    if (params.get("meta_connected") === "1") {
+      state.metaConnected = true;
+      state.facebookPage = params.get("facebook_page") || "";
+      state.instagramHandle = params.get("instagram_handle") || "";
+    }
+    var metaError = params.get("meta_error") || "";
     var habit = { days: [], queue: [], defaults: {} };
     try { habit = Object.assign(habit, JSON.parse(localStorage.getItem("crosspost96-habit") || "{}")); } catch (e) {}
     if (!Array.isArray(habit.days)) habit.days = [];
@@ -556,7 +574,7 @@ if (typeof document !== "undefined") {
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
-          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted, youtubeProof: state.youtubeProof || "", tiktokProof: state.tiktokProof || "" }));
+          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted, youtubeProof: state.youtubeProof || "", tiktokProof: state.tiktokProof || "", metaConnected: !!state.metaConnected, facebookPage: state.facebookPage || "", instagramHandle: state.instagramHandle || "" }));
       } catch (e) { /* ignore */ }
     }
     var toastTimers = {};
@@ -712,6 +730,22 @@ if (typeof document !== "undefined") {
       var setStep = function (id, ok, text) { var el = $(id); if (el) { el.textContent = text; el.classList.toggle("is-ok", !!ok); } };
       setStep("status-step-youtube", !!state.youtube, state.youtube ? "@" + state.youtube : "Not connected");
       setStep("status-step-tiktok", !!state.tiktok, state.tiktok ? "@" + state.tiktok : "Not connected");
+      setStep("status-step-facebook", !!state.metaConnected,
+        state.metaConnected ? (state.facebookPage || "Connected") : "Meta approval pending");
+      setStep("status-step-instagram", !!state.metaConnected,
+        state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending");
+      ["platform-facebook", "platform-instagram"].forEach(function (id) {
+        var chip = $(id); if (!chip) return;
+        chip.disabled = !state.metaConnected;
+        chip.checked = !!state.metaConnected;
+        var label = chip.closest("label");
+        if (label) { label.classList.toggle("is-pending", !state.metaConnected);
+          var note = label.querySelector(".platform-note");
+          if (note) note.textContent = state.metaConnected ? "Connected" : "Meta approval pending"; }
+      });
+      var fbBtn = $("btn-do-connect-facebook");
+      if (fbBtn) fbBtn.textContent = state.metaConnected
+        ? "Facebook + Instagram connected" : "Connect Facebook + Instagram";
       var bothLinked = !!(state.youtube && state.tiktok && state.youtube === state.tiktok);
       var deviceOn = $("btn-do-add-device") && $("btn-do-add-device").classList.contains("is-on");
       setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (bothLinked ? "Ready" : "Waiting"));
@@ -934,7 +968,7 @@ if (typeof document !== "undefined") {
       return fetchWithTimeout(GATE_API + "/post/prepare", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
         body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
-          direction: direction, title: draft.title, caption: draft.caption,
+          direction: direction, destination: (direction === "facebook" || direction === "instagram") ? direction : undefined, title: draft.title, caption: draft.caption,
           is_ai: draft.isAi === true,
           youtube_url: "", tiktok_url: "",
           source_url: draft.video && draft.video.name ? "file:" + draft.video.name : "",
@@ -982,7 +1016,7 @@ if (typeof document !== "undefined") {
         releasePost(); return; }
       setMsg($("msg-post"),
         mode === "schedule" ? "Approval received. Scheduling YouTube and TikTok together..." : "Approval received. Preparing YouTube and TikTok together...", true);
-      var targets = publishTargets(state.direction);
+      var targets = publishTargets(state.direction, state.metaConnected);
       // Prepare both first: if either platform refuses (permission,
       // privacy, plan), nothing is uploaded to either one.
       Promise.all(targets.map(function (d) { return prepareOne(d, draft, mode); }))
@@ -1203,9 +1237,20 @@ if (typeof document !== "undefined") {
       setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
     });
+    $("btn-do-connect-facebook").addEventListener("click", function () {
+      if (!state.tiktok) { setMsg($("msg-facebook") || $("msg-post"),
+        "Connect YouTube and TikTok first, then Facebook + Instagram with the exact same handle.", false); return; }
+      window.location.href = GATE_API + "/auth/meta/start?youtube_handle=" +
+        encodeURIComponent(state.tiktok);
+    });
     if (params.get("tiktok_connected") === "1" && state.tiktok) {
       $("panel-tiktok").hidden = false; $("panel-device").hidden = false;
       setMsg($("msg-tiktok"), "TikTok connected: @" + state.tiktok + " (same-handle check passed on the server).", true);
+    if (metaError) setMsg($("msg-post"), metaError, false);
+    if (params.get("meta_connected") === "1") setMsg($("msg-post"),
+      "Facebook + Instagram connected: " + (state.facebookPage || "Page") +
+      (state.instagramHandle ? " + @" + state.instagramHandle : "") +
+      " (same-handle check passed on the server).", true);
     }
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
     $("btn-schedule").addEventListener("click", function () { doPost("schedule"); });
@@ -1302,33 +1347,72 @@ if (typeof document !== "undefined") {
     // 96 API background: device auto-register + ignition + work assignment.
     // Silent, no user fields, never blocks normal flow.
     var api96 = { deviceId: null, session: null };
+    // Device private key: non-exportable CryptoKey in IndexedDB
+    // (deep audit 2026-12-23). Legacy exportable JWK in localStorage
+    // is migrated once, then deleted; new keys are generated
+    // extractable only to export the PUBLIC key, re-imported
+    // non-extractable, and the private JWK is never stored.
+    function idbDeviceKey(mode, value) {
+      return new Promise(function (resolve) {
+        if (!window.indexedDB) { resolve(null); return; }
+        var open = indexedDB.open("crosspost96-device", 1);
+        open.onupgradeneeded = function () { open.result.createObjectStore("keys"); };
+        open.onerror = function () { resolve(null); };
+        open.onsuccess = function () {
+          var db = open.result;
+          var tx = db.transaction("keys", mode === "get" ? "readonly" : "readwrite");
+          var store = tx.objectStore("keys");
+          var req = mode === "get" ? store.get("device") : store.put(value, "device");
+          req.onsuccess = function () { resolve(mode === "get" ? (req.result || null) : true); };
+          req.onerror = function () { resolve(null); };
+        };
+      });
+    }
     function api96Init() {
       if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
       var saved = null;
       try { saved = JSON.parse(localStorage.getItem("crosspost96-device96") || "null"); } catch (e) {}
-      var keyPromise;
-      if (saved && saved.privateJwk && saved.deviceId) {
-        api96.deviceId = saved.deviceId;
-        keyPromise = crypto.subtle.importKey("jwk", saved.privateJwk,
-          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])
-          .then(function (priv) { return { privateKey: priv, saved: saved }; });
-      } else {
-        keyPromise = crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
+      return idbDeviceKey("get").then(function (stored) {
+        if (stored && stored.privateKey && stored.deviceId) {
+          api96.deviceId = stored.deviceId;
+          return { privateKey: stored.privateKey };
+        }
+        if (saved && saved.privateJwk && saved.deviceId) {
+          // Migrate legacy JWK -> non-exportable key, delete JWK copy.
+          api96.deviceId = saved.deviceId;
+          return crypto.subtle.importKey("jwk", saved.privateJwk,
+            { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])
+            .then(function (priv) {
+              return idbDeviceKey("put", { deviceId: saved.deviceId, privateKey: priv })
+                .then(function () {
+                  try { localStorage.setItem("crosspost96-device96",
+                    JSON.stringify({ deviceId: saved.deviceId })); } catch (e) {}
+                  return { privateKey: priv };
+                });
+            });
+        }
+        return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
           .then(function (pair) {
             return Promise.all([crypto.subtle.exportKey("jwk", pair.publicKey),
               crypto.subtle.exportKey("jwk", pair.privateKey)]).then(function (jwks) {
               return msrPost("/api96/device/register", { public_key_jwk: { x: jwks[0].x, y: jwks[0].y }, label: "crosspost96-web" })
                 .then(function (reg) {
                   api96.deviceId = reg.device_id;
-                  try { localStorage.setItem("crosspost96-device96",
-                    JSON.stringify({ deviceId: reg.device_id, privateJwk: jwks[1] })); } catch (e) {}
-                  return { privateKey: pair.privateKey, challenge: reg.challenge };
+                  return crypto.subtle.importKey("jwk", jwks[1],
+                    { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])
+                    .then(function (priv) {
+                      return idbDeviceKey("put", { deviceId: reg.device_id, privateKey: priv })
+                        .then(function () {
+                          try { localStorage.setItem("crosspost96-device96",
+                            JSON.stringify({ deviceId: reg.device_id })); } catch (e) {}
+                          return { privateKey: priv, challenge: reg.challenge };
+                        });
+                    });
                 });
             });
           });
-      }
-      return keyPromise.then(function (k) {
-        if (!k.challenge && k.saved) {
+      }).then(function (k) {
+        if (!k.challenge) {
           return msrPost("/api96/device/challenge", { device_id: api96.deviceId })
             .then(function (r) { return { privateKey: k.privateKey, challenge: r.challenge }; });
         }
