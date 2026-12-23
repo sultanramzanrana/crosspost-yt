@@ -39,6 +39,23 @@ function publishTargets(direction, metaConnected) {
     targets = targets.concat(["facebook", "instagram"]);
   return targets;
 }
+function targetNames(metaConnected) {
+  return metaConnected ? "YouTube, TikTok, Facebook and Instagram" : "YouTube and TikTok";
+}
+function publishButtonLabel(metaConnected) {
+  return metaConnected ? "Publish to all 4" : "Publish to both";
+}
+function scheduleButtonLabel(metaConnected) {
+  return metaConnected ? "Schedule all 4" : "Schedule both";
+}
+function videoSpecNote(duration, width, height) {
+  var notes = [];
+  if (width && height && height <= width)
+    notes.push("Not vertical: Shorts and Reels work best at 9:16 vertical.");
+  if (duration && duration > 180)
+    notes.push("Over 3 minutes: may not count as a Short/Reel on every platform.");
+  return notes.join(" ");
+}
 function directionMeta(direction) {
   if (normalizeDirection(direction) === DIRECTION_BOTH) {
     return { direction: DIRECTION_BOTH, source: "Gallery",
@@ -482,7 +499,7 @@ if (typeof module !== "undefined" && module.exports) {
     normalizeDirection: normalizeDirection, directionMeta: directionMeta,
     parseTikTokVideoUrl: parseTikTokVideoUrl,
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
-    DIRECTION_BOTH: DIRECTION_BOTH, publishTargets: publishTargets,
+    DIRECTION_BOTH: DIRECTION_BOTH, publishTargets: publishTargets, targetNames: targetNames, publishButtonLabel: publishButtonLabel, scheduleButtonLabel: scheduleButtonLabel, videoSpecNote: videoSpecNote,
     destinationName: destinationName,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
     streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
@@ -743,6 +760,20 @@ if (typeof document !== "undefined") {
           var note = label.querySelector(".platform-note");
           if (note) note.textContent = state.metaConnected ? "Connected" : "Meta approval pending"; }
       });
+      var fbAcc = $("facebook-account"), igAcc = $("instagram-account");
+      if (fbAcc) fbAcc.textContent = state.metaConnected ? (state.facebookPage || "Facebook Page") : "Meta approval pending";
+      if (igAcc) igAcc.textContent = state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending";
+      var fbSt = $("facebook-state"), igSt = $("instagram-state");
+      if (fbSt) fbSt.textContent = state.metaConnected ? "Connected" : "Not connected";
+      if (igSt) igSt.textContent = state.metaConnected ? "Connected" : "Not connected";
+      var ctl = $("composer-targets-label");
+      if (ctl) ctl.textContent = "Post to " + targetNames(state.metaConnected) + " together";
+      var pubBtn = $("btn-publish"), schBtn = $("btn-schedule");
+      if (pubBtn && !postInFlight) pubBtn.textContent = publishButtonLabel(state.metaConnected);
+      if (schBtn && !postInFlight) schBtn.textContent = scheduleButtonLabel(state.metaConnected);
+      var sn = $("schedule-note");
+      if (sn) { var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+        sn.textContent = "One schedule for all" + (tz ? " (" + tz + " time)" : "") + ". Video stored in your Google Drive, published automatically at that time."; }
       var fbBtn = $("btn-do-connect-facebook");
       if (fbBtn) fbBtn.textContent = state.metaConnected
         ? "Facebook + Instagram connected" : "Connect Facebook + Instagram";
@@ -795,10 +826,10 @@ if (typeof document !== "undefined") {
     }
     function applyDirection() {
       state.direction = DIRECTION_BOTH;
-      var dest = $("post-to-platform"); if (dest) dest.textContent = "YouTube + TikTok";
+      var dest = $("post-to-platform"); if (dest) dest.textContent = targetNames(state.metaConnected).replace(/, /g, " + ").replace(" and ", " + ");
       var destState = $("state-destination");
       if (destState) destState.textContent = (state.youtube && state.tiktok &&
-        state.youtube === state.tiktok) ? "@" + state.tiktok + " connected on both" : "Not connected";
+        state.youtube === state.tiktok) ? "@" + state.tiktok + " connected" : "Not connected";
       updateTextCounters();
       renderCreatorInfo();
       save();
@@ -931,8 +962,8 @@ if (typeof document !== "undefined") {
       if (approveBtn) approveBtn.disabled = true;
       $("btn-publish").textContent = mode === "schedule" ? "Scheduling..." : "Publishing...";
       setMsg($("msg-post"), mode === "schedule"
-        ? "Scheduling YouTube and TikTok together..."
-        : "Publishing to YouTube and TikTok together. Keep this page open...", true);
+        ? "Scheduling " + targetNames(state.metaConnected) + " together..."
+        : "Publishing to " + targetNames(state.metaConnected) + " together. Keep this page open...", true);
       var guardTimer = null;
       releasePostGuard = function () {
         if (guardTimer) clearTimeout(guardTimer);
@@ -940,7 +971,7 @@ if (typeof document !== "undefined") {
         $("btn-publish").disabled = false; $("btn-schedule").disabled = false;
         var approveBtn2 = $("btn-gate-approve-post");
         if (approveBtn2) approveBtn2.disabled = false;
-        $("btn-publish").textContent = "Publish to both";
+         $("btn-publish").textContent = publishButtonLabel(state.metaConnected);
       };
       guardTimer = setTimeout(releasePost, 300000);
       if (state.tiktok && state.youtube === state.tiktok && (state.tiktokProof || state.youtubeProof)) {
@@ -1015,7 +1046,7 @@ if (typeof document !== "undefined") {
       if (errors0.length) { setMsg($("msg-post"), errors0[0], false);
         releasePost(); return; }
       setMsg($("msg-post"),
-        mode === "schedule" ? "Approval received. Scheduling YouTube and TikTok together..." : "Approval received. Preparing YouTube and TikTok together...", true);
+        mode === "schedule" ? "Approval received. Scheduling " + targetNames(state.metaConnected) + " together..." : "Approval received. Preparing " + targetNames(state.metaConnected) + " together...", true);
       var targets = publishTargets(state.direction, state.metaConnected);
       // Prepare both first: if either platform refuses (permission,
       // privacy, plan), nothing is uploaded to either one.
@@ -1053,7 +1084,7 @@ if (typeof document !== "undefined") {
                 loadPostings();
                 $("input-confirm").checked = false; gateApproval = null;
                 if (res.j && res.j.ok) {
-                  setMsg($("msg-post"), "Scheduled both together for " +
+                  setMsg($("msg-post"), "Scheduled together for " +
                     new Date($("input-schedule-time").value).toLocaleString() +
                     " with the same title and caption. Your video is stored in your Google Drive and will publish automatically at that time.", true);
                 } else {
@@ -1070,7 +1101,7 @@ if (typeof document !== "undefined") {
               });
           }
           setMsg($("msg-post"),
-            "Approved. Publishing to YouTube and TikTok at the same time. Keep this page open...", true);
+            "Approved. Publishing to " + targetNames(state.metaConnected) + " at the same time. Keep this page open...", true);
           // One upload at a time from the same gallery file: sending
           // the same large file to both platforms in parallel from a
           // phone saturates the connection and both fail to fetch.
@@ -1146,7 +1177,7 @@ if (typeof document !== "undefined") {
         time: habit.defaults.time || "" };
       saveHabit(); renderHabit();
       setMsg($("msg-post"), (allOk
-        ? "Done. Published to both together. "
+        ? "Done. Published together. "
         : "Partly done — check each platform. ") + parts.join(" · ") +
         ". AI label " + (draft.isAi ? "on." : "off."), allOk);
       releasePost();
@@ -1160,6 +1191,7 @@ if (typeof document !== "undefined") {
       preview.removeAttribute("src");
       preview.hidden = true;
       $("video-meta").hidden = true;
+      var specEl = $("video-spec-note"); if (specEl) specEl.hidden = true;
       $("btn-remove-video").hidden = true;
       renderDirect();
     }
@@ -1197,6 +1229,9 @@ if (typeof document !== "undefined") {
       preview.onloadedmetadata = function () {
         if (selectedVideo) selectedVideo.duration = preview.duration;
         showVideoMeta();
+        var spec = $("video-spec-note");
+        if (spec) { var note = videoSpecNote(preview.duration, preview.videoWidth, preview.videoHeight);
+          spec.textContent = note; spec.hidden = !note; }
       };
       if (!aiManual) autoCheckAiFile(file);
       renderDirect();
