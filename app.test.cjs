@@ -119,14 +119,12 @@ test("direction switcher labels both ways", () => {
 });
 test("reverse post entry is honest, no fake live claim", () => {
   const s = connected(); s.direction = "tiktok-to-youtube";
-  const video = { source: "tiktok", name: "TikTok video 123456789",
-    tiktokUrl: "https://www.tiktok.com/@beastmodeasia/video/123456789" };
-  const r = app.createPost(s, draft({ video }), "publish");
+  const r = app.createPost(s, draft({ targets: ["youtube"] }), "publish");
   assert.equal(r.ok, true);
   assert.equal(r.entry.direction, "tiktok-to-youtube");
   assert.match(r.entry.note, /real platform upload/);
-  assert.notEqual(app.gateBindingKey(s, draft({ video })),
-    app.gateBindingKey(connected(), draft({ video })));
+  assert.notEqual(app.gateBindingKey(s, draft({ targets: ["youtube"] })),
+    app.gateBindingKey(connected(), draft()));
 });
 
 test("plan lock and habit streak/queue reminder", () => {
@@ -305,9 +303,9 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
   assert.match(css, /\.header-inner\{flex-wrap:nowrap!important/);
   assert.doesNotMatch(html, /hero-card/);
   assert.match(html, /id="btn-do-add-device" aria-pressed="false" disabled/);
-  assert.match(html, /id="post-to-platform">YouTube \+ TikTok/);
+  assert.match(html, /id="post-to-platform">Select a connected platform/);
   assert.doesNotMatch(html, /id="state-youtube"|id="state-tiktok"|direction-note|composer-note|ai-note/);
-  assert.match(html, /Publish at the same time to/);
+  assert.match(html, /Select platforms to publish to/);
   assert.match(src, /state\.direction = DIRECTION_BOTH;/);
   assert.match(css, /\.postings-table\{min-width:0;table-layout:fixed/);
 });
@@ -315,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=62/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=63/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -383,7 +381,7 @@ test("gallery once, both together, no server storage, Meta pending honest", () =
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.match(html, /Choose video from gallery/);
   assert.match(html, /id="input-gallery-video" type="file" accept="video\/\*"/);
-  assert.match(html, /Publish to both/);
+  assert.match(html, /id="btn-publish" disabled>Publish</);
   assert.match(html, /id="platform-facebook" disabled/);
   assert.match(html, /id="platform-instagram" disabled/);
   assert.match(html, /Meta approval pending/);
@@ -607,23 +605,23 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
     assert.match(terms, new RegExp(platform));
     assert.match(privacy, new RegExp(platform));
   }
-  assert.match(terms, /same title and the same caption on every platform/);
+  assert.match(terms, /same title and the same caption on every selected platform/);
   assert.match(terms, /Facebook and Instagram publishing opens only after Meta App Review/);
   assert.match(privacy, /One Facebook login connects your Page and its linked Instagram/);
   assert.match(privacy, /Apps and Websites/);
   const html = read("index.html");
   assert.match(html, /id="btn-schedule"/); assert.match(html, /id="input-schedule-time"/);
-  assert.match(html, /Publish at the same time to/);
+  assert.match(html, /Select platforms to publish to/);
   assert.match(html, /Extra handle \+\$5\/month each/);
   assert.match(html, /<h3>Extra handle<\/h3><p>\+\$5\/month each\. Billing code ready\./);
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=62/);
+  assert.match(html, /app.min.js\?v=63/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v58/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=62/);
+  assert.match(sw, /crosspost96-pwa-v59/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=63/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
-  assert.match(src, /Publishing to " \+ targetNames\(state\.metaConnected\) \+ " at the same time/);
+  assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
 });
 
 test("tiktok creator settings: privacy manual, toggles, branded disclosure", () => {
@@ -828,7 +826,7 @@ test("composer, dashboard and pricing hidden until device added", () => {
   assert.match(html, /id="publish" hidden/);
   assert.match(html, /id="pricing" hidden/);
   assert.match(html, /id="dashboard" hidden/);
-  assert.match(src, /var deviceReady = !!\(bothLinked && deviceOn\);/);
+  assert.match(src, /var deviceReady = !!\(anyLinked && deviceOn\);/);
   assert.match(src, /pub\.hidden = !deviceReady/);
   assert.match(src, /pr\.hidden = !deviceReady/);
   assert.match(src, /dash\.hidden = !deviceReady/);
@@ -851,4 +849,25 @@ test("composer 4-platform completeness: FB/IG settings, labels, video spec", () 
   const ids = ["tiktok-settings","youtube-settings","facebook-settings","instagram-settings","input-schedule-time"];
   const pos = ids.map((id) => html.indexOf('id="' + id + '"'));
   assert.deepEqual(pos, [...pos].sort((a, b) => a - b), "platform settings order");
+});
+
+test("subset: missing platform never blocks rest; deselect works", () => {
+  const only = app.createState(); app.connect(only, "tiktok", "@solohandle");
+  assert.deepEqual(app.connectedPlatforms(only), ["tiktok"]);
+  assert.deepEqual(app.selectedPlatforms(only), ["tiktok"]);
+  assert.equal(app.publishButtonLabel(false, only), "Publish to TikTok");
+  assert.deepEqual(app.publishErrors(only, draft({ targets: ["tiktok"] })), []);
+  const three = connected();
+  three.metaConnected = true; three.instagramHandle = "beastmodeasia";
+  three.selected.youtube = false;
+  assert.deepEqual(app.selectedPlatforms(three), ["tiktok", "facebook", "instagram"]);
+  assert.equal(app.scheduleButtonLabel(true, three),
+    "Schedule TikTok, Facebook and Instagram");
+  three.selected = { youtube: false, tiktok: false, facebook: false, instagram: false };
+  assert.match(app.publishErrors(three, draft({ targets: [] })).join(" "),
+    /Select at least one/);
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(src, /chip\.addEventListener\("change"/);
+  assert.match(src, /panel\.hidden = selectedPlatforms\(state\)\.indexOf\(name\) < 0/);
 });

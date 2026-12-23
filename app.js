@@ -30,22 +30,61 @@ function normalizeDirection(raw) {
 }
 // Sultan (2026-12-23): choose once from the gallery, publish to
 // YouTube and TikTok together, like Facebook and Instagram.
-function publishTargets(direction, metaConnected) {
+var PLATFORMS = ["youtube", "tiktok", "facebook", "instagram"];
+var PLATFORM_NAMES = { youtube: "YouTube", tiktok: "TikTok",
+  facebook: "Facebook", instagram: "Instagram" };
+// Sultan (2026-12-23): one composer; each platform selects/deselects
+// separately. A missing account never blocks the rest: post to the
+// connected + selected platforms only, same schedule for selected.
+function connectedPlatforms(state) {
+  var out = [];
+  if (state && state.youtube) out.push("youtube");
+  if (state && state.tiktok) out.push("tiktok");
+  if (state && state.metaConnected) out.push("facebook");
+  if (state && state.metaConnected && state.instagramHandle) out.push("instagram");
+  return out;
+}
+function selectedPlatforms(state) {
+  var sel = (state && state.selected) || {};
+  return connectedPlatforms(state).filter(function (name) {
+    return sel[name] !== false; });
+}
+function primaryHandle(state) {
+  return (state && (state.youtube || state.tiktok ||
+    state.instagramHandle)) || null;
+}
+function platformDirection(name) {
+  return name === "youtube" ? DIRECTION_TT_YT
+    : name === "tiktok" ? DIRECTION_YT_TT : name;
+}
+function publishTargets(direction, metaConnected, state) {
+  if (state) return selectedPlatforms(state).map(platformDirection);
   var targets = normalizeDirection(direction) === DIRECTION_BOTH
     ? [DIRECTION_YT_TT, DIRECTION_TT_YT] : [normalizeDirection(direction)];
-  // Facebook + Instagram join the same-time publish only after the
-  // Meta connect succeeds (approval pending until then).
   if (metaConnected && normalizeDirection(direction) === DIRECTION_BOTH)
     targets = targets.concat(["facebook", "instagram"]);
   return targets;
 }
-function targetNames(metaConnected) {
+function targetNamesFor(list) {
+  var names = (list || []).map(function (n) { return PLATFORM_NAMES[n] || n; });
+  if (!names.length) return "no platform selected";
+  if (names.length === 1) return names[0];
+  return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+}
+function targetNames(metaConnected, state) {
+  if (state) return targetNamesFor(selectedPlatforms(state));
   return metaConnected ? "YouTube, TikTok, Facebook and Instagram" : "YouTube and TikTok";
 }
-function publishButtonLabel(metaConnected) {
+function publishButtonLabel(metaConnected, state) {
+  var list = state ? selectedPlatforms(state) : null;
+  if (list) return list.length ? "Publish to " + targetNamesFor(list)
+    : "Select a platform";
   return metaConnected ? "Publish to all 4" : "Publish to both";
 }
-function scheduleButtonLabel(metaConnected) {
+function scheduleButtonLabel(metaConnected, state) {
+  var list = state ? selectedPlatforms(state) : null;
+  if (list) return list.length ? "Schedule " + targetNamesFor(list)
+    : "Select a platform";
   return metaConnected ? "Schedule all 4" : "Schedule both";
 }
 function videoSpecNote(duration, width, height) {
@@ -97,7 +136,9 @@ function parseTikTokVideoUrl(raw) {
   return m ? m[1] : null;
 }
 function createState() {
-  return { youtube: null, tiktok: null, posts: [], direction: DIRECTION_BOTH };
+  return { youtube: null, tiktok: null, posts: [], direction: DIRECTION_BOTH,
+    metaConnected: false, facebookPage: "", instagramHandle: "",
+    selected: { youtube: true, tiktok: true, facebook: true, instagram: true } };
 }
 
 function sameHandle(state) {
@@ -206,25 +247,34 @@ function tiktokSettingsErrors(settings, creator, durationSec) {
 }
 function publishErrors(state, draft) {
   var errors = [];
-  if (!state.youtube) errors.push("Connect YouTube first.");
-  if (!state.tiktok) errors.push("Connect TikTok first.");
+  var targets = (draft && Array.isArray(draft.targets))
+    ? draft.targets : selectedPlatforms(state);
+  if (!connectedPlatforms(state).length)
+    errors.push("Connect at least one platform account first.");
+  else if (!targets.length)
+    errors.push("Select at least one connected platform to post to.");
+  targets.forEach(function (name) {
+    if (connectedPlatforms(state).indexOf(name) < 0)
+      errors.push(PLATFORM_NAMES[name] + " is not connected. Deselect it or connect it first.");
+  });
   if (state.youtube && state.tiktok && state.youtube !== state.tiktok) {
     errors.push("Handles do not match: YouTube @" + state.youtube +
       " vs TikTok @" + state.tiktok + ". Posting blocked.");
   }
+  if (state.instagramHandle && primaryHandle(state) &&
+      state.instagramHandle !== primaryHandle(state) &&
+      (state.youtube || state.tiktok)) {
+    errors.push("Handles do not match: Instagram @" + state.instagramHandle +
+      " vs @" + primaryHandle(state) + ". Posting blocked.");
+  }
   if (!draft || !hasSelectedVideo(draft.video)) {
-    errors.push(normalizeDirection(state && state.direction) === DIRECTION_BOTH
-      ? "Choose a video from your gallery first."
-      : normalizeDirection(state && state.direction) === DIRECTION_TT_YT
-      ? "Select a video first: one of your TikTok videos."
-      : "Select a video first: one of your YouTube Shorts.");
+    errors.push("Choose a video from your gallery first.");
   }
-  if (normalizeDirection(state && state.direction) === DIRECTION_BOTH &&
-      draft && hasSelectedVideo(draft.video) &&
+  if (draft && hasSelectedVideo(draft.video) &&
       !(draft.video && draft.video.file)) {
-    errors.push("Choose the video from your gallery so it can publish to both.");
+    errors.push("Choose the video from your gallery so it can publish to the selected platforms.");
   }
-  if (normalizeDirection(state && state.direction) !== DIRECTION_YT_TT &&
+  if (targets.indexOf("youtube") >= 0 &&
       draft && draft.youtubePrivacy !== "public" &&
       draft.youtubePrivacy !== "private") {
     errors.push("Select who can watch this video on YouTube (Public or Private).");
@@ -234,7 +284,7 @@ function publishErrors(state, draft) {
   if (!draft || typeof draft.isAi !== "boolean") {
     errors.push("Declare if this video is AI: Yes (label on) or No (no label).");
   }
-  if (normalizeDirection(state && state.direction) !== DIRECTION_TT_YT && draft) {
+  if (targets.indexOf("tiktok") >= 0 && draft) {
     errors = errors.concat(tiktokSettingsErrors(draft.tiktokSettings,
       draft.creatorInfo, draft.video && draft.video.duration));
   }
@@ -255,7 +305,7 @@ function createPost(state, draft, mode) {
     direction: meta.direction, source: meta.source, destination: meta.destination,
     title: text.title,
     caption: text.caption,
-    handle: state.tiktok,
+    handle: primaryHandle(state),
     videoName: draft.video.name || draft.video.youtubeUrl || draft.video.tiktokUrl,
     videoSource: draft.video.source || "file",
     youtubeUrl: draft.video.youtubeUrl || "",
@@ -323,7 +373,8 @@ function gateBindingKey(state, draft) {
   if (!state || !draft) return "";
   var video = draft.video || {};
   var text = trimmedDraftText(state.direction, draft.title, draft.caption);
-  return [normalizeDirection(state.direction), state.tiktok || "",
+  return [normalizeDirection(state.direction), primaryHandle(state) || "",
+    (draft.targets || selectedPlatforms(state)).join(","),
     video.youtubeUrl || video.tiktokUrl || video.name || "",
     text.title, text.caption,
     draft.isAi === true ? "ai" : draft.isAi === false ? "not-ai" : "undeclared",
@@ -500,6 +551,7 @@ if (typeof module !== "undefined" && module.exports) {
     parseTikTokVideoUrl: parseTikTokVideoUrl,
     DIRECTION_YT_TT: DIRECTION_YT_TT, DIRECTION_TT_YT: DIRECTION_TT_YT,
     DIRECTION_BOTH: DIRECTION_BOTH, publishTargets: publishTargets, targetNames: targetNames, publishButtonLabel: publishButtonLabel, scheduleButtonLabel: scheduleButtonLabel, videoSpecNote: videoSpecNote,
+    PLATFORMS: PLATFORMS, connectedPlatforms: connectedPlatforms, selectedPlatforms: selectedPlatforms, primaryHandle: primaryHandle, targetNamesFor: targetNamesFor,
     destinationName: destinationName,
     PLAN: PLAN, daysLeft: daysLeft, planSummary: planSummary,
     streakCount: streakCount, habitReminder: habitReminder, postingRow: postingRow,
@@ -535,6 +587,10 @@ if (typeof document !== "undefined") {
       state.metaConnected = saved.metaConnected === true;
       state.facebookPage = saved.facebookPage || "";
       state.instagramHandle = saved.instagramHandle || "";
+      state.metaProof = saved.metaProof || "";
+      if (saved.selected && typeof saved.selected === "object")
+        PLATFORMS.forEach(function (n) {
+          if (typeof saved.selected[n] === "boolean") state.selected[n] = saved.selected[n]; });
     } catch (e) { /* demo state is optional */ }
 
     function $(id) { return document.getElementById(id); }
@@ -567,6 +623,7 @@ if (typeof document !== "undefined") {
       state.metaConnected = true;
       state.facebookPage = params.get("facebook_page") || "";
       state.instagramHandle = params.get("instagram_handle") || "";
+      if (params.get("connect_proof")) state.metaProof = params.get("connect_proof");
     }
     var metaError = params.get("meta_error") || "";
     var habit = { days: [], queue: [], defaults: {} };
@@ -591,7 +648,7 @@ if (typeof document !== "undefined") {
     function save() {
       try {
         localStorage.setItem("crosspost96-demo",
-          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted, youtubeProof: state.youtubeProof || "", tiktokProof: state.tiktokProof || "", metaConnected: !!state.metaConnected, facebookPage: state.facebookPage || "", instagramHandle: state.instagramHandle || "" }));
+          JSON.stringify({ youtube: state.youtube, youtubeTitle: state.youtubeTitle || "", youtubeChannelId: state.youtubeChannelId || "", tiktok: state.tiktok, direction: state.direction, tiktokScopes: state.tiktokScopes || "", youtubeUploadGranted: !!state.youtubeUploadGranted, youtubeProof: state.youtubeProof || "", tiktokProof: state.tiktokProof || "", metaConnected: !!state.metaConnected, facebookPage: state.facebookPage || "", instagramHandle: state.instagramHandle || "", metaProof: state.metaProof || "", selected: state.selected }));
       } catch (e) { /* ignore */ }
     }
     var toastTimers = {};
@@ -619,7 +676,7 @@ if (typeof document !== "undefined") {
       showToast(text, ok);
     }
     function proofHeaders() {
-      var proof = state.tiktokProof || state.youtubeProof || "";
+      var proof = state.tiktokProof || state.youtubeProof || state.metaProof || "";
       return proof ? { Authorization: "Bearer " + proof } : {};
     }
     // A hung request must never leave Publish dead and silent: every
@@ -662,8 +719,7 @@ if (typeof document !== "undefined") {
     }
     function renderCreatorInfo() {
       var panel = $("tiktok-settings"); if (!panel) return;
-      var show = normalizeDirection(state.direction) !== DIRECTION_TT_YT &&
-        !!(state.youtube && state.tiktok && state.youtube === state.tiktok);
+      var show = selectedPlatforms(state).indexOf("tiktok") >= 0;
       panel.hidden = !show;
       if (!show) return;
       var ready = !!creatorInfo;
@@ -706,8 +762,8 @@ if (typeof document !== "undefined") {
     }
     var creatorRetries = 0;
     function loadCreatorInfo() {
-      if (creatorLoading || creatorInfo || !state.tiktok || state.youtube !== state.tiktok ||
-          normalizeDirection(state.direction) === DIRECTION_TT_YT) {
+      if (creatorLoading || creatorInfo || !state.tiktok ||
+          selectedPlatforms(state).indexOf("tiktok") < 0) {
         renderCreatorInfo(); return;
       }
       creatorLoading = true; renderCreatorInfo();
@@ -751,15 +807,24 @@ if (typeof document !== "undefined") {
         state.metaConnected ? (state.facebookPage || "Connected") : "Meta approval pending");
       setStep("status-step-instagram", !!state.metaConnected,
         state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending");
-      ["platform-facebook", "platform-instagram"].forEach(function (id) {
-        var chip = $(id); if (!chip) return;
-        chip.disabled = !state.metaConnected;
-        chip.checked = !!state.metaConnected;
+      var connected = connectedPlatforms(state);
+      PLATFORMS.forEach(function (name) {
+        var chip = $("platform-" + name); if (!chip) return;
+        var isConnected = connected.indexOf(name) >= 0;
+        chip.disabled = !isConnected;
+        chip.checked = isConnected && state.selected[name] !== false;
         var label = chip.closest("label");
-        if (label) { label.classList.toggle("is-pending", !state.metaConnected);
+        if (label) { label.classList.toggle("is-pending", !isConnected);
           var note = label.querySelector(".platform-note");
-          if (note) note.textContent = state.metaConnected ? "Connected" : "Meta approval pending"; }
+          if (note) note.textContent = isConnected ? "Connected"
+            : (name === "facebook" || name === "instagram")
+              ? (state.metaConnected ? "Not linked" : "Meta approval pending")
+              : "Not connected"; }
+        var panel = $(name + "-settings");
+        if (panel && name !== "tiktok")
+          panel.hidden = selectedPlatforms(state).indexOf(name) < 0;
       });
+      renderCreatorInfo();
       var fbAcc = $("facebook-account"), igAcc = $("instagram-account");
       if (fbAcc) fbAcc.textContent = state.metaConnected ? (state.facebookPage || "Facebook Page") : "Meta approval pending";
       if (igAcc) igAcc.textContent = state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending";
@@ -767,28 +832,29 @@ if (typeof document !== "undefined") {
       if (fbSt) fbSt.textContent = state.metaConnected ? "Connected" : "Not connected";
       if (igSt) igSt.textContent = state.metaConnected ? "Connected" : "Not connected";
       var ctl = $("composer-targets-label");
-      if (ctl) ctl.textContent = "Post to " + targetNames(state.metaConnected) + " together";
+      if (ctl) ctl.textContent = "Post to " + targetNamesFor(selectedPlatforms(state)) + " together";
       var pubBtn = $("btn-publish"), schBtn = $("btn-schedule");
-      if (pubBtn && !postInFlight) pubBtn.textContent = publishButtonLabel(state.metaConnected);
-      if (schBtn && !postInFlight) schBtn.textContent = scheduleButtonLabel(state.metaConnected);
+      if (pubBtn && !postInFlight) pubBtn.textContent = publishButtonLabel(state.metaConnected, state);
+      if (schBtn && !postInFlight) schBtn.textContent = scheduleButtonLabel(state.metaConnected, state);
       var sn = $("schedule-note");
       if (sn) { var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
-        sn.textContent = "One schedule for all" + (tz ? " (" + tz + " time)" : "") + ". Video stored in your Google Drive, published automatically at that time."; }
+        sn.textContent = "One schedule for selected platforms" + (tz ? " (" + tz + " time)" : "") + ". Video stored in your Google Drive, published automatically at that time."; }
       var fbBtn = $("btn-do-connect-facebook");
       if (fbBtn) fbBtn.textContent = state.metaConnected
         ? "Facebook + Instagram connected" : "Connect Facebook + Instagram";
-      var bothLinked = !!(state.youtube && state.tiktok && state.youtube === state.tiktok);
+      var anyLinked = connectedPlatforms(state).length > 0;
       var deviceOn = $("btn-do-add-device") && $("btn-do-add-device").classList.contains("is-on");
-      setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (bothLinked ? "Ready" : "Waiting"));
-      var addBtn = $("btn-do-add-device"); if (addBtn) addBtn.disabled = !bothLinked && !deviceOn;
+      setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (anyLinked ? "Ready" : "Waiting"));
+      var addBtn = $("btn-do-add-device"); if (addBtn) addBtn.disabled = !anyLinked && !deviceOn;
       // Sultan: composer + dashboard + pricing show only after device is added.
-      var deviceReady = !!(bothLinked && deviceOn);
+      var deviceReady = !!(anyLinked && deviceOn);
       var pub = $("publish"); if (pub) pub.hidden = !deviceReady;
       var pr = $("pricing"); if (pr) pr.hidden = !deviceReady;
       var dash = $("dashboard"); if (dash) dash.hidden = !deviceReady;
       var ready = deviceReady;
       var cc = $("composer-controls"); if (cc) cc.hidden = !ready;
-      var cn = $("composer-locked-note"); if (cn) cn.hidden = ready;
+      var cn = $("composer-locked-note"); if (cn) { cn.hidden = ready;
+        cn.textContent = "Connect at least one platform, same handle, add device to unlock."; }
       ["input-gallery-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","input-title","input-caption","input-confirm","select-yt-privacy","input-schedule-time","btn-schedule"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
       var ytState = $("youtube-connect-state");
       if (ytState) ytState.textContent = state.youtube
@@ -797,7 +863,7 @@ if (typeof document !== "undefined") {
       var ttState = $("tiktok-connect-state");
       if (ttState) ttState.textContent = state.tiktok
         ? "Connected @" + state.tiktok + " - same handle checked."
-        : "Must match your YouTube handle exactly.";
+        : "Same handle as your other connected accounts.";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -810,7 +876,7 @@ if (typeof document !== "undefined") {
         banner.hidden = true;
       }
       save();
-      var loggedIn = !!(state.youtube || state.tiktok);
+      var loggedIn = connectedPlatforms(state).length > 0;
       ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
     function updateTextCounters() {
@@ -826,10 +892,14 @@ if (typeof document !== "undefined") {
     }
     function applyDirection() {
       state.direction = DIRECTION_BOTH;
-      var dest = $("post-to-platform"); if (dest) dest.textContent = targetNames(state.metaConnected).replace(/, /g, " + ").replace(" and ", " + ");
+      var dest = $("post-to-platform"); if (dest) dest.textContent =
+        selectedPlatforms(state).length
+          ? targetNamesFor(selectedPlatforms(state)).replace(/, /g, " + ").replace(" and ", " + ")
+          : "Select a connected platform";
       var destState = $("state-destination");
-      if (destState) destState.textContent = (state.youtube && state.tiktok &&
-        state.youtube === state.tiktok) ? "@" + state.tiktok + " connected" : "Not connected";
+      if (destState) destState.textContent = primaryHandle(state)
+        ? "@" + primaryHandle(state) + " · " + connectedPlatforms(state).length + " connected"
+        : "Not connected";
       updateTextCounters();
       renderCreatorInfo();
       save();
@@ -937,7 +1007,7 @@ if (typeof document !== "undefined") {
       if (mode === "schedule") {
         var when = Date.parse(($("input-schedule-time") || {}).value || "");
         if (!when || when <= Date.now()) {
-          setMsg($("msg-post"), "Schedule needs a future date and time. One schedule applies to all platforms.", false);
+          setMsg($("msg-post"), "Schedule needs a future date and time. One schedule applies to selected platforms.", false);
           var whenEl = $("input-schedule-time");
           if (whenEl) whenEl.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
@@ -962,8 +1032,8 @@ if (typeof document !== "undefined") {
       if (approveBtn) approveBtn.disabled = true;
       $("btn-publish").textContent = mode === "schedule" ? "Scheduling..." : "Publishing...";
       setMsg($("msg-post"), mode === "schedule"
-        ? "Scheduling " + targetNames(state.metaConnected) + " together..."
-        : "Publishing to " + targetNames(state.metaConnected) + " together. Keep this page open...", true);
+        ? "Scheduling " + targetNames(state.metaConnected, state) + " together..."
+        : "Publishing to " + targetNames(state.metaConnected, state) + " together. Keep this page open...", true);
       var guardTimer = null;
       releasePostGuard = function () {
         if (guardTimer) clearTimeout(guardTimer);
@@ -971,13 +1041,13 @@ if (typeof document !== "undefined") {
         $("btn-publish").disabled = false; $("btn-schedule").disabled = false;
         var approveBtn2 = $("btn-gate-approve-post");
         if (approveBtn2) approveBtn2.disabled = false;
-         $("btn-publish").textContent = publishButtonLabel(state.metaConnected);
+         $("btn-publish").textContent = publishButtonLabel(state.metaConnected, state);
       };
       guardTimer = setTimeout(releasePost, 300000);
-      if (state.tiktok && state.youtube === state.tiktok && (state.tiktokProof || state.youtubeProof)) {
+      if (primaryHandle(state) && proofHeaders().Authorization) {
         fetchWithTimeout(GATE_API + "/plan/check", { method: "POST",
           headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-          body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
+          body: JSON.stringify({ device_id: api96.deviceId, handle: primaryHandle(state),
             direction: DIRECTION_TT_YT, mode: mode }) }, 8000)
           .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
           .then(function (res) {
@@ -998,8 +1068,13 @@ if (typeof document !== "undefined") {
     function prepareOne(direction, draft, mode) {
       return fetchWithTimeout(GATE_API + "/post/prepare", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-        body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
-          direction: direction, destination: (direction === "facebook" || direction === "instagram") ? direction : undefined, title: draft.title, caption: draft.caption,
+        body: JSON.stringify({ youtube_handle: state.youtube || undefined,
+          tiktok_handle: state.tiktok || undefined,
+          instagram_handle: state.instagramHandle || undefined,
+          handle: primaryHandle(state),
+          direction: direction,
+          destination: direction === DIRECTION_TT_YT ? "youtube"
+            : direction === DIRECTION_YT_TT ? "tiktok" : direction, title: draft.title, caption: draft.caption,
           is_ai: draft.isAi === true,
           youtube_url: "", tiktok_url: "",
           source_url: draft.video && draft.video.name ? "file:" + draft.video.name : "",
@@ -1011,8 +1086,10 @@ if (typeof document !== "undefined") {
             : undefined,
           tiktok_settings: direction === DIRECTION_YT_TT ? (draft.tiktokSettings || null) : null,
           duration_sec: (draft.video && draft.video.duration) || null,
-          gate96_approval_token: direction === DIRECTION_YT_TT &&
-            draft.gateApproved && gateApproval ? gateApproval.token : undefined }) }, 25000)
+          gate96_approval_token: draft.gateApproved && gateApproval &&
+            gateApproval.platform === (direction === DIRECTION_TT_YT ? "youtube"
+              : direction === DIRECTION_YT_TT ? "tiktok" : direction)
+            ? gateApproval.token : undefined }) }, 25000)
         .then(function (r) { return r.json().catch(function () { return {}; })
           .then(function (j) { return { status: r.status, j: j }; }); });
     }
@@ -1046,8 +1123,8 @@ if (typeof document !== "undefined") {
       if (errors0.length) { setMsg($("msg-post"), errors0[0], false);
         releasePost(); return; }
       setMsg($("msg-post"),
-        mode === "schedule" ? "Approval received. Scheduling " + targetNames(state.metaConnected) + " together..." : "Approval received. Preparing " + targetNames(state.metaConnected) + " together...", true);
-      var targets = publishTargets(state.direction, state.metaConnected);
+        mode === "schedule" ? "Approval received. Scheduling " + targetNames(state.metaConnected, state) + " together..." : "Approval received. Preparing " + targetNames(state.metaConnected, state) + " together...", true);
+      var targets = (draft.targets || selectedPlatforms(state)).map(platformDirection);
       // Prepare both first: if either platform refuses (permission,
       // privacy, plan), nothing is uploaded to either one.
       Promise.all(targets.map(function (d) { return prepareOne(d, draft, mode); }))
@@ -1086,6 +1163,7 @@ if (typeof document !== "undefined") {
                 if (res.j && res.j.ok) {
                   setMsg($("msg-post"), "Scheduled together for " +
                     new Date($("input-schedule-time").value).toLocaleString() +
+                    " to " + targetNamesFor(draft.targets || selectedPlatforms(state)) +
                     " with the same title and caption. Your video is stored in your Google Drive and will publish automatically at that time.", true);
                 } else {
                   setMsg($("msg-post"), "Drive storage failed: " +
@@ -1101,7 +1179,7 @@ if (typeof document !== "undefined") {
               });
           }
           setMsg($("msg-post"),
-            "Approved. Publishing to " + targetNames(state.metaConnected) + " at the same time. Keep this page open...", true);
+            "Approved. Publishing to " + targetNames(state.metaConnected, state) + " at the same time. Keep this page open...", true);
           // One upload at a time from the same gallery file: sending
           // the same large file to both platforms in parallel from a
           // phone saturates the connection and both fail to fetch.
@@ -1145,7 +1223,7 @@ if (typeof document !== "undefined") {
           : res.state === "processing" ? "Processing" : "Failed";
         var body = document.createElement("div");
         var title = document.createElement("strong");
-        title.textContent = draft.title + " (Gallery → " + res.dest + ") → @" + state.tiktok;
+        title.textContent = draft.title + " (Gallery → " + res.dest + ") → @" + primaryHandle(state);
         var detail = document.createElement("p");
         var outcome = res.state === "published"
           ? ((res.j.youtube_url || (res.j.publish_id ? "TikTok publish ID " + res.j.publish_id : "Published")) +
@@ -1177,7 +1255,7 @@ if (typeof document !== "undefined") {
         time: habit.defaults.time || "" };
       saveHabit(); renderHabit();
       setMsg($("msg-post"), (allOk
-        ? "Done. Published together. "
+        ? "Done. Published to selected platforms. "
         : "Partly done — check each platform. ") + parts.join(" · ") +
         ". AI label " + (draft.isAi ? "on." : "off."), allOk);
       releasePost();
@@ -1236,7 +1314,7 @@ if (typeof document !== "undefined") {
       if (!aiManual) autoCheckAiFile(file);
       renderDirect();
       setMsg($("msg-post"), "Video ready: " + file.name +
-        ". It will publish to YouTube and TikTok together and is not stored on CrossPost96. Check title, caption and AI answer, tick confirmation and tap Publish to both.", true);
+        ". It will publish to the selected platforms together and is not stored on CrossPost96. Check title, caption and AI answer, tick confirmation and tap Publish.", true);
     }
     $("btn-remove-video").addEventListener("click", function () { clearVideo(); resetAiCheck(); });
     $("input-gallery-video").addEventListener("change", function () {
@@ -1263,19 +1341,16 @@ if (typeof document !== "undefined") {
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/google/start";
     });
     $("btn-do-connect-tiktok").addEventListener("click", function () {
-      // Real TikTok Login Kit (sandbox first): YouTube ownership must be
-      // Google-confirmed first; the server enforces the same handle.
-      if (!state.youtube) {
-        setMsg($("msg-tiktok"), "Connect YouTube first (Google sign-in confirms your handle), then connect TikTok with the exact same handle.", false);
-        openPanel("youtube"); return;
-      }
-      setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
-      window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
+      // TikTok connects alone too; if another account is connected,
+      // the server enforces the exact same handle.
+      setMsg($("msg-tiktok"), "Opening TikTok sign-in...", true);
+      window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start" +
+        (primaryHandle(state) ? "?youtube_handle=" + encodeURIComponent(primaryHandle(state)) : "");
     });
     function startCheckout(extraHandles) {
       fetchWithTimeout(GATE_API + "/billing/checkout", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-        body: JSON.stringify({ handle: state.tiktok, extra_handles: extraHandles }) }, 15000)
+        body: JSON.stringify({ handle: primaryHandle(state), extra_handles: extraHandles }) }, 15000)
         .then(function (r) { return r.json().catch(function () { return {}; })
           .then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
@@ -1291,10 +1366,10 @@ if (typeof document !== "undefined") {
     var checkoutExtraBtn = $("btn-checkout-extra");
     if (checkoutExtraBtn) checkoutExtraBtn.addEventListener("click", function () { startCheckout(1); });
     $("btn-do-connect-facebook").addEventListener("click", function () {
-      if (!state.tiktok) { setMsg($("msg-facebook") || $("msg-post"),
-        "Connect YouTube and TikTok first, then Facebook + Instagram with the exact same handle.", false); return; }
-      window.location.href = GATE_API + "/auth/meta/start?youtube_handle=" +
-        encodeURIComponent(state.tiktok);
+      // Facebook + Instagram connect alone too; same handle enforced
+      // against any already-connected account.
+      window.location.href = GATE_API + "/auth/meta/start" +
+        (primaryHandle(state) ? "?handle=" + encodeURIComponent(primaryHandle(state)) : "");
     });
     if (params.get("tiktok_connected") === "1" && state.tiktok) {
       $("panel-tiktok").hidden = false; $("panel-device").hidden = false;
@@ -1305,6 +1380,14 @@ if (typeof document !== "undefined") {
       (state.instagramHandle ? " + @" + state.instagramHandle : "") +
       " (same-handle check passed on the server).", true);
     }
+    PLATFORMS.forEach(function (name) {
+      var chip = $("platform-" + name); if (!chip) return;
+      chip.addEventListener("change", function () {
+        state.selected[name] = chip.checked;
+        invalidateDraft(); save(); refresh(); applyDirection();
+        if (name === "tiktok" && chip.checked) loadCreatorInfo();
+      });
+    });
     $("btn-publish").addEventListener("click", function () { doPost("publish"); });
     $("btn-schedule").addEventListener("click", function () { doPost("schedule"); });
     $("input-schedule-time").addEventListener("input", invalidateDraft);
@@ -1486,8 +1569,12 @@ if (typeof document !== "undefined") {
       if (!api96.deviceId || !api96.session) return;
       fetch(GATE_API + "/security96/assign", { method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ youtube_handle: state.youtube, tiktok_handle: state.tiktok,
-          direction: DIRECTION_YT_TT,
+        body: JSON.stringify({ youtube_handle: state.youtube || undefined,
+          tiktok_handle: state.tiktok || undefined,
+          instagram_handle: state.instagramHandle || undefined,
+          handle: primaryHandle(state),
+          destination: (selectedPlatforms(state)[0] || "tiktok"),
+          direction: platformDirection(selectedPlatforms(state)[0] || "tiktok"),
           title: draft.title, caption: draft.caption, is_ai: draft.isAi === true,
           youtube_url: (draft.video && draft.video.youtubeUrl) || "",
           tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
@@ -1552,7 +1639,8 @@ if (typeof document !== "undefined") {
     }
     function currentDraft() { updateTextCounters();
       var text = trimmedDraftText(state.direction, $("input-title").value, $("input-caption").value);
-      return { video: selectedVideo, title: text.title,
+      return { video: selectedVideo, targets: selectedPlatforms(state),
+        title: text.title,
       caption: text.caption, confirmed: $("input-confirm").checked,
       isAi: declaredAi, tiktokSettings: currentTikTokSettings(),
       youtubePrivacy: ($("select-yt-privacy") || {}).value || "",
@@ -1588,8 +1676,13 @@ if (typeof document !== "undefined") {
       };
       // Fingerprint approval never opens the gallery and does not need
       // the file: it binds this exact video, title, caption and AI choice.
-      var binding = { youtube_handle: state.youtube, tiktok_handle: state.tiktok, is_ai: draft.isAi === true,
-        direction: DIRECTION_YT_TT,
+      var firstPlatform = (draft.targets || selectedPlatforms(state))[0] || "tiktok";
+      var binding = { youtube_handle: state.youtube || undefined,
+        tiktok_handle: state.tiktok || undefined,
+        instagram_handle: state.instagramHandle || undefined,
+        handle: primaryHandle(state), destination: firstPlatform,
+        is_ai: draft.isAi === true,
+        direction: platformDirection(firstPlatform),
         title: draft.title.trim(), caption: draft.caption.trim(),
         youtube_url: (draft.video && draft.video.youtubeUrl) || "",
         tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
@@ -1611,7 +1704,8 @@ if (typeof document !== "undefined") {
               "the post changed while approving"));
             return;
           }
-          gateApproval = { key: key, token: appr.approval_token };
+          gateApproval = { key: key, token: appr.approval_token,
+            platform: firstPlatform };
           showApprovalNotice(optionalApprovalNotice(true, postInFlight));
         })
         .catch(function (e) { gateApproval = null;
@@ -1626,15 +1720,15 @@ if (typeof document !== "undefined") {
       b.classList.toggle("is-on", !!on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
       try {
-        if (on) localStorage.setItem("crosspost96-96-activated", state.tiktok || "");
+        if (on) localStorage.setItem("crosspost96-96-activated", primaryHandle(state) || "");
         else localStorage.removeItem("crosspost96-96-activated");
       } catch (e) {}
       refresh();
     }
     function addDevice() {
-      if (!state.youtube || !state.tiktok || state.youtube !== state.tiktok) {
-        deviceMsg("Connect YouTube and TikTok first with the exact same handle, then add this device.", false);
-        openPanel(state.youtube ? "tiktok" : "youtube"); return Promise.resolve(null);
+      if (!connectedPlatforms(state).length) {
+        deviceMsg("Connect at least one platform first, then add this device.", false);
+        openPanel("youtube"); return Promise.resolve(null);
       }
       deviceMsg("Fingerprint operated. Approve fingerprint permission to add this device...", true);
       return gateContinue().then(function () {
@@ -1644,14 +1738,17 @@ if (typeof document !== "undefined") {
         if (r && r.deviceId && r.session) {
           return fetch(GATE_API + "/device/add", { method: "POST",
             headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-            body: JSON.stringify({ device_id: r.deviceId, youtube_handle: state.youtube,
-              tiktok_handle: state.tiktok }) })
+            body: JSON.stringify({ device_id: r.deviceId,
+              youtube_handle: state.youtube || undefined,
+              tiktok_handle: state.tiktok || undefined,
+              instagram_handle: state.instagramHandle || undefined,
+              handle: primaryHandle(state) }) })
             .then(function (resp) { return resp.json().then(function (j) { return { status: resp.status, j: j }; }); })
             .then(function (res) {
               if (!res.j.ok) { deviceMsg("Device not added: " + (res.j.error || "handle check failed"), false); return null; }
               var removedCount = (res.j.removed_devices || []).length;
               setDeviceButton(true);
-              deviceMsg("Device added and bound to @" + state.tiktok + ". " +
+              deviceMsg("Device added and bound to @" + primaryHandle(state) + ". " +
                 (removedCount ? "Previous device removed. " : "") +
                 "This is now your only active device. Handle and plan stay the same. 96 Security active, ignition on.", true);
               renderPostings(res.j); loadPostings();
@@ -1701,16 +1798,14 @@ if (typeof document !== "undefined") {
     refresh(); applyDirection(); loadCreatorInfo(); showGoogleResult(); gateActiveCheck(); renderHabit();
     try {
       var activatedFor = localStorage.getItem("crosspost96-96-activated") || "";
-      if (activatedFor && state.tiktok && activatedFor === state.tiktok) setDeviceButton(true);
+      if (activatedFor && primaryHandle(state) && activatedFor === primaryHandle(state)) setDeviceButton(true);
     } catch (e) {}
     if (window.location.search) {
       window.history.replaceState({}, "", window.location.pathname + window.location.hash);
     }
     var hasSavedDevice = false;
     try { hasSavedDevice = !!(JSON.parse(localStorage.getItem("crosspost96-device96") || "null") || {}).deviceId; } catch (e) {}
-    if (state.youtube && state.tiktok && state.youtube === state.tiktok) {
-      $("panel-device").hidden = false;
-    }
+    if (connectedPlatforms(state).length) $("panel-device").hidden = false;
     var lastPostings = null;
     function renderQueue(rows) {
       var list = $("status-list"); if (!list) return;
@@ -1768,10 +1863,10 @@ if (typeof document !== "undefined") {
       if (dh) dh.textContent = deviceHistoryLabel((j && j.devices) || []);
     }
     function loadPostings() {
-      if (!state.tiktok) { renderPostings(null); return Promise.resolve(null); }
+      if (!primaryHandle(state)) { renderPostings(null); return Promise.resolve(null); }
       return fetch(GATE_API + "/postings/list", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-        body: JSON.stringify({ handle: state.tiktok }) })
+        body: JSON.stringify({ handle: primaryHandle(state) }) })
         .then(function (r) { return r.json(); })
         .then(function (j) { renderPostings(j); renderUsage(j); return j; })
         .catch(function () { return null; });
@@ -1780,7 +1875,9 @@ if (typeof document !== "undefined") {
       var u = (j && j.usage) || null, plan = (j && j.plan) || null;
       var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
       var bar = function (id, pct) { var el = $(id); if (el) el.style.width = Math.max(0, Math.min(100, pct)) + "%"; };
-      set("usage-handle", state.tiktok ? "@" + state.tiktok + " · same handle on YouTube and TikTok" : "Not connected yet");
+      set("usage-handle", primaryHandle(state)
+        ? "@" + primaryHandle(state) + " · " + connectedPlatforms(state).length + " platform(s) connected"
+        : "Not connected yet");
       var rows = (j && Array.isArray(j.postings)) ? j.postings : lastPostings;
       var stats = rows ? dashboardStats(rows) : null;
       var publishedTotal = stats ? stats.postsTotal : (u ? (u.posts_total || 0) : 0);
@@ -1813,14 +1910,14 @@ if (typeof document !== "undefined") {
         set("platform-" + name + "-count", String(split[name] || 0));
         bar("platform-" + name + "-bar", (split[name] || 0) / max * 100);
       });
-      var loggedIn = !!(state.youtube || state.tiktok || api96.deviceId);
+      var loggedIn = !!(connectedPlatforms(state).length || api96.deviceId);
       ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }
     function logout() {
       var savedDevice = null;
       try { savedDevice = JSON.parse(localStorage.getItem("crosspost96-device96") || "null"); } catch (e) {}
       var deviceId = api96.deviceId || (savedDevice && savedDevice.deviceId);
-      var handle = state.tiktok;
+      var handle = primaryHandle(state);
       var finish = function () {
         try {
           localStorage.removeItem("crosspost96-demo");
@@ -1833,7 +1930,8 @@ if (typeof document !== "undefined") {
         state.youtube = ""; state.tiktok = ""; state.youtubeTitle = "";
         state.youtubeChannelId = ""; state.tiktokScopes = "";
         state.youtubeUploadGranted = false; state.tiktokReal = false;
-        state.youtubeProof = ""; state.tiktokProof = "";
+        state.youtubeProof = ""; state.tiktokProof = ""; state.metaProof = "";
+        state.metaConnected = false; state.facebookPage = ""; state.instagramHandle = "";
         state.direction = DIRECTION_YT_TT;
         api96.deviceId = null; api96.session = null; gateApproval = null; creatorInfo = null;
         habit = { days: [], queue: [], defaults: {} };
@@ -1862,10 +1960,10 @@ if (typeof document !== "undefined") {
     }
     renderUsage(null);
     (hasSavedDevice ? api96Init() : Promise.resolve(null)).then(function () {
-      if (state.tiktok) {
+      if (primaryHandle(state)) {
         fetch(GATE_API + "/plan/status", { method: "POST",
           headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-          body: JSON.stringify({ device_id: api96.deviceId, handle: state.tiktok,
+          body: JSON.stringify({ device_id: api96.deviceId, handle: primaryHandle(state),
             direction: state.direction, mode: "publish", touch: false }) })
           .then(function (r) { return r.json(); })
           .then(function (j) { renderUsage(j); renderPostings(j); })
