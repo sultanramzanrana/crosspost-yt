@@ -631,7 +631,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=66/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v77/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /crosspost96-pwa-v78/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=66/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
@@ -933,4 +933,13 @@ test("tiktok settings checks side by side, compact, no faltu notes", () => {
   assert.match(css, /\.tt-check-row\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);gap:6px/);
   assert.doesNotMatch(html, /Promoting a brand or product|Your own brand\.|Same text on every selected platform/);
   assert.match(html, /Music Usage Confirmation/);
+});
+
+test("posting record on top of dashboard, pricing right after dashboard", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const pos = (x) => html.indexOf(x);
+  assert.ok(pos('class="dash-card dash-record"') < pos('class="kpi-grid'), "record above KPI");
+  assert.ok(pos('id="dashboard"') < pos('id="pricing"'), "dashboard before pricing");
+  assert.ok(pos('id="pricing"') < pos('id="how-it-works"'), "pricing above how-it-works");
 });
