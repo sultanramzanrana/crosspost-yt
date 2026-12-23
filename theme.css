@@ -833,3 +833,8 @@ html,body{overflow-x:clip}
   #dashboard .split-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   #dashboard .postings-table{font-size:.9rem}
 }
+
+/* TikTok settings labels never cut (Sultan screenshot 2026-12-23) */
+.tt-check-row .confirm-row{min-width:0}
+.tt-check-row .confirm-row input{width:20px;height:20px;flex:0 0 20px}
+.tt-check-row .confirm-row span{min-width:0;overflow-wrap:anywhere}

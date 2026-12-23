@@ -761,7 +761,7 @@ if (typeof document !== "undefined") {
       });
       var note = $("creator-note");
       if (note) note.textContent = creatorInfo.sandbox
-        ? "TikTok sandbox: this post will be private (Only me) until TikTok approves CrossPost96 for public posting."
+        ? "TikTok sandbox: set your TikTok account to private for this test post; the post stays Only me until TikTok approves CrossPost96 for public posting."
         : "These settings come from your TikTok account. Select privacy for this post; comment, duet and stitch stay off unless you turn them on.";
       var cnote = $("commercial-note"), t = currentTikTokSettings();
       if (cnote) cnote.textContent = !t.commercial_content ? ""
@@ -1133,7 +1133,7 @@ if (typeof document !== "undefined") {
       // YouTube/TikTok chunked session (2026-12-23 fix): one whole-file
       // request from the phone died with "Failed to fetch" on both
       // platforms. Now: open the platform session, then send short
-      // 8 MB chunks. A lost chunk response retries/resyncs by server
+      // small chunks. A lost chunk response retries/resyncs by server
       // offset, so the same post can never upload twice.
       var file = draft.video && draft.video.file;
       if (!file) return Promise.resolve({ direction: direction, dest: dest,
@@ -1151,7 +1151,7 @@ if (typeof document !== "undefined") {
             return { direction: direction, dest: dest, status: session.status,
               state: "failed",
               j: { error: session.j.error || "upload session could not be opened; nothing was posted" } };
-          var chunkSize = session.j.chunk_size || (8 * 1024 * 1024);
+          var chunkSize = session.j.chunk_size || (1024 * 1024);
           var offset = session.j.offset || 0;
           var sendChunk = function (attempt) {
             var end = Math.min(offset + chunkSize, file.size);
@@ -1178,14 +1178,16 @@ if (typeof document !== "undefined") {
                   offset = res.j.offset;
                   return sendChunk(0);
                 }
-                if (res.j && res.j.retryable && attempt < 3)
-                  return wait(1000 * (attempt + 1)).then(function () { return sendChunk(attempt + 1); });
+                if (res.j && res.j.retryable && attempt < 6)
+                  return wait(Math.min(1500 * (attempt + 1), 8000)).then(function () { return sendChunk(attempt + 1); });
                 return { direction: direction, dest: dest, status: res.status,
                   j: res.j, state: publishResultState(res.status, res.j) };
               })
               .catch(function (e) {
-                if (attempt < 3)
-                  return wait(1000 * (attempt + 1)).then(function () { return sendChunk(attempt + 1); });
+                // Weak phone data: retry the same small chunk with
+                // backoff; server offset resync prevents duplicates.
+                if (attempt < 6)
+                  return wait(Math.min(1500 * (attempt + 1), 8000)).then(function () { return sendChunk(attempt + 1); });
                 return { direction: direction, dest: dest, status: 0, state: "failed",
                   j: { error: "upload connection dropped at " +
                     Math.round((offset / file.size) * 100) + "% (" +
