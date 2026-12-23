@@ -185,6 +185,39 @@ function formatDuration(seconds) {
   return m + ":" + (sec < 10 ? "0" : "") + sec;
 }
 
+// Real upload progress from measured bytes/time only (never demo
+// values): percent, transferred, remaining, smoothed speed and ETA.
+function formatEta(seconds) {
+  if (!isFinite(seconds) || seconds === null || seconds === undefined) return "";
+  var total = Math.max(0, Math.round(seconds));
+  if (total < 60) return "about " + total + "s left";
+  var m = Math.floor(total / 60), sec = total % 60;
+  return "about " + m + "m" + (sec ? " " + sec + "s" : "") + " left";
+}
+function uploadProgressText(dest, offset, size, speedBps) {
+  var pct = size > 0 ? Math.min(100, Math.round((offset / size) * 100)) : 0;
+  var text = "Publishing to " + dest + "... " + pct + "% · " +
+    formatBytes(offset) + " of " + formatBytes(size);
+  if (speedBps && isFinite(speedBps) && speedBps > 0 && offset < size)
+    text += " · " + formatBytes(speedBps) + "/s · " +
+      formatEta((size - offset) / speedBps);
+  return text + ". Keep this page open...";
+}
+// Resume record: same file + same platform within the 1-hour server
+// session life resumes from the server-confirmed offset instead of
+// opening a second upload (which could post twice).
+function resumeKey(dest, file, title) {
+  return "crosspost96-resume:" + dest + ":" + (file.name || "") + ":" +
+    file.size + ":" + (file.lastModified || 0) + ":" + (title || "");
+}
+function resumeRecord(raw, now) {
+  try {
+    var rec = JSON.parse(raw || "null");
+    if (!rec || !rec.session_token || !(rec.expires_at > now)) return null;
+    return rec;
+  } catch (e) { return null; }
+}
+
 function parseYouTubeShortUrl(raw) {
   var text = String(raw || "").trim();
   var m = text.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/) ||
@@ -535,7 +568,9 @@ if (typeof module !== "undefined" && module.exports) {
     parseYouTubeShortUrl: parseYouTubeShortUrl,
     hasSelectedVideo: hasSelectedVideo,
     formatBytes: formatBytes,
-    formatDuration: formatDuration,
+    formatDuration: formatDuration, formatEta: formatEta,
+    uploadProgressText: uploadProgressText, resumeKey: resumeKey,
+    resumeRecord: resumeRecord,
     publishErrors: publishErrors, confirmEndpoint: confirmEndpoint, publishResultState: publishResultState, publishFileError: publishFileError, attachFileToVideo: attachFileToVideo, OFFICIAL_LIMIT_MESSAGE: OFFICIAL_LIMIT_MESSAGE, isPlatformVideo: isPlatformVideo,
     textLimits: textLimits, trimToLimit: trimToLimit, trimmedDraftText: trimmedDraftText,
     createPost: createPost, gateBindingKey: gateBindingKey,
@@ -1111,12 +1146,34 @@ if (typeof document !== "undefined") {
         state: "failed", status: 0,
         j: { error: "choose the gallery video again; nothing was posted" } });
       var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-      return fetch(GATE_API + "/post/upload-session", { method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmation_token: token, confirmed: true,
-          file_size: file.size, file_name: file.name || draft.video.name || "video.mp4" }) })
-        .then(function (r) { return r.json().catch(function () { return {}; })
-          .then(function (j) { return { status: r.status, j: j }; }); })
+      // Reliability: a dropped connection retries the SAME chunk for
+      // up to 3 minutes (weak phone data), waiting while offline.
+      // The server offset resync + tombstone result make every retry
+      // duplicate-safe; the resume record below survives a page
+      // reload, so the next Publish tap continues this same upload
+      // from the confirmed offset instead of starting a second one.
+      var rKey = resumeKey(dest, file, draft.title);
+      var saveResume = function (rec) {
+        try { localStorage.setItem(rKey, JSON.stringify(rec)); } catch (e) {}
+      };
+      var clearResume = function () {
+        try { localStorage.removeItem(rKey); } catch (e) {}
+      };
+      var saved = null;
+      try { saved = resumeRecord(localStorage.getItem(rKey), Date.now()); }
+      catch (e) { saved = null; }
+      var openSession = saved
+        ? Promise.resolve({ status: 200, j: { ok: true, resumed: true,
+            session_token: saved.session_token,
+            chunk_size: saved.chunk_size, max_chunk_size: saved.max_chunk_size,
+            offset: saved.offset || 0 } })
+        : fetch(GATE_API + "/post/upload-session", { method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ confirmation_token: token, confirmed: true,
+              file_size: file.size, file_name: file.name || draft.video.name || "video.mp4" }) })
+            .then(function (r) { return r.json().catch(function () { return {}; })
+              .then(function (j) { return { status: r.status, j: j }; }); });
+      return openSession
         .then(function (session) {
           if (!session.j.ok || !session.j.session_token)
             return { direction: direction, dest: dest, status: session.status,
@@ -1125,12 +1182,22 @@ if (typeof document !== "undefined") {
           var chunkSize = session.j.chunk_size || (1024 * 1024);
           var maxChunkSize = session.j.max_chunk_size || chunkSize;
           var offset = session.j.offset || 0;
-          var sendChunk = function (attempt) {
+          var speedBps = 0; // smoothed from real chunk timings
+          var persist = function () {
+            saveResume({ session_token: session.j.session_token,
+              chunk_size: chunkSize, max_chunk_size: maxChunkSize,
+              offset: offset, expires_at: Date.now() + 55 * 60 * 1000 });
+          };
+          persist();
+          if (session.j.resumed && offset > 0)
+            setMsg($("msg-post"), "Resuming " + dest + " upload from " +
+              Math.round((offset / file.size) * 100) + "% (" +
+              formatBytes(offset) + " already transferred)...", true);
+          var sendChunk = function (failSince) {
             var end = Math.min(offset + chunkSize, file.size);
             var chunkStarted = Date.now();
-            var pct = Math.round((offset / file.size) * 100);
-            setMsg($("msg-post"), "Publishing to " + dest + "... " + pct +
-              "% uploaded. Keep this page open...", true);
+            setMsg($("msg-post"),
+              uploadProgressText(dest, offset, file.size, speedBps), true);
             return fetch(GATE_API + "/post/upload-chunk", { method: "POST",
               headers: { "Content-Type": "video/mp4",
                 "X-Upload-Session": session.j.session_token,
@@ -1140,39 +1207,64 @@ if (typeof document !== "undefined") {
                 .then(function (j) { return { status: r.status, j: j }; }); })
               .then(function (res) {
                 if (res.j && typeof res.j.expected_offset === "number" &&
-                    res.j.expected_offset !== offset) {
+                    res.j.expected_offset !== offset && !res.j.retryable) {
                   // Server already has more of the file (a response was
                   // lost): jump to its offset, never re-send/post twice.
-                  offset = res.j.expected_offset;
-                  if (offset >= file.size) return sendChunk(0);
+                  offset = res.j.expected_offset; persist();
                   return sendChunk(0);
                 }
                 if (res.j && res.j.done === false && typeof res.j.offset === "number") {
-                  offset = res.j.offset;
-                  var elapsed = Date.now() - chunkStarted;
+                  var moved = res.j.offset - offset;
+                  offset = res.j.offset; persist();
+                  var elapsed = Math.max(1, Date.now() - chunkStarted);
+                  if (moved > 0) {
+                    var inst = moved / (elapsed / 1000);
+                    speedBps = speedBps ? speedBps * 0.6 + inst * 0.4 : inst;
+                  }
                   if (elapsed < 2500) chunkSize = Math.min(maxChunkSize, chunkSize * 2);
                   else if (elapsed > 10000 && dest === "YouTube")
                     chunkSize = Math.max(256 * 1024, Math.floor(chunkSize / 2 / (256 * 1024)) * 256 * 1024);
                   return sendChunk(0);
                 }
-                if (res.j && res.j.retryable && attempt < 6)
-                  return wait(Math.min(1500 * (attempt + 1), 8000)).then(function () { return sendChunk(attempt + 1); });
+                if (res.j && res.j.retryable)
+                  return retryChunk(failSince, res);
+                clearResume();
+                if (res.j && res.j.ok)
+                  setMsg($("msg-post"), "Upload complete to " + dest +
+                    ". Waiting for platform processing...", true);
                 return { direction: direction, dest: dest, status: res.status,
                   j: res.j, state: publishResultState(res.status, res.j) };
               })
               .catch(function (e) {
                 if (dest === "YouTube")
                   chunkSize = Math.max(256 * 1024, Math.floor(chunkSize / 2 / (256 * 1024)) * 256 * 1024);
-                // Weak phone data: retry the same small chunk with
-                // backoff; server offset resync prevents duplicates.
-                if (attempt < 6)
-                  return wait(Math.min(1500 * (attempt + 1), 8000)).then(function () { return sendChunk(attempt + 1); });
-                return { direction: direction, dest: dest, status: 0, state: "failed",
-                  j: { error: "upload connection dropped at " +
-                    Math.round((offset / file.size) * 100) + "% (" +
-                    ((e && e.message) || e) + "). Check " + dest +
-                    " before retrying, so it does not post twice." } };
+                return retryChunk(failSince, null, e);
               });
+          };
+          var retryChunk = function (failSince, res, err) {
+            var since = failSince || Date.now();
+            if (Date.now() - since > 180000) {
+              // Keep the resume record: next Publish tap continues
+              // this same upload from the confirmed offset.
+              persist();
+              return { direction: direction, dest: dest,
+                status: res ? res.status : 0, state: "failed",
+                j: { error: "upload connection dropped at " +
+                  Math.round((offset / file.size) * 100) + "% (" +
+                  formatBytes(offset) + " of " + formatBytes(file.size) +
+                  " transferred). Tap Publish again with the same video " +
+                  "to resume from here; it will not post twice." } };
+            }
+            var offline = typeof navigator !== "undefined" &&
+              navigator.onLine === false;
+            setMsg($("msg-post"), (offline
+              ? "No connection. Waiting to resume " + dest + " upload at "
+              : "Connection dropped. Retrying " + dest + " upload at ") +
+              Math.round((offset / file.size) * 100) +
+              "% — nothing is duplicated...", true);
+            return wait(offline ? 3000
+              : Math.min(1500 + (Date.now() - since) / 10, 15000))
+              .then(function () { return sendChunk(since); });
           };
           return sendChunk(0);
         })

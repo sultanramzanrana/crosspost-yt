@@ -1023,3 +1023,31 @@ test("AI manual note matches selection + confirmation scroll + large video warni
   assert.match(app.videoSpecNote(51, 1080, 1920, 42.8 * 1024 * 1024), /Large video \(42\.8 MB\)/);
   assert.equal(app.videoSpecNote(20, 1080, 1920, 5 * 1024 * 1024), "");
 });
+
+test("upload progress speed/ETA + resume record (2026-12-23)", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // Real measured values only: percent, transferred, speed, ETA.
+  assert.equal(app.formatEta(11), "about 11s left");
+  assert.equal(app.formatEta(125), "about 2m 5s left");
+  assert.equal(app.formatEta(Infinity), "");
+  const text = app.uploadProgressText("YouTube", 68 * 1024 * 1024,
+    100 * 1024 * 1024, 1024 * 1024);
+  assert.match(text, /Publishing to YouTube\.\.\. 68% · 68\.0 MB of 100\.0 MB/);
+  assert.match(text, /1\.0 MB\/s · about 32s left/);
+  // No speed measured yet: no invented speed/ETA.
+  assert.doesNotMatch(app.uploadProgressText("TikTok", 0, 1000, 0), /\/s|left/);
+  // Resume record: same file+title only, expires with the session.
+  const f = { name: "v.mp4", size: 10, lastModified: 5 };
+  assert.notEqual(app.resumeKey("YouTube", f, "A"), app.resumeKey("YouTube", f, "B"));
+  assert.equal(app.resumeRecord(JSON.stringify(
+    { session_token: "t", expires_at: 2000 }), 1000).session_token, "t");
+  assert.equal(app.resumeRecord(JSON.stringify(
+    { session_token: "t", expires_at: 500 }), 1000), null);
+  assert.equal(app.resumeRecord("not json", 1000), null);
+  // 3-minute same-chunk retry + offline wait + resume persistence.
+  assert.match(src, /Date\.now\(\) - since > 180000/);
+  assert.match(src, /navigator\.onLine === false/);
+  assert.match(src, /Resuming .* upload from/);
+  assert.match(src, /Waiting for platform processing/);
+});
