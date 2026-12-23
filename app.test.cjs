@@ -605,10 +605,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=58/);
+  assert.match(html, /app.min.js\?v=60/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v53/);
-  assert.match(sw, /app\.min\.js\?v=58/);
+  assert.match(sw, /crosspost96-pwa-v55/);
+  assert.match(sw, /app.min.js\?v=60/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
