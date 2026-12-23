@@ -315,7 +315,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=57/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=58/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -605,10 +605,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=57/);
+  assert.match(html, /app\.min\.js\?v=58/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v52/);
-  assert.match(sw, /app\.min\.js\?v=57/);
+  assert.match(sw, /crosspost96-pwa-v53/);
+  assert.match(sw, /app\.min\.js\?v=58/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
@@ -809,13 +809,15 @@ test("dashboard platform split: all 4 platform counts", () => {
   assert.deepEqual(st.platforms, { youtube: 1, tiktok: 1, facebook: 1, instagram: 1 });
 });
 
-test("composer and pricing hidden until device added", () => {
+test("composer, dashboard and pricing hidden until device added", () => {
   const fs = require("fs"), path = require("path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.match(html, /id="publish" hidden/);
   assert.match(html, /id="pricing" hidden/);
+  assert.match(html, /id="dashboard" hidden/);
   assert.match(src, /var deviceReady = !!\(bothLinked && deviceOn\);/);
   assert.match(src, /pub\.hidden = !deviceReady/);
   assert.match(src, /pr\.hidden = !deviceReady/);
+  assert.match(src, /dash\.hidden = !deviceReady/);
 });
