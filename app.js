@@ -1757,8 +1757,12 @@ if (typeof document !== "undefined") {
           deviceMsg("Device could not be added right now. Your accounts stay linked; tap Add device again.", false);
         }
         return r;
-      }).catch(function () {
-        setDeviceButton(false); deviceMsg("Fingerprint permission needed first. Device not added yet. Tap Add device and approve fingerprint.", false);
+      }).catch(function (e) {
+        setDeviceButton(false);
+        // gateContinue already showed the exact server/fingerprint error;
+        // do not stack a second, misleading permission message on top.
+        if (e && (e.name === "NotAllowedError" || e.name === "AbortError"))
+          deviceMsg("Fingerprint permission needed first. Device not added yet. Tap Add device and approve fingerprint.", false);
         return null;
       });
     }

@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=65/); assert.match(html, /theme\.min\.css\?v=54/);
+  assert.match(html, /app.min.js\?v=66/); assert.match(html, /theme\.min\.css\?v=54/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -629,10 +629,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle \+\$5\/month each/);
   assert.match(html, /<h3>Extra handle<\/h3><p>\+\$5\/month each\. Billing code ready\./);
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=65/);
+  assert.match(html, /app.min.js\?v=66/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v71/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=65/);
+  assert.match(sw, /crosspost96-pwa-v72/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=66/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
