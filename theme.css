@@ -642,3 +642,20 @@ html,body{overflow-x:clip}
 .pwa-splash.is-shown{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
 .pwa-splash.is-shown img{width:min(92vw,520px);height:auto;display:block}
 .pwa-splash.is-hidden{opacity:0!important;pointer-events:none!important}
+
+/* Header logo on black like the footer (Sultan 2026-12-23): the approved
+   logo has a black background, so on the old white header it showed as a
+   heavy black square. Header is black now; the shield blends in exactly
+   like the footer, bigger, no rounded square edge. Footer unchanged. */
+.site-header{background:#000;border-bottom:1px solid #1d2029;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.brand{color:#fff}
+.brand img{width:60px;height:60px;flex:0 0 60px;border-radius:0;background:#000;object-fit:cover}
+.brand-sub{color:#9aa3b2}
+.site-nav a{color:#d6dae3}
+.site-nav a:hover,.site-nav a:focus{background:rgba(249,115,22,.18);color:#ffb27a}
+.nav-logout{background:#11131a;color:#ff9d8f;border-color:#5a2b26}
+.nav-logout:hover,.nav-logout:focus-visible{background:#1d1114}
+@media(max-width:640px){
+  .brand img{width:52px;height:52px;flex:0 0 52px;border-radius:0}
+  .site-nav{background:#11131a;border-color:#232733}
+}
