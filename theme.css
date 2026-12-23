@@ -718,3 +718,16 @@ html,body{overflow-x:clip}
   .composer-steps span{font-size:.72rem;padding:5px 1px}
   #composer-controls .platform-chip{font-size:.9rem;padding:9px 8px}
 }
+
+/* Preview under Add video (Sultan 2026-12-23): the preview screen sits
+   directly below Choose video in the same left column and keeps one
+   fixed 9:16 size before and after a video opens, so nothing jumps
+   and no gap appears. Title and Caption stack in the matching right
+   column and stretch to use the full height beside it. */
+#gallery-panel{grid-row:span 2}
+#gallery-panel .gallery-btn{flex:none;min-height:58px}
+.preview-screen{position:relative;width:100%;aspect-ratio:9/16;max-height:320px;background:#000;border-radius:12px;margin-top:10px;overflow:hidden;flex:none}
+.preview-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;font-weight:850}
+.preview-screen:has(.video-preview:not([hidden])) .preview-empty{display:none}
+#composer-controls .preview-screen .video-preview{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;margin:0;border-radius:0}
+#btn-remove-video{margin-top:8px}
