@@ -1,14 +1,14 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v59";
+var CACHE = "crosspost96-pwa-v60";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest",
-  "./bootstrap-subset.css?v=2", "./theme.min.css?v=47", "./app.min.js?v=63", "./pwa.min.js?v=4", "./logout.min.js?v=1", "./logo.svg?v=3",
+  "./bootstrap-subset.css?v=2", "./theme.min.css?v=47", "./app.min.js?v=63", "./pwa.min.js?v=4", "./logout.min.js?v=1", "./logo.svg?v=5",
   "./privacy.html", "./terms.html", "./support.html", "./data-deletion.html",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=3",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=3",
-  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png?v=3"
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-192.png?v=5",
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-512.png?v=5",
+  "https://crosspost96-connector.sultanramzanrana.workers.dev/pwa/icon-maskable-512.png?v=5"
 ];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {

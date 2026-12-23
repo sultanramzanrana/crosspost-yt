@@ -344,7 +344,7 @@ test("header footer logo big clear side by side name", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /width="56" height="56" alt="CrossPost96 shield 96 logo"><span class="brand-text"><span class="brand-name">CrossPost<span>96<\/span>/, f);
-    assert.match(h, /<span class="brand-sub">Security Beyond Passwords<\/span>/, f);
+    assert.match(h, /<span class="brand-sub">Post Once. Share Everywhere.<\/span>/, f);
     assert.match(h, /width="48" height="48" alt="CrossPost96 shield 96 logo"><span class="footer-brand-name">CrossPost<span>96<\/span>/, f);
   }
 });
@@ -617,7 +617,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=63/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v59/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /crosspost96-pwa-v60/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=63/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
