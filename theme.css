@@ -585,7 +585,10 @@ html,body{overflow-x:clip}
 #composer-controls>.confirm-row{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:12px;min-height:56px;align-items:center}
 #composer-controls .platform-row{display:flex;flex-wrap:wrap;gap:8px}
 
-/* Publish button green (Sultan 2026-12-23) */
-#btn-publish{background:#0a7a42;border-color:#0a7a42;color:#fff}
-#btn-publish:hover,#btn-publish:focus-visible{background:#086636;border-color:#086636;color:#fff}
-#btn-publish:disabled{background:#0a7a42;border-color:#0a7a42;color:#fff;opacity:.55}
+/* Published status green (Sultan 2026-12-23): result badge, queue
+   row and dashboard status only. The Publish button stays original. */
+.badge.is-published{background:#0a7a42;color:#fff}
+.status-row.is-published{border-color:var(--ok-line);background:var(--ok-bg)}
+.status-row.is-published .badge{background:#0a7a42;color:#fff}
+.postings-table td.is-published{color:var(--ok);font-weight:850}
+.kpi-value.is-published{color:var(--ok)}

@@ -1034,9 +1034,9 @@ if (typeof document !== "undefined") {
         var ok = res.state === "published" || res.state === "processing";
         if (!ok) allOk = false;
         var row = document.createElement("div");
-        row.className = "status-row";
+        row.className = "status-row" + (res.state === "published" ? " is-published" : "");
         var badge = document.createElement("span");
-        badge.className = "badge";
+        badge.className = "badge" + (res.state === "published" ? " is-published" : "");
         badge.textContent = res.state === "published" ? "Published"
           : res.state === "processing" ? "Processing" : "Failed";
         var body = document.createElement("div");
@@ -1546,8 +1546,10 @@ if (typeof document !== "undefined") {
       }
       rows.slice(0, 5).forEach(function (p) {
         var r = postingRow(p);
-        var row = document.createElement("div"); row.className = "status-row";
-        var badge = document.createElement("span"); badge.className = "badge";
+        var row = document.createElement("div");
+        row.className = "status-row" + (p.status === "published" ? " is-published" : "");
+        var badge = document.createElement("span");
+        badge.className = "badge" + (p.status === "published" ? " is-published" : "");
         badge.textContent = r.status;
         var body = document.createElement("div");
         var title = document.createElement("strong");
@@ -1578,8 +1580,9 @@ if (typeof document !== "undefined") {
       }
       rows.forEach(function (p) {
         var r = postingRow(p); var tr = document.createElement("tr");
-        [r.post, r.cross, r.title, r.date, r.approvedBy, r.aiLabel, r.status].forEach(function (v) {
+        [r.post, r.cross, r.title, r.date, r.approvedBy, r.aiLabel, r.status].forEach(function (v, i) {
           var td = document.createElement("td");
+          if (i === 6 && p.status === "published") td.className = "is-published";
           td.textContent = v; tr.appendChild(td);
         });
         body.appendChild(tr);
@@ -1603,6 +1606,7 @@ if (typeof document !== "undefined") {
       set("usage-handle", state.tiktok ? "@" + state.tiktok + " · same handle on YouTube and TikTok" : "Not connected yet");
       var rows = (j && Array.isArray(j.postings)) ? j.postings : lastPostings;
       var stats = rows ? dashboardStats(rows) : null;
+      var publishedTotal = stats ? stats.postsTotal : (u ? (u.posts_total || 0) : 0);
       if (stats) {
         set("kpi-today", String(stats.postsToday));
         set("kpi-total", "Published total " + stats.postsTotal);
@@ -1612,6 +1616,8 @@ if (typeof document !== "undefined") {
         set("kpi-total", "Published total " + (u.posts_total || 0));
         set("kpi-scheduled", String(u.scheduled_total || 0));
       }
+      var kpiToday = $("kpi-today");
+      if (kpiToday) kpiToday.classList.toggle("is-published", publishedTotal > 0);
       var activeDevice = j && Array.isArray(j.devices) && api96.deviceId &&
         j.devices.some(function (d) { return d.device_id === api96.deviceId && d.status === "active"; });
       set("kpi-device", activeDevice ? "Active" : "Not added");
