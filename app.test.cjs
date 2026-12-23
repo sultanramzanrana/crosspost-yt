@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=68/); assert.match(html, /theme\.min\.css\?v=62/);
+  assert.match(html, /app.min.js\?v=69/); assert.match(html, /theme\.min\.css\?v=62/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -629,10 +629,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=68/);
+  assert.match(html, /app.min.js\?v=69/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v82/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=68/);
+  assert.match(sw, /crosspost96-pwa-v83/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=69/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
@@ -685,7 +685,7 @@ test("logout button in header on every page when connected", () => {
     assert.match(h, /class="nav-logout" type="button" id="btn-logout" hidden>Log out<\/button>/, f);
   }
   for (const f of ["privacy.html","terms.html","support.html","callback.html","offline.html"]) {
-    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /logout\.min\.js\?v=2/, f);
+    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /logout\.min\.js\?v=3/, f);
   }
   const src = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
   assert.match(src, /btn\.hidden = !connected/);
@@ -992,4 +992,23 @@ test("logout clears cache and refreshes page", () => {
     assert.match(code, /logged-out=/);
     assert.match(code, /location\.replace/);
   }
+});
+
+test("chunked publish + AI binary guard + logout SW unregister (2026-12-23)", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const logoutSrc = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
+  // Chunked session, no whole-file confirm for YouTube/TikTok.
+  assert.match(src, /\/post\/upload-session/);
+  assert.match(src, /\/post\/upload-chunk/);
+  assert.match(src, /X-Upload-Offset/);
+  assert.match(src, /expected_offset/);
+  // Binary bytes can never declare not-AI (label silently off bug).
+  assert.equal(app.detectAi("xx not ai xx", true), null);
+  assert.equal(app.detectAi("not ai, real video").isAi, false);
+  assert.equal(app.detectAi("c2pa trainedAlgorithmicMedia", true).isAi, true);
+  // Logout unregisters service workers before deleting caches.
+  assert.match(src, /getRegistrations\(\)[\s\S]*unregister\(\)/);
+  assert.match(logoutSrc, /getRegistrations\(\)[\s\S]*unregister\(\)/);
+  assert.match(logoutSrc, /caches\.delete/);
 });

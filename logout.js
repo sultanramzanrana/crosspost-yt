@@ -19,18 +19,28 @@
         localStorage.removeItem("crosspost96-96-activated");
         sessionStorage.removeItem("msr4096_session");
       } catch (e) {}
-      // Sultan: logout clears cache and refreshes the page.
+      // Sultan: logout clears cache and refreshes the page. Deleting
+      // caches alone did not work: the still-active service worker
+      // re-cached the old shell on refresh. Unregister every service
+      // worker first, then delete all caches, then refresh fresh.
       var refresh = function () {
         window.location.replace("index.html?logged-out=" + Date.now());
       };
-      if (window.caches && caches.keys) {
-        Promise.race([
-          caches.keys().then(function (keys) {
+      var clearAll = function () {
+        var jobs = [];
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+          jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }));
+        if (window.caches && caches.keys)
+          jobs.push(caches.keys().then(function (keys) {
             return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-          }),
-          new Promise(function (resolve) { setTimeout(resolve, 1500); })
-        ]).then(refresh).catch(refresh);
-      } else refresh();
+          }));
+        return Promise.all(jobs);
+      };
+      Promise.race([clearAll(),
+        new Promise(function (resolve) { setTimeout(resolve, 2500); })
+      ]).then(refresh).catch(refresh);
     };
     var proof = demo.tiktokProof || demo.youtubeProof || "";
     if (device && device.deviceId && demo.tiktok && proof) {

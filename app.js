@@ -518,9 +518,13 @@ var AI_TOOL_NAMES = ["runway", "pika labs", "kling ai", "luma dream", "dream mac
   "openai sora", "sora video", "google veo", "veo 3", "hailuo", "minimax video",
   "midjourney", "stable diffusion", "stable video", "d-id", "heygen", "synthesia",
   "elevenlabs", "eleven labs", "capcut ai", "ai avatar", "text to video", "text-to-video"];
-function detectAi(text) {
+function detectAi(text, binary) {
   var t = " " + String(text || "").toLowerCase().replace(/[_-]+/g, " ") + " ";
-  if (/\b(not ai|no ai|non ai|real video|100% real|no filter ai)\b/.test(t) &&
+  // Binary file bytes must never count as a "not AI" declaration:
+  // random/metadata bytes can contain those words and silently turned
+  // the AI label OFF. Only the creator's own title/caption/file name
+  // can declare not-AI; binary is scanned for strong AI signs only.
+  if (!binary && /\b(not ai|no ai|non ai|real video|100% real|no filter ai)\b/.test(t) &&
       !/#(ai|aivideo|aigenerated)\b/.test(t)) {
     return { isAi: false, reason: "the title says not AI" };
   }
@@ -1110,20 +1114,90 @@ if (typeof document !== "undefined") {
       var dest = destinationName(direction);
       if (!token) return Promise.resolve({ direction: direction, dest: dest,
         state: "failed", status: 0, j: { error: "server gave no confirmation token" } });
-      var form = new FormData();
-      form.append("confirmation_token", token);
-      form.append("confirmed", "true");
-      // Same gallery file, held in browser memory only: it streams in
-      // this request to the platform and is never stored on our server.
-      if (draft.video && draft.video.file)
-        form.append("video", draft.video.file, draft.video.file.name || draft.video.name || "video.mp4");
-      return fetch(GATE_API + confirmEndpoint(direction), { method: "POST", body: form })
+      // Facebook/Instagram keep the multipart confirm (Meta not live yet).
+      if (direction === "facebook" || direction === "instagram") {
+        var form = new FormData();
+        form.append("confirmation_token", token);
+        form.append("confirmed", "true");
+        if (draft.video && draft.video.file)
+          form.append("video", draft.video.file, draft.video.file.name || draft.video.name || "video.mp4");
+        return fetch(GATE_API + confirmEndpoint(direction), { method: "POST", body: form })
+          .then(function (r) { return r.json().catch(function () { return {}; })
+            .then(function (j) { return { direction: direction, dest: dest,
+              status: r.status, j: j, state: publishResultState(r.status, j) }; }); })
+          .catch(function (e) { return { direction: direction, dest: dest,
+            status: 0, state: "failed",
+            j: { error: "upload could not reach the server: " + ((e && e.message) || e) +
+              ". Check " + dest + " before retrying, so it does not post twice." } }; });
+      }
+      // YouTube/TikTok chunked session (2026-12-23 fix): one whole-file
+      // request from the phone died with "Failed to fetch" on both
+      // platforms. Now: open the platform session, then send short
+      // 8 MB chunks. A lost chunk response retries/resyncs by server
+      // offset, so the same post can never upload twice.
+      var file = draft.video && draft.video.file;
+      if (!file) return Promise.resolve({ direction: direction, dest: dest,
+        state: "failed", status: 0,
+        j: { error: "choose the gallery video again; nothing was posted" } });
+      var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      return fetch(GATE_API + "/post/upload-session", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation_token: token, confirmed: true,
+          file_size: file.size, file_name: file.name || draft.video.name || "video.mp4" }) })
         .then(function (r) { return r.json().catch(function () { return {}; })
-          .then(function (j) { return { direction: direction, dest: dest,
-            status: r.status, j: j, state: publishResultState(r.status, j) }; }); })
+          .then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (session) {
+          if (!session.j.ok || !session.j.session_token)
+            return { direction: direction, dest: dest, status: session.status,
+              state: "failed",
+              j: { error: session.j.error || "upload session could not be opened; nothing was posted" } };
+          var chunkSize = session.j.chunk_size || (8 * 1024 * 1024);
+          var offset = session.j.offset || 0;
+          var sendChunk = function (attempt) {
+            var end = Math.min(offset + chunkSize, file.size);
+            var pct = Math.round((offset / file.size) * 100);
+            setMsg($("msg-post"), "Publishing to " + dest + "... " + pct +
+              "% uploaded. Keep this page open...", true);
+            return fetch(GATE_API + "/post/upload-chunk", { method: "POST",
+              headers: { "Content-Type": "video/mp4",
+                "X-Upload-Session": session.j.session_token,
+                "X-Upload-Offset": String(offset) },
+              body: file.slice(offset, end) })
+              .then(function (r) { return r.json().catch(function () { return {}; })
+                .then(function (j) { return { status: r.status, j: j }; }); })
+              .then(function (res) {
+                if (res.j && typeof res.j.expected_offset === "number" &&
+                    res.j.expected_offset !== offset) {
+                  // Server already has more of the file (a response was
+                  // lost): jump to its offset, never re-send/post twice.
+                  offset = res.j.expected_offset;
+                  if (offset >= file.size) return sendChunk(0);
+                  return sendChunk(0);
+                }
+                if (res.j && res.j.done === false && typeof res.j.offset === "number") {
+                  offset = res.j.offset;
+                  return sendChunk(0);
+                }
+                if (res.j && res.j.retryable && attempt < 3)
+                  return wait(1000 * (attempt + 1)).then(function () { return sendChunk(attempt + 1); });
+                return { direction: direction, dest: dest, status: res.status,
+                  j: res.j, state: publishResultState(res.status, res.j) };
+              })
+              .catch(function (e) {
+                if (attempt < 3)
+                  return wait(1000 * (attempt + 1)).then(function () { return sendChunk(attempt + 1); });
+                return { direction: direction, dest: dest, status: 0, state: "failed",
+                  j: { error: "upload connection dropped at " +
+                    Math.round((offset / file.size) * 100) + "% (" +
+                    ((e && e.message) || e) + "). Check " + dest +
+                    " before retrying, so it does not post twice." } };
+              });
+          };
+          return sendChunk(0);
+        })
         .catch(function (e) { return { direction: direction, dest: dest,
           status: 0, state: "failed",
-          j: { error: "upload could not reach the server: " + ((e && e.message) || e) +
+          j: { error: "upload session could not reach the server: " + ((e && e.message) || e) +
             ". Check " + dest + " before retrying, so it does not post twice." } }; });
     }
     function finishPost(mode, draft) {
@@ -1645,8 +1719,9 @@ if (typeof document !== "undefined") {
       Promise.all([read(head), read(tail)]).then(function (parts) {
         if (aiManual) return;
         var v = selectedVideo || {};
-        applyAiCheck(detectAi([file.name, v.name || "",
-          $("input-title").value, $("input-caption").value, parts.join(" ")].join(" ")));
+        var textResult = detectAi([file.name, v.name || "",
+          $("input-title").value, $("input-caption").value].join(" "));
+        applyAiCheck(textResult || detectAi(parts.join(" "), true));
       }).catch(function () { autoCheckAiText(); });
     }
     function resetAiCheck() {
@@ -1974,14 +2049,25 @@ if (typeof document !== "undefined") {
         var refresh = function () {
           window.location.replace(window.location.pathname + "?logged-out=" + Date.now());
         };
-        if (window.caches && caches.keys) {
-          Promise.race([
-            caches.keys().then(function (keys) {
+        // Deleting caches alone did not work: the still-active service
+        // worker re-cached the old shell/assets on the refresh. Unregister
+        // every service worker first, then delete all caches, then refresh
+        // so the page loads completely fresh from the network.
+        var clearAll = function () {
+          var jobs = [];
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(regs.map(function (r) { return r.unregister(); }));
+            }));
+          if (window.caches && caches.keys)
+            jobs.push(caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-            }),
-            new Promise(function (resolve) { setTimeout(resolve, 1500); })
-          ]).then(refresh).catch(refresh);
-        } else refresh();
+            }));
+          return Promise.all(jobs);
+        };
+        Promise.race([clearAll(),
+          new Promise(function (resolve) { setTimeout(resolve, 2500); })
+        ]).then(refresh).catch(refresh);
       };
       if (deviceId && handle) {
         fetch(GATE_API + "/device/revoke", { method: "POST",
