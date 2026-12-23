@@ -33,7 +33,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v68/);
+  assert.match(sw, /crosspost96-pwa-v69/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -47,11 +47,11 @@ test("index links manifest theme and pwa script with only Install app button", (
   assert.match(html, /name="theme-color" content="#0a0a0a"/);
   assert.match(html, /apple-touch-icon/);
   assert.match(html, /id="btn-install-app"[^>]*>Install app<\/button>/); assert.doesNotMatch(html, /Install CrossPost96|Install app \(optional\)|msg-install/);
-  assert.match(html, /pwa\.min\.js\?v=11/);
+  assert.match(html, /pwa\.min\.js\?v=12/);
   assert.match(read("theme.css"), /\.button\.install-button\{background:var\(--orange\);border-color:var\(--orange\);color:var\(--black\)/);
   const pwa = read("pwa.js");
   assert.match(pwa, /beforeinstallprompt/);
-  assert.match(pwa, /register\("sw\.js\?v=68", \{ updateViaCache: "none" \}\)/);
+  assert.match(pwa, /register\("sw\.js\?v=69", \{ updateViaCache: "none" \}\)/);
   assert.match(pwa, /reg\.update\(\)/);
   assert.match(pwa, /btn-install-app/); assert.doesNotMatch(pwa, /Add to Home Screen|msg-install/);
 });
@@ -60,7 +60,7 @@ test("final audit: sw never caches cross-origin api, shortcut anchor real", () =
   const sw = read("sw.js");
   assert.doesNotMatch(sw, /&& false/);
   assert.match(sw, /url\.origin !== self\.location\.origin && !isIcon/);
-  assert.match(sw, /theme\.min\.css\?v=52/);
+  assert.match(sw, /theme\.min\.css\?v=53/);
   assert.match(sw, /app.min.js\?v=65/);
   assert.match(sw, /bootstrap-subset\.css\?v=2/);
   const m = JSON.parse(read("manifest.webmanifest"));
