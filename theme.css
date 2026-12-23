@@ -761,3 +761,14 @@ html,body{overflow-x:clip}
 .tt-check-row .confirm-row{margin-top:0;padding:9px 8px;gap:7px;align-items:center;min-height:48px;font-size:.85rem;line-height:1.25}
 .tt-check-row .confirm-row input{width:22px;height:22px}
 #commercial-options{margin-top:6px}
+/* Pricing inside dashboard above posting record (Sultan 2026-12-23):
+   exact move, no separate pricing section below dashboard, no nested
+   box and no extra gap. Payment stays inside pricing. */
+.dash-pricing{margin:0 0 12px}
+.dash-pricing-head h3{margin:0;font-size:1.28rem}
+.dash-pricing-head p{margin:2px 0 10px;color:var(--muted);font-size:.9rem;line-height:1.45}
+#pricing .cards.row{background:transparent;border:0;padding:0}
+#payment-section{margin-top:12px}
+#payment-section h3{margin:0 0 4px;font-size:1.05rem}
+#payment-section .section-lead{margin:0 0 10px;font-size:.9rem}
+.dash-overview-head{margin-top:2px}
