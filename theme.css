@@ -624,3 +624,10 @@ html,body{overflow-x:clip}
   .hero .trust-chip{min-height:34px;font-size:.64rem}
 }
 @media(min-width:700px){.hero-lead{font-size:.92rem}}
+
+/* Short lines, smaller wording, whole first page (Sultan 2026-12-23) */
+@media(max-width:640px){
+  .section-lead{font-size:.86rem;line-height:1.5}
+  .card p,.step p,.connect-panel p,.queue-note{font-size:.8rem;line-height:1.45}
+  .section-title{font-size:1.45rem}
+}

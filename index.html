@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=46">
+<link rel="stylesheet" href="theme.min.css?v=47">
 <script src="app.min.js?v=53" defer></script>
 <script src="pwa.min.js?v=4" defer></script>
 </head>
@@ -35,7 +35,7 @@
 <h1>Your Shorts. Your handle. <span>Posted right.</span></h1>
 </div>
 <div class="hero-little">
-<p class="hero-lead">One gallery video. YouTube + TikTok, same time, same title and caption. Facebook + Instagram after Meta approval.</p>
+<p class="hero-lead">One video. YouTube + TikTok together. Facebook + Instagram after Meta approval.</p>
 <button class="button install-button btn w-100" type="button" id="btn-install-app" hidden>Install CrossPost96 app</button>
 <p class="msg ok" id="msg-install" hidden></p>
 </div>
@@ -46,7 +46,7 @@
 <section class="wrap container-fluid" id="connect-section">
 <p class="kicker">Start here</p>
 <h2 class="section-title">Connect your accounts</h2>
-<p class="section-lead">Connect YouTube, TikTok, Facebook and Instagram once. One gallery video then publishes to all connected platforms at the same time. Facebook and Instagram open after Meta approval.</p>
+<p class="section-lead">Connect once. Post everywhere together. Facebook + Instagram after Meta approval.</p>
 <div class="connect-grid row g-3">
 <div class="connect-panel col-6 col-md-4" id="panel-youtube">
 <h3><span class="step-dot" aria-hidden="true">1</span>YouTube<span class="step-status" id="status-step-youtube">Not connected</span></h3>
@@ -62,17 +62,17 @@
 </div>
 <div class="connect-panel col-6 col-md-4" id="panel-facebook">
 <h3><span class="step-dot" aria-hidden="true">3</span>Facebook<span class="step-status" id="status-step-facebook">Meta approval pending</span></h3>
-<p class="queue-note">One Facebook login connects your Page and its linked Instagram together. Opens after Meta App Review and Business Verification.</p>
+<p class="queue-note">One login: Page + linked Instagram. After Meta approval.</p>
 <button class="button secondary btn w-100" type="button" id="btn-do-connect-facebook" disabled>Connect Facebook + Instagram — approval pending</button>
 </div>
 <div class="connect-panel col-6 col-md-4" id="panel-instagram">
 <h3><span class="step-dot" aria-hidden="true">4</span>Instagram<span class="step-status" id="status-step-instagram">Meta approval pending</span></h3>
-<p class="queue-note">Auto-connects from your Facebook Page if linked, same handle checked. No separate Instagram login.</p>
+<p class="queue-note">Auto-connects with Facebook. Same handle checked.</p>
 <button class="button secondary btn w-100" type="button" id="btn-do-connect-instagram" disabled>Instagram auto-connects with Facebook</button>
 </div>
 <div class="connect-panel col-12 col-md-4" id="panel-device">
 <h3><span class="step-dot" aria-hidden="true">5</span>Add device<span class="step-status" id="status-step-device">Waiting</span></h3>
-<p>After your accounts link. Fingerprint operated.</p>
+<p>After accounts link.</p>
 <button class="button btn w-100" type="button" id="btn-do-add-device" aria-pressed="false" disabled>Add device</button>
 <p class="msg" id="msg-device-panel" hidden></p>
 <div id="recovery-box" hidden>
@@ -88,21 +88,21 @@
 
 <section class="wrap container-fluid" id="publish">
 <p class="kicker">Publish</p>
-<h2 class="section-title">One composer. Every post under control.</h2>
-<p class="section-lead">Connect your accounts once with official login, choose one video from your gallery, write the title and caption once, then publish to YouTube and TikTok together. Your video is not stored on CrossPost96. Your dashboard below shows your usage and the status of every post.</p>
+<h2 class="section-title">One composer.</h2>
+<p class="section-lead">Choose video. Write once. Publish together. Video never stored here.</p>
 <div class="dashboard">
 <div class="dash-bar"><strong>New post</strong><span class="dash-pill">Fingerprint operated</span></div>
 <div class="dash-grid row g-0">
 <div class="dash-panel col-12 col-lg-7">
 <h3>Composer</h3>
 <div class="field"><span class="field-label">Post to YouTube + TikTok together</span>
-<p class="queue-note">One gallery video, one title, one caption, one schedule. All connected platforms publish at the same time.</p></div>
-<p class="queue-note" id="composer-locked-note">Connect YouTube and TikTok with the same handle to unlock the composer.</p>
+<p class="queue-note">One video. One title. One caption. One schedule.</p></div>
+<p class="queue-note" id="composer-locked-note">Connect both, same handle, to unlock.</p>
 <div id="composer-controls" hidden>
 <div class="field" id="gallery-panel"><span class="field-label">Your video</span>
 <label class="button btn w-100 gallery-btn" for="input-gallery-video">Choose video from gallery</label>
 <input class="gallery-input" id="input-gallery-video" type="file" accept="video/*" disabled>
-<p class="queue-note">Choose once from your gallery. The same video publishes to YouTube and TikTok together. It is not stored on CrossPost96.</p>
+<p class="queue-note">Not stored on CrossPost96.</p>
 </div>
 <div class="field" id="direct-panel"><span class="field-label">Direct to platform, not stored</span>
 <p class="queue-note" id="official-limit-note" hidden></p>
@@ -131,7 +131,7 @@
 <button class="direction-btn" type="button" id="btn-ai-yes" disabled aria-pressed="false">Yes, AI — label on</button>
 <button class="direction-btn" type="button" id="btn-ai-no" disabled aria-pressed="false">No, not AI — no label</button>
 </div>
-<p class="queue-note" id="ai-check-note">Auto-check runs when you select a video and selects Yes or No for you. You can change it.</p>
+<p class="queue-note" id="ai-check-note">Auto-checked. You can change it.</p>
 </div>
 <div class="field" id="tiktok-settings" hidden>
 <span class="field-label">Post to TikTok settings</span>
@@ -144,12 +144,12 @@
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-allow-duet" disabled> Duet</label>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-allow-stitch" disabled> Stitch</label>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-commercial" disabled> Disclose commercial content</label>
-<p class="queue-note">Turn this on if this video promotes yourself, a brand, a product or a service.</p>
+<p class="queue-note">Promoting a brand or product?</p>
 <div id="commercial-options" hidden>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-brand-organic" disabled> Your brand</label>
-<p class="queue-note">You are promoting yourself or your own business.</p>
+<p class="queue-note">Your own brand.</p>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="check-brand-content" disabled> Branded content</label>
-<p class="queue-note">You are promoting a third party. This post will be labelled as branded content and cannot be private.</p>
+<p class="queue-note">Third party. Labelled branded. Cannot be private.</p>
 <p class="queue-note" id="commercial-note"></p>
 </div>
 <p class="queue-note">By posting, you agree to TikTok's Music Usage Confirmation.</p>
@@ -157,11 +157,11 @@
 <div class="field" id="youtube-settings"><span class="field-label">Post to YouTube settings</span>
 <div class="field"><label for="select-yt-privacy">Who can watch this video on YouTube?</label>
 <select class="text-input form-control" id="select-yt-privacy" disabled><option value="public" selected>Public</option><option value="private">Private (only me)</option></select></div>
-<p class="queue-note">The AI answer above is applied on YouTube too: AI video, label on; not AI, no label.</p>
+<p class="queue-note">Same AI answer on YouTube.</p>
 </div>
 <div class="field composer-wide"><label for="input-schedule-time">Schedule date and time (all platforms, same time)</label>
 <input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local">
-<p class="queue-note">One schedule, same title and caption for every platform. Scheduling saves the approved post for that time; your video file is not stored on CrossPost96, so keep it ready and tap Publish to both at the scheduled time until automatic scheduling is live.</p></div>
+<p class="queue-note">One schedule for all. File not stored: tap Publish to both at that time.</p></div>
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
 <label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
 <div class="publish-row row g-2">
@@ -174,7 +174,7 @@
 <div class="dash-panel col-12 col-lg-5">
 <h3>Queue and post status</h3>
 <div class="status-list" id="status-list">
-<div class="status-row" id="status-empty"><span class="badge">Queue</span><div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>
+<div class="status-row" id="status-empty"><span class="badge">Queue</span><div><strong>No posts yet</strong><p>Posts appear here.</p></div></div>
 </div>
 </div>
 </div>
@@ -184,7 +184,7 @@
 <section class="wrap container-fluid" id="dashboard">
 <p class="kicker">Dashboard</p>
 <h2 class="section-title">Your usage</h2>
-<p class="section-lead">Posts, plan, devices and your posting record for this handle.</p>
+<p class="section-lead">Posts. Plan. Devices. Record.</p>
 <div class="dashboard">
 <div class="dash-overview" id="usage-dashboard">
 <div class="dash-overview-head">
@@ -205,7 +205,7 @@
 <div class="meter"><span id="plan-both-bar"></span></div>
 <div class="meter-row"><span>Scheduling</span><strong id="plan-schedule-days">Not started</strong></div>
 <div class="meter"><span id="plan-schedule-bar"></span></div>
-<p class="dash-foot">Then $9 a month for YouTube + TikTok together. Extra handle +$5 (not yet available). Payment is not added yet, so no charge is made today.</p>
+<p class="dash-foot">Then $9/month. Extra handle +$5 (not yet available). Payment is not added yet, so no charge is made today.</p>
 </div>
 <div class="dash-card col-6">
 <h4>Direction split</h4>
@@ -230,38 +230,38 @@
 <section class="wrap container-fluid" id="how-it-works">
 <p class="kicker">The flow</p>
 <h2 class="section-title">How it works</h2>
-<p class="section-lead">One clear flow, from your channel to a live post you approved.</p>
+<p class="section-lead">Connect. Confirm. Posted.</p>
 <div class="steps row g-3">
-<div class="step col-6" id="connect-youtube"><div class="step-num">1</div><div><h3>Connect YouTube</h3><p>Verify your channel handle and see your Shorts ready to cross-post.</p></div></div>
-<div class="step col-6" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Sign in with TikTok Login Kit. CrossPost96 never sees your password.</p></div></div>
-<div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>After both accounts are linked, add this device. 96 Security registers it, ignition turns on, and it is bound to your handle.</p></div></div>
-<div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Your YouTube handle and TikTok handle must match exactly. A different handle is rejected before any upload.</p></div></div>
-<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Choose one video from your gallery, check the title and caption, and confirm. The same video publishes to YouTube and TikTok together and is never stored on our server. Nothing posts on its own.</p></div></div>
-<div class="step col-6"><div class="step-num">6</div><div><h3>Post with the right label</h3><p>CrossPost96 auto-checks the video on select and sets the AI label for you; you can change it. AI videos publish with the label on; non-AI without it.</p></div></div>
-<div class="step col-6"><div class="step-num">7</div><div><h3>Get your live link</h3><p>CrossPost96 reports only successful posts and keeps a ledger so nothing posts twice.</p></div></div>
+<div class="step col-6" id="connect-youtube"><div class="step-num">1</div><div><h3>Connect YouTube</h3><p>Google confirms your handle.</p></div></div>
+<div class="step col-6" id="connect-tiktok"><div class="step-num">2</div><div><h3>Connect TikTok</h3><p>Login Kit. Password never seen.</p></div></div>
+<div class="step col-6"><div class="step-num">3</div><div><h3>Add device</h3><p>Bound to your handle. Fingerprint operated.</p></div></div>
+<div class="step col-6"><div class="step-num">4</div><div><h3>Same-handle check</h3><p>Handles must match. Mismatch rejected.</p></div></div>
+<div class="step col-6"><div class="step-num">5</div><div><h3>Choose and confirm</h3><p>Choose. Check. Confirm. Nothing posts alone.</p></div></div>
+<div class="step col-6"><div class="step-num">6</div><div><h3>Right AI label</h3><p>Auto-checked. AI: label on. Not AI: no label.</p></div></div>
+<div class="step col-6"><div class="step-num">7</div><div><h3>Live result</h3><p>Real results only. No double posts.</p></div></div>
 </div>
 </section>
 
 <section class="wrap container-fluid" id="pricing">
 <p class="kicker">Plans</p>
 <h2 class="section-title">Pricing</h2>
-<p class="section-lead">Start free. Pay only when your free period ends. Payment is not added yet, so no charge is made today.</p>
+<p class="section-lead">Start free. Payment is not added yet, so no charge is made today.</p>
 <div class="cards row g-3">
-<div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>YouTube + TikTok</h3><p>One gallery video publishes to both at the same time. Free for 1 month, then $9/month.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">4</div><h3>Facebook + Instagram</h3><p>Same-time posting to all four platforms opens after Meta App Review and Business Verification.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">0</div><h3>No server storage</h3><p>Your gallery video streams directly to each platform. It is never stored on CrossPost96.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Not yet available. Planned: add another same-handle account pair for +$5/month when it opens.</p></div>
+<div class="card featured col-6 col-lg-3"><div class="mark">$9</div><h3>YouTube + TikTok</h3><p>Both together. Free 1 month, then $9/month.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">4</div><h3>Facebook + Instagram</h3><p>All four after Meta approval.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">0</div><h3>No server storage</h3><p>Direct to platform. Never stored here.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Not yet available. +$5/month when it opens.</p></div>
 </div>
 </section>
 
 <section class="wrap container-fluid">
 <p class="kicker">Trust</p>
 <h2 class="section-title">Built to be trusted</h2>
-<p class="section-lead">Three rules that never switch off.</p>
+<p class="section-lead">Three rules. Always on.</p>
 <div class="cards three row g-3">
-<div class="card col-6 col-lg-4"><div class="mark">96</div><h3>Same handle, always</h3><p>Only the exact same handle on YouTube and TikTok can connect and post. Checked at connect and again before publishing.</p></div>
-<div class="card col-6 col-lg-4"><div class="mark">AI</div><h3>AI label when AI</h3><p>Auto-checked on video select, changeable per post: AI video, label on. Not AI, no label. The choice is saved in your posting record.</p></div>
-<div class="card col-6 col-lg-4"><div class="mark">✓</div><h3>You confirm every post</h3><p>Every post needs your explicit confirmation for that exact video and caption. One approval cannot be reused.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">96</div><h3>Same handle, always</h3><p>Exact match only. Checked twice.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">AI</div><h3>AI label when AI</h3><p>Auto-checked. Saved in your record.</p></div>
+<div class="card col-6 col-lg-4"><div class="mark">✓</div><h3>You confirm every post</h3><p>Your confirmation, every post. Never reused.</p></div>
 </div>
 </section>
 
@@ -269,8 +269,8 @@
 <p class="kicker">About</p>
 <h2 class="section-title">About 96 Security</h2>
 <div class="cards row g-3">
-<div class="card featured col-6"><div class="mark">96</div><h3>Background security</h3><p>96 Security works in the background, not as a gate: signed OAuth state, session and device binding, exact same-handle checks, one-time confirmations and replay protection.</p></div>
-<div class="card col-6"><div class="mark">✓</div><h3>Fingerprint operated</h3><p>Normal Google and TikTok connecting and posting are never blocked by 96. Fingerprint operated.</p></div>
+<div class="card featured col-6"><div class="mark">96</div><h3>Background security</h3><p>Background only, never a gate. Device + session bound.</p></div>
+<div class="card col-6"><div class="mark">✓</div><h3>Fingerprint operated</h3><p>Posting never blocked. Fingerprint operated.</p></div>
 </div>
 </section>
 </main>
