@@ -242,7 +242,7 @@ function createPost(state, draft, mode) {
     videoDuration: draft.video.duration || null,
     isAi: draft.isAi === true, aiLabel: draft.isAi === true, security96: "background", gate96Approved: draft.gateApproved === true,
     note: mode === "schedule"
-      ? "Scheduled record only: it will not post automatically until the scheduler is live. Published shows only after the real upload succeeds."
+      ? "Scheduled from your Google Drive: it publishes automatically at the scheduled time. Published shows only after the real upload succeeds."
       : "Approved only. Published shows only after the real platform upload succeeds."
   };
   state.posts.unshift(entry);
@@ -376,7 +376,7 @@ function postingRow(p) {
     aiLabel: p.ai_label === "on" || p.is_ai === true ? "On (AI)" : "Off (not AI)",
     status: p.status === "published" ? "Published"
       : p.status === "processing" ? "Processing \u2014 not published yet"
-      : p.status === "scheduled-approved" ? "Scheduled"
+      : ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status) ? "Scheduled"
       : p.status === "approved" ? "Approved — not published"
       : (p.status || "")
   };
@@ -405,7 +405,7 @@ function dashboardStats(postings, nowMs) {
     postsToday: published.filter(function (p) {
       return day(Date.parse(p.published_at || p.date || "")) === today; }).length,
     postsTotal: published.length,
-    scheduled: rows.filter(function (p) { return p.status === "scheduled-approved"; }).length,
+    scheduled: rows.filter(function (p) { return ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status); }).length,
     platforms: platforms,
     youtubeToTiktok: platforms.tiktok,
     tiktokToYoutube: platforms.youtube,
@@ -996,12 +996,39 @@ if (typeof document !== "undefined") {
             }
           }
           if (mode === "schedule") {
-            loadPostings();
-            $("input-confirm").checked = false; gateApproval = null;
-            setMsg($("msg-post"), "Scheduled both together for " +
-              new Date($("input-schedule-time").value).toLocaleString() +
-              " with the same title and caption. Your video file is not stored; keep it ready and tap Publish to both at that time.", true);
-            releasePost(); return null;
+            // Sultan: scheduled file goes to the customer's Google
+            // Drive once; cron publishes it at the scheduled time.
+            setMsg($("msg-post"),
+              "Storing your video in your Google Drive for the schedule...", true);
+            var form = new FormData();
+            form.append("confirmation_tokens",
+              prepared.map(function (r) { return r.j.confirmation_token; }).join(","));
+            form.append("confirmed", "true");
+            if (draft.video && draft.video.file)
+              form.append("video", draft.video.file,
+                draft.video.file.name || draft.video.name || "video.mp4");
+            return fetch(GATE_API + "/schedule/drive-upload", { method: "POST", body: form })
+              .then(function (r) { return r.json().catch(function () { return {}; })
+                .then(function (j) { return { status: r.status, j: j }; }); })
+              .then(function (res) {
+                loadPostings();
+                $("input-confirm").checked = false; gateApproval = null;
+                if (res.j && res.j.ok) {
+                  setMsg($("msg-post"), "Scheduled both together for " +
+                    new Date($("input-schedule-time").value).toLocaleString() +
+                    " with the same title and caption. Your video is stored in your Google Drive and will publish automatically at that time.", true);
+                } else {
+                  setMsg($("msg-post"), "Drive storage failed: " +
+                    ((res.j && res.j.error) || ("HTTP " + res.status)) +
+                    " The schedule will not publish automatically until the video is stored in your Drive. Nothing was posted.", false);
+                }
+                releasePost(); return null;
+              })
+              .catch(function (e) {
+                setMsg($("msg-post"), "Drive storage could not reach the server: " +
+                  ((e && e.message) || e) + " Nothing was posted.", false);
+                releasePost(); return null;
+              });
           }
           setMsg($("msg-post"),
             "Approved. Publishing to YouTube and TikTok at the same time. Keep this page open...", true);
@@ -1565,8 +1592,9 @@ if (typeof document !== "undefined") {
         detail.textContent = (r.date ? r.date.slice(0, 10) + " · " : "") +
           (p.status === "published" ? "Live on " + (p.destination || "destination")
             : p.status === "processing" ? "Processing \u2014 not published yet"
-            : p.status === "scheduled-approved"
-              ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "")
+            : ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status)
+              ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "") +
+                (p.drive_file_id ? " · stored in your Google Drive" : "")
               : "Approved only — not published yet");
         body.appendChild(title); body.appendChild(detail);
         row.appendChild(badge); row.appendChild(body);

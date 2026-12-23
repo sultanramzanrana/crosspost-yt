@@ -315,7 +315,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=55/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=56/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -395,7 +395,7 @@ test("gallery once, both together, no server storage, Meta pending honest", () =
   assert.match(src, /never stored on our server/);
   assert.doesNotMatch(src, /vault/i);
   const privacy = fs.readFileSync(path.join(__dirname, "privacy.html"), "utf8");
-  assert.match(privacy, /does not store your video file on our server/);
+  assert.match(privacy, /never stores your video file on our server/);
 });
 
 test("dashboard: published only counts, queue sync, no device ids, stats 2x2", () => {
@@ -574,7 +574,7 @@ test("HTTP 202 processing: shown processing, never published, dashboard does not
   assert.match(src, /not published live yet/);
 });
 
-test("privacy/terms/home honesty: retention, deletion, record-only scheduling, extra handle", () => {
+test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra handle", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
   const privacy = read("privacy.html");
@@ -586,9 +586,9 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(privacy, /mailto:ceo@msr4096\.com/);
   assert.match(privacy, /verified deletion requests within 30 days/);
   const terms = read("terms.html");
-  assert.match(terms, /Scheduling is record-only today/);
-  assert.match(terms, /does not post automatically at the scheduled time/);
-  assert.match(terms, /only when the scheduler is live/);
+  assert.match(terms, /stores your video in your own Google Drive/);
+  assert.match(terms, /publishes it automatically at the scheduled time/);
+  assert.match(privacy, /drive\.file permission/);
   assert.match(terms, /extra-handle add-on is not yet available/);
   assert.match(terms, /payment is not added yet, so no charge is made today/);
   for (const platform of ["YouTube", "TikTok", "Facebook", "Instagram"]) {
@@ -605,10 +605,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=55/);
+  assert.match(html, /app\.min\.js\?v=56/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v50/);
-  assert.match(sw, /app\.min\.js\?v=55/);
+  assert.match(sw, /crosspost96-pwa-v51/);
+  assert.match(sw, /app\.min\.js\?v=56/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
