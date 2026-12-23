@@ -210,7 +210,7 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.min\.css\?v=67/);
+  assert.match(html, /theme\.min\.css\?v=68/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
@@ -303,7 +303,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=75/); assert.match(html, /theme\.min\.css\?v=67/);
+  assert.match(html, /app\.min\.js\?v=76/); assert.match(html, /theme\.min\.css\?v=68/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -437,7 +437,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=67/);
+  assert.match(html, /theme\.min\.css\?v=68/);
   assert.doesNotMatch(html, /card featured/, "pricing/about first cards normal like the rest, no white-on-white featured");
 });
 
@@ -451,7 +451,7 @@ test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme\.min\.css\?v=67/);
+  assert.match(html, /theme\.min\.css\?v=68/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -464,7 +464,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"')); assert.match(html, /One upload\. Every chosen stage\./); assert.doesNotMatch(html, /One video\. Select your platforms/);
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme\.min\.css\?v=67/);
+  assert.match(html, /theme\.min\.css\?v=68/);
 });
 
 test("justify only box/card words, not whole website", () => {
@@ -479,7 +479,7 @@ test("justify only box/card words, not whole website", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme\.min\.css\?v=67/, f);
+    assert.match(h, /theme\.min\.css\?v=68/, f);
   }
 });
 
@@ -525,7 +525,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=67/, f);
+    assert.match(h, /theme\.min\.css\?v=68/, f);
     assert.match(h, /bootstrap-subset\.css\?v=3/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
@@ -620,14 +620,14 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app\.min\.js\?v=75/);
+  assert.match(html, /app\.min\.js\?v=76/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v89/);
+  assert.match(sw, /crosspost96-pwa-v90/);
   assert.doesNotMatch(sw, /data-deletion\.html|logo-full|icon-512/); // light precache
   const appSrc = read("app.js");
   assert.doesNotMatch(appSrc, /allShorts|renderShortsPage|batchPage|gateActiveCheck/); // logout/cache regression
   assert.doesNotMatch(appSrc, /\/plan\/check|\/plan\/status/); // no duplicate preflight calls
-  assert.match(sw, /app\.min\.js\?v=75/);
+  assert.match(sw, /app\.min\.js\?v=76/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
@@ -1072,4 +1072,32 @@ test("publish status bar full box below publish, shown on click", () => {
   assert.match(src, /showPostStatus\(mode === "schedule" \? "Scheduling\.\.\." : "Publishing\.\.\.", true\)/);
   assert.match(src, /el\.id === "msg-post" && postStatusShown/);
   assert.match(src, /box\.hidden = false/);
+});
+
+test("every selected platform has a live status line during publish", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // Sultan 2026-12-23: TikTok live status never showed while YouTube
+  // uploaded first. The status box now carries one live line per
+  // selected platform, inside the box below Publish.
+  assert.match(html, /id="msg-post-platforms"/);
+  assert.ok(html.indexOf('id="msg-post-text"') < html.indexOf('id="msg-post-platforms"'));
+  assert.ok(html.indexOf('id="msg-post-platforms"') < html.indexOf('id="msg-post-bar"'));
+  assert.match(css, /\.post-status-line\.is-waiting\{/);
+  assert.match(css, /\.post-status-line\.is-done\{/);
+  assert.match(css, /\.post-status-line\.is-failed\{/);
+  // All targets get a line at prepare time; later platforms say
+  // Waiting instead of being invisible until their turn.
+  assert.match(src, /resetLiveLines\(targets\.map\(destinationName\)/);
+  assert.match(src, /"Waiting — starts after " \+ dests\[i - 1\] \+ " finishes"/);
+  // Upload start, chunk progress and retry update that platform's line.
+  assert.match(src, /setLiveLine\(dest, "Uploading\.\.\. 0%", "active"\)/);
+  assert.match(src, /setLiveLine\(dest, "Uploading\.\.\. " \+/);
+  assert.match(src, /"Connection dropped — retrying at "/);
+  // Final per-platform result stays on its own line.
+  assert.match(src, /setLiveLine\(r\.dest, r\.state === "published" \? "Published"/);
+  // Prepare refusal marks every platform; none silently missing.
+  assert.match(src, /"Not posted — stopped before upload"/);
 });

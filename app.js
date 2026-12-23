@@ -718,6 +718,40 @@ if (typeof document !== "undefined") {
         else if (!ok) bar.style.width = "0%";
       }
     }
+
+    // Per-platform live status (Sultan 2026-12-23: "Tiktok live
+    // status show nhi hua"): uploads run one platform at a time, so
+    // the single status line only ever showed the platform uploading
+    // now and TikTok looked missing while YouTube uploaded. Every
+    // selected platform now gets its own live line in the status box
+    // from the Publish tap: Waiting -> Uploading % -> Published /
+    // Processing / Failed, updated in place, never removed mid-post.
+    var liveOrder = [], liveLines = {};
+    function renderLiveLines() {
+      var host = $("msg-post-platforms"); if (!host) return;
+      host.textContent = "";
+      liveOrder.forEach(function (dest) {
+        var line = liveLines[dest]; if (!line) return;
+        var el = document.createElement("span");
+        el.className = "post-status-line is-" + line.kind;
+        el.textContent = dest + " — " + line.text;
+        host.appendChild(el);
+      });
+    }
+    function setLiveLine(dest, text, kind) {
+      if (!dest) return;
+      if (liveOrder.indexOf(dest) < 0) liveOrder.push(dest);
+      liveLines[dest] = { text: text, kind: kind || "active" };
+      renderLiveLines();
+    }
+    function resetLiveLines(dests, firstText) {
+      liveOrder = []; liveLines = {};
+      dests.forEach(function (dest, i) {
+        setLiveLine(dest, i === 0 ? firstText
+          : "Waiting — starts after " + dests[i - 1] + " finishes",
+          i === 0 ? "active" : "waiting");
+      });
+    }
     function setMsg(el, text, ok) {
       if (el && el.id === "msg-post" && postStatusShown) {
         showPostStatus(text, ok); return;
@@ -1145,6 +1179,7 @@ if (typeof document !== "undefined") {
     }
     function confirmOne(direction, token, draft) {
       var dest = destinationName(direction);
+      setLiveLine(dest, "Uploading... 0%", "active");
       if (!token) return Promise.resolve({ direction: direction, dest: dest,
         state: "failed", status: 0, j: { error: "server gave no confirmation token" } });
       // Facebook/Instagram keep the multipart confirm (Meta not live yet).
@@ -1223,6 +1258,10 @@ if (typeof document !== "undefined") {
           var sendChunk = function (failSince) {
             var end = Math.min(offset + chunkSize, file.size);
             var chunkStarted = Date.now();
+            setLiveLine(dest, "Uploading... " +
+              uploadProgressText(dest, offset, file.size, speedBps)
+                .replace("Publishing to " + dest + "... ", "")
+                .replace(". Keep this page open...", ""), "active");
             setMsg($("msg-post"),
               uploadProgressText(dest, offset, file.size, speedBps), true);
             return fetch(GATE_API + "/post/upload-chunk", { method: "POST",
@@ -1284,6 +1323,9 @@ if (typeof document !== "undefined") {
             }
             var offline = typeof navigator !== "undefined" &&
               navigator.onLine === false;
+            setLiveLine(dest, (offline ? "No connection — waiting to resume at "
+              : "Connection dropped — retrying at ") +
+              Math.round((offset / file.size) * 100) + "%", "active");
             setMsg($("msg-post"), (offline
               ? "No connection. Waiting to resume " + dest + " upload at "
               : "Connection dropped. Retrying " + dest + " upload at ") +
@@ -1313,6 +1355,8 @@ if (typeof document !== "undefined") {
       setMsg($("msg-post"),
         mode === "schedule" ? "Approval received. Scheduling " + targetNames(state.metaConnected, state) + " together..." : "Approval received. Preparing " + targetNames(state.metaConnected, state) + " together...", true);
       var targets = (draft.targets || selectedPlatforms(state)).map(platformDirection);
+      resetLiveLines(targets.map(destinationName),
+        mode === "schedule" ? "Preparing schedule..." : "Preparing...");
       // Prepare both first: if either platform refuses (permission,
       // privacy, plan), nothing is uploaded to either one.
       Promise.all(targets.map(function (d) { return prepareOne(d, draft, mode); }))
@@ -1320,10 +1364,15 @@ if (typeof document !== "undefined") {
           for (var k = 0; k < prepared.length; k++) {
             var res = prepared[k];
             if (res.status === 402) {
+              targets.forEach(function (d) { setLiveLine(destinationName(d),
+                "Not posted — free trial ended", "failed"); });
               setMsg($("msg-post"), res.j.error || "Free trial ended. Upgrade to keep posting.", false);
               releasePost(); return null;
             }
             if (!res.j.ok) {
+              targets.forEach(function (d, i2) { setLiveLine(destinationName(d),
+                i2 === k ? "Not approved — " + (res.j.error || "server check failed")
+                  : "Not posted — stopped before upload", "failed"); });
               setMsg($("msg-post"), "Posting not approved for " +
                 destinationName(targets[k]) + ": " +
                 (res.j.error || "server check failed") + " Nothing was posted.", false);
@@ -1348,6 +1397,9 @@ if (typeof document !== "undefined") {
               .then(function (res) {
                 loadPostings();
                 $("input-confirm").checked = false; gateApproval = null;
+                targets.forEach(function (d) { setLiveLine(destinationName(d),
+                  res.j && res.j.ok ? "Scheduled" : "Schedule failed",
+                  res.j && res.j.ok ? "done" : "failed"); });
                 if (res.j && res.j.ok) {
                   setMsg($("msg-post"), "Scheduled together for " +
                     new Date($("input-schedule-time").value).toLocaleString() +
@@ -1377,7 +1429,13 @@ if (typeof document !== "undefined") {
           targets.forEach(function (d, idx) {
             chain = chain.then(function () {
               return confirmOne(d, prepared[idx].j.confirmation_token, draft)
-                .then(function (r) { results.push(r); });
+                .then(function (r) {
+                  results.push(r);
+                  setLiveLine(r.dest, r.state === "published" ? "Published"
+                    : r.state === "processing" ? "Processing — not live yet"
+                    : "Failed — " + ((r.j && r.j.error) || "upload failed"),
+                    r.state === "failed" ? "failed" : "done");
+                });
             });
           });
           return chain.then(function () { return results; });

@@ -804,7 +804,7 @@ html,body{overflow-x:clip}
 .post-status[hidden]{display:none}
 .post-status.ok{border-left-color:#12b76a}
 .post-status.err{border-left-color:#f04438}
-.post-status-track{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.post-status-platforms{display:grid;gap:6px}.post-status-platforms:empty{display:none}.post-status-line{display:block;font-size:.92rem;font-weight:700;color:rgba(255,255,255,.92)}.post-status-line.is-waiting{color:rgba(255,255,255,.55)}.post-status-line.is-done{color:#32d583}.post-status-line.is-failed{color:#f97066}.post-status-track{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
 .post-status-bar{display:block;height:100%;width:0;border-radius:999px;background:var(--orange-deep);transition:width .3s ease}
 .post-status.ok .post-status-bar{background:#12b76a}
 .post-status.err .post-status-bar{background:#f04438}
