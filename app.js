@@ -447,6 +447,12 @@ function postingRow(p) {
   return {
     post: p.post || p.video_id || "",
     cross: p.cross || ((p.source || "") + " -> " + (p.destination || "")),
+    platform: (function () { var raw = String(p.platform || p.destination || "").toLowerCase();
+      if (raw.indexOf("youtube") >= 0) return "YouTube";
+      if (raw.indexOf("tiktok") >= 0) return "TikTok";
+      if (raw.indexOf("facebook") >= 0) return "Facebook";
+      if (raw.indexOf("instagram") >= 0) return "Instagram";
+      return p.direction === "tiktok-to-youtube" ? "YouTube" : "TikTok"; })(),
     title: p.title || "",
     date: p.date || (p.created_at ? new Date(p.created_at).toISOString() : ""),
     approvedBy: (approved.handle || p.handle) ? "@" + (approved.handle || p.handle) : "Not recorded",
@@ -1826,7 +1832,7 @@ if (typeof document !== "undefined") {
         badge.textContent = r.status;
         var body = document.createElement("div");
         var title = document.createElement("strong");
-        title.textContent = r.title + " (" + r.cross + ")";
+        title.textContent = r.title + " (" + r.platform + ")";
         var detail = document.createElement("p");
         detail.textContent = (r.date ? r.date.slice(0, 10) + " · " : "") +
           (p.status === "published" ? "Live on " + (p.destination || "destination")
@@ -1848,15 +1854,15 @@ if (typeof document !== "undefined") {
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
-        td.colSpan = 7;
-        td.textContent = "No postings yet. Approved, scheduled, processing and published posts will be recorded here.";
+        td.colSpan = 5;
+        td.textContent = "No postings yet.";
         tr.appendChild(td); body.appendChild(tr);
       }
       rows.forEach(function (p) {
         var r = postingRow(p); var tr = document.createElement("tr");
-        [r.post, r.cross, r.title, r.date, r.approvedBy, r.aiLabel, r.status].forEach(function (v, i) {
+        [r.title, r.platform, r.date ? r.date.slice(0, 10) : "", r.aiLabel, r.status].forEach(function (v, i) {
           var td = document.createElement("td");
-          if (i === 6 && p.status === "published") td.className = "is-published";
+          if (i === 4 && p.status === "published") td.className = "is-published";
           td.textContent = v; tr.appendChild(td);
         });
         body.appendChild(tr);

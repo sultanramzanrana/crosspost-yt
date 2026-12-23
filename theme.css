@@ -772,3 +772,24 @@ html,body{overflow-x:clip}
 #payment-section h3{margin:0 0 4px;font-size:1.05rem}
 #payment-section .section-lead{margin:0 0 10px;font-size:.9rem}
 .dash-overview-head{margin-top:2px}
+
+/* Dashboard logical flow (Sultan 2026-12-23): Pricing -> Payment ->
+   usage numbers -> posting record -> platform split. No duplicate
+   trial card, no repeated payment wording, compact record. */
+.plan-meter{margin:0 0 10px}
+.dash-pricing .cards.row{gap:10px}
+#payment-section{margin-top:10px}
+.kpi-grid.row{margin:0 0 12px}
+.dash-record{margin-top:0}
+.dash-record-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dash-record-head h4{margin:0 0 8px}
+.dash-record-head .dash-handle{margin:0 0 8px;font-size:.85rem}
+.dash-split{margin-top:12px}
+.split-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}
+.split-grid .meter-row{font-size:.88rem}
+
+/* Exact dashboard flow (Sultan 2026-12-23): Statistics, Pricing, Listing. */
+.dash-flow-head{margin:14px 0 10px;font-size:1.28rem}
+.dash-flow-head:first-child{margin-top:0}
+.dash-split{margin:0 0 4px}
+.dash-pricing{margin:0}

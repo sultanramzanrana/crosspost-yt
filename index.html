@@ -17,8 +17,8 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=60">
-<script src="app.min.js?v=66" defer></script>
+<link rel="stylesheet" href="theme.min.css?v=61">
+<script src="app.min.js?v=67" defer></script>
 <script src="pwa.min.js?v=12" defer></script>
 </head>
 <body>
@@ -187,20 +187,37 @@
 <section class="wrap container-fluid" id="dashboard" hidden>
 <p class="kicker">Dashboard</p>
 <h2 class="section-title">Your usage</h2>
-<p class="section-lead">Posts. Plan. Devices. Record.</p>
 <div class="dashboard">
 <div class="dash-overview" id="usage-dashboard">
+<h3 class="dash-flow-head">Statistics</h3>
+<div class="kpi-grid row g-3">
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Published today</span><strong class="kpi-value" id="kpi-today">0</strong><span class="kpi-sub" id="kpi-total">Published total 0</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Scheduled</span><strong class="kpi-value" id="kpi-scheduled">0</strong><span class="kpi-sub">In your queue</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Streak</span><strong class="kpi-value" id="kpi-streak">0</strong><span class="kpi-sub" id="kpi-queue">Queue empty</span></div>
+<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Device</span><strong class="kpi-value kpi-value-sm" id="kpi-device">Not added</strong><span class="kpi-sub">Fingerprint operated</span></div>
+</div>
+<div class="dash-card dash-split">
+<h4>Platform split</h4>
+<div class="split-grid">
+<div><div class="meter-row"><span>YouTube</span><strong id="platform-youtube-count">0</strong></div><div class="meter"><span id="platform-youtube-bar"></span></div></div>
+<div><div class="meter-row"><span>TikTok</span><strong id="platform-tiktok-count">0</strong></div><div class="meter"><span id="platform-tiktok-bar"></span></div></div>
+<div><div class="meter-row"><span>Facebook</span><strong id="platform-facebook-count">0</strong></div><div class="meter"><span id="platform-facebook-bar"></span></div></div>
+<div><div class="meter-row"><span>Instagram</span><strong id="platform-instagram-count">0</strong></div><div class="meter"><span id="platform-instagram-bar"></span></div></div>
+</div>
+<p class="dash-foot" id="devices-history">Devices: none added yet</p>
+</div>
 <div class="dash-pricing" id="pricing" hidden>
-<div class="dash-pricing-head"><h3>Pricing</h3><p>All 4 platforms free for 15 days. Checkout code is ready; payment method attaches later, so no charge is made today.</p></div>
+<h3 class="dash-flow-head">Pricing</h3>
+<div class="dash-pricing-head"><p>15 days free, then $9/month. No charge today.</p></div>
+<div class="plan-meter"><div class="meter-row"><span>Free trial left</span><strong id="plan-trial-days">Not started</strong></div>
+<div class="meter"><span id="plan-trial-bar"></span></div></div>
 <div class="cards row g-3">
-<div class="card col-6 col-lg-3"><div class="mark">15</div><h3>Free trial</h3><p>All 4 platforms. 15 days free.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">$9</div><h3>All 4 platforms</h3><p>Then $9/month. Scheduling included.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">1</div><h3>One schedule</h3><p>Same time, title and caption.</p></div>
-<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>+$5/month each. Billing code ready.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">15</div><h3>Free days</h3><p>All 4 platforms.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">$9</div><h3>Per month</h3><p>Scheduling included.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">1</div><h3>One schedule</h3><p>Same time, same caption.</p></div>
+<div class="card col-6 col-lg-3"><div class="mark">+$5</div><h3>Extra handle</h3><p>Per month, each.</p></div>
 </div>
 <div id="payment-section">
-<h3>Payment</h3>
-<p class="section-lead">Checkout is ready in code. Payment method attaches later; no charge today.</p>
 <div class="upgrade-row">
 <button class="button secondary btn" type="button" id="btn-checkout">Upgrade — $9/month</button>
 <button class="button secondary btn" type="button" id="btn-checkout-extra">Upgrade + 1 extra handle — $14/month</button>
@@ -208,41 +225,13 @@
 <p class="queue-note" id="msg-billing" role="status"></p>
 </div>
 </div>
-<div class="dash-overview-head">
-<div><h3>Posting record and plan</h3><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
-</div>
+<h3 class="dash-flow-head">Listing</h3>
 <div class="dash-card dash-record">
-<h4>Posting record</h4>
+<div class="dash-record-head"><h4>Posting record</h4><p class="dash-handle" id="usage-handle">Not connected yet</p></div>
 <div class="table-scroll table-responsive"><table class="postings-table table align-middle mb-0" id="postings-table">
-<thead><tr><th>Post</th><th>Cross</th><th>Title</th><th>Date</th><th>Approved by</th><th>AI label</th><th>Status</th></tr></thead>
-<tbody id="postings-body"><tr><td colspan="7">No approved postings yet.</td></tr></tbody>
+<thead><tr><th>Title</th><th>Platform</th><th>Date</th><th>AI label</th><th>Status</th></tr></thead>
+<tbody id="postings-body"><tr><td colspan="5">No postings yet.</td></tr></tbody>
 </table></div>
-</div>
-<div class="kpi-grid row g-3">
-<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Published today</span><strong class="kpi-value" id="kpi-today">0</strong><span class="kpi-sub" id="kpi-total">Published total 0</span></div>
-<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Scheduled</span><strong class="kpi-value" id="kpi-scheduled">0</strong><span class="kpi-sub">In your queue</span></div>
-<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Streak</span><strong class="kpi-value" id="kpi-streak">0</strong><span class="kpi-sub" id="kpi-queue">Queue empty</span></div>
-<div class="kpi-card col-6 col-md-3"><span class="kpi-label">Device</span><strong class="kpi-value kpi-value-sm" id="kpi-device">Not added</strong><span class="kpi-sub">Fingerprint operated</span></div>
-</div>
-<div class="dash-columns row g-3">
-<div class="dash-card col-6">
-<h4>Free trial left</h4>
-<div class="meter-row"><span>All 4 platforms</span><strong id="plan-trial-days">Not started</strong></div>
-<div class="meter"><span id="plan-trial-bar"></span></div>
-<p class="dash-foot">15 days free, scheduling included. Then $9/month. Extra handle +$5/month each. Checkout code is ready; payment method attaches later, so no charge is made today.</p>
-</div>
-<div class="dash-card col-6">
-<h4>Platform split</h4>
-<div class="meter-row"><span>YouTube posts</span><strong id="platform-youtube-count">0</strong></div>
-<div class="meter"><span id="platform-youtube-bar"></span></div>
-<div class="meter-row"><span>TikTok posts</span><strong id="platform-tiktok-count">0</strong></div>
-<div class="meter"><span id="platform-tiktok-bar"></span></div>
-<div class="meter-row"><span>Facebook posts</span><strong id="platform-facebook-count">0</strong></div>
-<div class="meter"><span id="platform-facebook-bar"></span></div>
-<div class="meter-row"><span>Instagram posts</span><strong id="platform-instagram-count">0</strong></div>
-<div class="meter"><span id="platform-instagram-bar"></span></div>
-<p class="dash-foot" id="devices-history">Devices: none added yet</p>
-</div>
 </div>
 </div>
 </div>
