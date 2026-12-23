@@ -698,9 +698,32 @@ if (typeof document !== "undefined") {
       setTimeout(function () { toast.classList.add("toast-out"); }, ok ? 4000 : 7000);
       setTimeout(function () { toast.remove(); }, ok ? 4500 : 7500);
     }
+    // Publish status bar (Sultan 2026-12-23): full-width box directly
+    // below the Publish/Schedule buttons, shown on Publish click.
+    // Progress, retry and final result update this one box in place;
+    // no floating toast covers the queue during publishing.
+    var postStatusShown = false;
+    function showPostStatus(text, ok) {
+      var box = $("msg-post"); if (!box || !text) return;
+      postStatusShown = true;
+      box.hidden = false;
+      box.className = "post-status " + (ok ? "ok" : "err");
+      var label = $("msg-post-text");
+      if (label) label.textContent = text; else box.textContent = text;
+      var bar = $("msg-post-bar");
+      if (bar) {
+        var m = String(text).match(/(\d{1,3})%/);
+        if (m) bar.style.width = Math.min(100, Number(m[1])) + "%";
+        else if (/Published|Scheduled|Upload complete/i.test(text)) bar.style.width = "100%";
+        else if (!ok) bar.style.width = "0%";
+      }
+    }
     function setMsg(el, text, ok) {
+      if (el && el.id === "msg-post" && postStatusShown) {
+        showPostStatus(text, ok); return;
+      }
       // One-time toast only: never the same message inline AND as a toast.
-      if (el) el.hidden = true;
+      if (el && el.id !== "msg-post") el.hidden = true;
       showToast(text, ok);
     }
     function proofHeaders() {
@@ -1014,6 +1037,10 @@ if (typeof document !== "undefined") {
       return null;
     }
     function doPost(mode) {
+      // Status box appears below Publish the moment it is clicked,
+      // before validation or any server call answers.
+      showPostStatus(mode === "schedule" ? "Scheduling..." : "Publishing...", true);
+      var statusBar = $("msg-post-bar"); if (statusBar) statusBar.style.width = "0%";
       if (postInFlight) {
         setMsg($("msg-post"), "Already working on it. Keep this page open...", true);
         return;

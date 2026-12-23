@@ -797,3 +797,15 @@ html,body{overflow-x:clip}
 .tt-check-row .confirm-row span{min-width:0;overflow-wrap:anywhere}
 
 .confirm-row.is-needed{outline:3px solid var(--orange-deep);outline-offset:2px}
+
+/* Publish status bar below Publish button, full box (Sultan 2026-12-23) */
+#composer-controls>#msg-post{grid-column:1/-1;width:100%}
+.post-status{display:grid;gap:10px;width:100%;box-sizing:border-box;background:var(--black);color:#fff;font-weight:750;font-size:.96rem;line-height:1.45;text-align:left;border-radius:14px;padding:14px 16px;border-left:6px solid var(--orange-deep);overflow-wrap:anywhere}
+.post-status[hidden]{display:none}
+.post-status.ok{border-left-color:#12b76a}
+.post-status.err{border-left-color:#f04438}
+.post-status-track{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.post-status-bar{display:block;height:100%;width:0;border-radius:999px;background:var(--orange-deep);transition:width .3s ease}
+.post-status.ok .post-status-bar{background:#12b76a}
+.post-status.err .post-status-bar{background:#f04438}
+@media(prefers-reduced-motion:reduce){.post-status-bar{transition:none}}
