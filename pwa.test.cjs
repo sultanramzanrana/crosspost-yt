@@ -33,7 +33,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v81/);
+  assert.match(sw, /crosspost96-pwa-v82/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -61,7 +61,7 @@ test("final audit: sw never caches cross-origin api, shortcut anchor real", () =
   assert.doesNotMatch(sw, /&& false/);
   assert.match(sw, /url\.origin !== self\.location\.origin && !isIcon/);
   assert.match(sw, /theme\.min\.css\?v=62/);
-  assert.match(sw, /app.min.js\?v=67/);
+  assert.match(sw, /app.min.js\?v=68/);
   assert.match(sw, /bootstrap-subset\.css\?v=2/);
   const m = JSON.parse(read("manifest.webmanifest"));
   assert.equal(m.shortcuts[0].url, "./index.html#connect-section");

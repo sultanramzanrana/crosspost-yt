@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=67/); assert.match(html, /theme\.min\.css\?v=62/);
+  assert.match(html, /app.min.js\?v=68/); assert.match(html, /theme\.min\.css\?v=62/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -629,10 +629,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=67/);
+  assert.match(html, /app.min.js\?v=68/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v81/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=67/);
+  assert.match(sw, /crosspost96-pwa-v82/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=68/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
@@ -685,7 +685,7 @@ test("logout button in header on every page when connected", () => {
     assert.match(h, /class="nav-logout" type="button" id="btn-logout" hidden>Log out<\/button>/, f);
   }
   for (const f of ["privacy.html","terms.html","support.html","callback.html","offline.html"]) {
-    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /logout\.min\.js\?v=1/, f);
+    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /logout\.min\.js\?v=2/, f);
   }
   const src = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
   assert.match(src, /btn\.hidden = !connected/);
@@ -965,4 +965,31 @@ test("dashboard responsive 2 column phone tablet, 4 desktop", () => {
   assert.ok(desk > 0 && css.indexOf("flex-basis:calc(25% - 7.5px)", desk) > desk, "4 columns only at desktop");
   assert.match(min, /#dashboard \.kpi-grid\.row>\.kpi-card,#dashboard \.dash-pricing \.cards\.row>\.card\{flex:1 1 calc\(50% - 5px\)/);
   assert.match(min, /@media\(min-width:992px\)/);
+});
+
+test("regression 2026-12-23: stale optional 96 approval auto-clears, fingerprint publish proceeds", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  // Approval binds gallery file exactly like publish: source_url.
+  assert.match(src, /source_url: draft\.video && draft\.video\.name \? "file:" \+ draft\.video\.name/);
+  assert.doesNotMatch(src, /binding\.youtube_url = "file:"/);
+  // Local stale approval cleared before publish.
+  assert.match(src, /if \(gateApproval && !draft\.gateApproved\) gateApproval = null/);
+  // Server mismatch from an older cached page retries prepare once
+  // without the optional approval instead of blocking publish.
+  assert.match(src, /optional 96 approval does not match/);
+  assert.match(src, /gateApproval = null; draft\.gateApproved = false;/);
+  assert.match(src, /return prepareOne\(direction, draft, mode, true\)/);
+});
+
+test("logout clears cache and refreshes page", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  const logout = fs.readFileSync(path.join(__dirname, "logout.js"), "utf8");
+  for (const code of [src, logout]) {
+    assert.match(code, /caches\.keys\(\)/);
+    assert.match(code, /caches\.delete\(k\)/);
+    assert.match(code, /logged-out=/);
+    assert.match(code, /location\.replace/);
+  }
 });

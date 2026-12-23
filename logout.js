@@ -15,10 +15,22 @@
         localStorage.removeItem("crosspost96-demo");
         localStorage.removeItem("crosspost96-device96");
         localStorage.removeItem("crosspost96-habit");
+        localStorage.removeItem("crosspost96-draft");
         localStorage.removeItem("crosspost96-96-activated");
         sessionStorage.removeItem("msr4096_session");
       } catch (e) {}
-      window.location.href = "index.html";
+      // Sultan: logout clears cache and refreshes the page.
+      var refresh = function () {
+        window.location.replace("index.html?logged-out=" + Date.now());
+      };
+      if (window.caches && caches.keys) {
+        Promise.race([
+          caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }),
+          new Promise(function (resolve) { setTimeout(resolve, 1500); })
+        ]).then(refresh).catch(refresh);
+      } else refresh();
     };
     var proof = demo.tiktokProof || demo.youtubeProof || "";
     if (device && device.deviceId && demo.tiktok && proof) {

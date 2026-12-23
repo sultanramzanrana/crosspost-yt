@@ -1066,7 +1066,7 @@ if (typeof document !== "undefined") {
       }
       finishPost(mode, draft);
     }
-    function prepareOne(direction, draft, mode) {
+    function prepareOne(direction, draft, mode, retriedWithoutApproval) {
       return fetchWithTimeout(GATE_API + "/post/prepare", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
         body: JSON.stringify({ youtube_handle: state.youtube || undefined,
@@ -1092,7 +1092,19 @@ if (typeof document !== "undefined") {
               : direction === DIRECTION_YT_TT ? "tiktok" : direction)
             ? gateApproval.token : undefined }) }, 25000)
         .then(function (r) { return r.json().catch(function () { return {}; })
-          .then(function (j) { return { status: r.status, j: j }; }); });
+          .then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          // Stale optional approval (older cached page/server): clear
+          // it automatically and prepare once more without it. The
+          // fingerprint approval is background security, never a
+          // publish gate, so it must not block an exact confirmed post.
+          if (!retriedWithoutApproval && res.j && !res.j.ok &&
+              /optional 96 approval does not match/.test(res.j.error || "")) {
+            gateApproval = null; draft.gateApproved = false;
+            return prepareOne(direction, draft, mode, true);
+          }
+          return res;
+        });
     }
     function confirmOne(direction, token, draft) {
       var dest = destinationName(direction);
@@ -1116,6 +1128,7 @@ if (typeof document !== "undefined") {
     }
     function finishPost(mode, draft) {
       draft.gateApproved = !!(gateApproval && gateApproval.key === gateBindingKey(state, draft));
+      if (gateApproval && !draft.gateApproved) gateApproval = null; // stale approval auto-clears; publish proceeds
       var errors0 = publishErrors(state, draft);
       if (!errors0.length) {
         var fileError = publishFileError(draft);
@@ -1690,10 +1703,11 @@ if (typeof document !== "undefined") {
         title: draft.title.trim(), caption: draft.caption.trim(),
         youtube_url: (draft.video && draft.video.youtubeUrl) || "",
         tiktok_url: (draft.video && draft.video.tiktokUrl) || "",
+        source_url: draft.video && draft.video.name ? "file:" + draft.video.name : "",
         video_id: (draft.video && draft.video.videoId) || "",
         tiktok_settings: draft.tiktokSettings || null,
         duration_sec: (draft.video && draft.video.duration) || null };
-      if (!binding.youtube_url && !binding.tiktok_url && draft.video && draft.video.name) binding.youtube_url = "file:" + draft.video.name;
+
       fetch(GATE_API + "/gate96/challenge", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()), body: JSON.stringify(binding) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "gate challenge failed"); return j; }); })
         .then(function (chal) { return gateContinue(true).then(function (token) {
@@ -1955,9 +1969,19 @@ if (typeof document !== "undefined") {
           "<div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>";
         clearVideo(); setDeviceButton(false); applyDirection(); renderHabit();
         renderUsage(null); renderPostings(null);
-        window.history.replaceState({}, "", window.location.pathname);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        showToast("Logged out. This device session is cleared.", true);
+        // Sultan: logout clears cache and refreshes the page, so no
+        // stale logged-in shell or old assets survive logout.
+        var refresh = function () {
+          window.location.replace(window.location.pathname + "?logged-out=" + Date.now());
+        };
+        if (window.caches && caches.keys) {
+          Promise.race([
+            caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+            }),
+            new Promise(function (resolve) { setTimeout(resolve, 1500); })
+          ]).then(refresh).catch(refresh);
+        } else refresh();
       };
       if (deviceId && handle) {
         fetch(GATE_API + "/device/revoke", { method: "POST",
