@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="CrossPost96">
 <link rel="preload" href="bootstrap-subset.css?v=2" as="style">
 <link rel="stylesheet" href="bootstrap-subset.css?v=2">
-<link rel="stylesheet" href="theme.min.css?v=54">
+<link rel="stylesheet" href="theme.min.css?v=55">
 <script src="app.min.js?v=66" defer></script>
 <script src="pwa.min.js?v=12" defer></script>
 </head>
@@ -91,15 +91,15 @@
 <div class="dash-panel col-12 col-lg-7">
 <h3>Composer</h3>
 <div class="field"><span class="field-label" id="composer-targets-label">Post to selected platforms together</span>
-<p class="queue-note">One video. One title. One caption. One schedule for selected platforms.</p></div>
+<p class="composer-steps" aria-label="Composer steps"><span>1 Video</span><span>2 Write</span><span>3 Platforms</span><span>4 Publish</span></p></div>
 <p class="queue-note" id="composer-locked-note">Connect at least one platform, same handle, add device to unlock.</p>
 <div id="composer-controls" hidden>
-<div class="field" id="gallery-panel"><span class="field-label">Your video</span>
+<div class="field" id="gallery-panel"><span class="field-label">1 · Video</span>
 <label class="button btn w-100 gallery-btn" for="input-gallery-video">Choose video from gallery</label>
 <input class="gallery-input" id="input-gallery-video" type="file" accept="video/*" disabled>
 <p class="queue-note">Not stored on CrossPost96.</p>
 </div>
-<div class="field" id="direct-panel"><span class="field-label">Direct to platform, not stored</span>
+<div class="field" id="direct-panel"><span class="field-label">Preview</span>
 <p class="queue-note" id="official-limit-note" hidden></p>
 <video class="video-preview" id="video-preview" controls playsinline hidden></video>
 <p class="video-meta" id="video-meta" hidden></p>
@@ -107,11 +107,11 @@
 <button class="button secondary btn w-100" type="button" id="btn-remove-video" hidden>Remove selected video</button>
 
 </div>
-<div class="field"><label for="input-title">Video title</label>
+<div class="field"><label for="input-title">2 · Title</label>
 <input class="text-input form-control" id="input-title" disabled type="text" placeholder="Your Short title" autocomplete="off" maxlength="2200"><div class="char-counter" id="title-counter" aria-live="polite">0 / 100 characters</div></div>
 <div class="field"><label for="input-caption">Caption</label>
-<textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea><div class="char-counter" id="caption-counter" aria-live="polite">0 / 2200 characters</div><p class="queue-note">One text fits all: YouTube title 100, caption 2200. Facebook + Instagram caption = title + caption.</p></div>
-<div class="field composer-wide"><span class="field-label">Select platforms to publish to</span>
+<textarea class="text-input form-control" id="input-caption" disabled rows="3" placeholder="Write your caption once..." maxlength="2200"></textarea><div class="char-counter" id="caption-counter" aria-live="polite">0 / 2200 characters</div><p class="queue-note">Same text on every selected platform.</p></div>
+<div class="field composer-wide"><span class="field-label">3 · Select platforms to publish to</span>
 <div class="platform-row">
 <label class="platform-chip is-pending"><input type="checkbox" id="platform-youtube" disabled> YouTube <span class="platform-note">Not connected</span></label>
 <label class="platform-chip is-pending"><input type="checkbox" id="platform-tiktok" disabled> TikTok <span class="platform-note">Not connected</span></label>
@@ -119,18 +119,18 @@
 <label class="platform-chip is-pending"><input type="checkbox" id="platform-instagram" disabled> Instagram <span class="platform-note">Coming soon</span></label>
 </div>
 </div>
-<div class="field"><span class="field-label">Post to</span>
+<div class="field"><span class="field-label">Posting to</span>
 <div class="account-row"><span class="dot"></span><span id="post-to-platform">Select a connected platform</span><span class="state" id="state-destination">Not connected</span></div>
 </div>
-<div class="field"><span class="field-label" id="label-ai">Is this video AI-generated?</span>
+<div class="field"><span class="field-label" id="label-ai">AI video?</span>
 <div class="direction-switch" role="group" aria-labelledby="label-ai">
-<button class="direction-btn" type="button" id="btn-ai-yes" disabled aria-pressed="false">Yes, AI — label on</button>
-<button class="direction-btn" type="button" id="btn-ai-no" disabled aria-pressed="false">No, not AI — no label</button>
+<button class="direction-btn" type="button" id="btn-ai-yes" disabled aria-pressed="false">Yes, AI</button>
+<button class="direction-btn" type="button" id="btn-ai-no" disabled aria-pressed="false">No, not AI</button>
 </div>
 <p class="queue-note" id="ai-check-note">Auto-checked. You can change it.</p>
 </div>
 <div class="field" id="tiktok-settings" hidden>
-<span class="field-label">Post to TikTok settings</span>
+<span class="field-label">TikTok settings</span>
 <div class="account-row"><img class="creator-avatar" id="creator-avatar" alt="" width="40" height="40" hidden><span id="creator-name">Loading your TikTok account...</span><span class="state" id="creator-handle"></span></div>
 <p class="queue-note" id="creator-note">Checking your TikTok account settings...</p>
 <div class="field"><label for="select-privacy">Who can watch this video?</label>
@@ -150,24 +150,24 @@
 </div>
 <p class="queue-note">By posting, you agree to TikTok's Music Usage Confirmation.</p>
 </div>
-<div class="field" id="youtube-settings"><span class="field-label">Post to YouTube settings</span>
+<div class="field" id="youtube-settings"><span class="field-label">YouTube settings</span>
 <div class="field"><label for="select-yt-privacy">Who can watch this video on YouTube?</label>
 <select class="text-input form-control" id="select-yt-privacy" disabled><option value="public" selected>Public</option><option value="private">Private (only me)</option></select></div>
 <p class="queue-note">Same AI answer on YouTube.</p>
 </div>
-<div class="field" id="facebook-settings"><span class="field-label">Post to Facebook settings</span>
+<div class="field" id="facebook-settings"><span class="field-label">Facebook settings</span>
 <div class="account-row"><span class="dot"></span><span id="facebook-account">Coming soon</span><span class="state" id="facebook-state">Not connected</span></div>
 <p class="queue-note">Page Reel, public. Caption = title + caption. Same AI answer disclosed in caption.</p>
 </div>
-<div class="field" id="instagram-settings"><span class="field-label">Post to Instagram settings</span>
+<div class="field" id="instagram-settings"><span class="field-label">Instagram settings</span>
 <div class="account-row"><span class="dot"></span><span id="instagram-account">Coming soon</span><span class="state" id="instagram-state">Not connected</span></div>
 <p class="queue-note">Reel on linked professional account. Caption = title + caption. Same AI answer disclosed in caption.</p>
 </div>
-<div class="field composer-wide"><label for="input-schedule-time">Schedule date and time (selected platforms, same time)</label>
+<div class="field composer-wide"><label for="input-schedule-time">4 · Schedule (optional)</label>
 <input class="text-input form-control" id="input-schedule-time" disabled type="datetime-local">
-<p class="queue-note" id="schedule-note">One schedule for selected platforms. Video stored in your Google Drive, published automatically at that time.</p></div>
+<p class="queue-note" id="schedule-note">Same time for selected platforms. Video stays in your Google Drive until then.</p></div>
 <button class="button btn w-100" type="button" id="btn-gate-approve-post" disabled>Approve with fingerprint</button>
-<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this exact video, caption and AI declaration above.</label>
+<label class="confirm-row form-check d-flex"><input class="form-check-input" type="checkbox" id="input-confirm" disabled> I confirm this video, caption and AI answer.</label>
 <div class="publish-row row g-2">
 <button class="button btn col-6" type="button" id="btn-publish" disabled>Publish</button>
 <button class="button secondary btn col-6" type="button" id="btn-schedule" disabled>Schedule</button>
