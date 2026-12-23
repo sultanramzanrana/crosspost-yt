@@ -470,7 +470,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.match(html, /<div class="hero-box">\s*<div class="hero-bold">/);
   assert.ok(html.indexOf('class="hero-bold"') < html.indexOf('class="hero-little"'));
   assert.ok(html.indexOf("<h1>") < html.indexOf('class="hero-little"'));
-  assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"'));
+  assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"')); assert.match(html, /One upload\. Every chosen stage\./); assert.doesNotMatch(html, /One video\. Select your platforms/);
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
   assert.match(html, /theme\.min\.css\?v=54/);
@@ -631,7 +631,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
   assert.match(html, /app.min.js\?v=65/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v70/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /crosspost96-pwa-v71/); assert.match(sw, /data-deletion\.html/);
   assert.match(sw, /app.min.js\?v=65/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");

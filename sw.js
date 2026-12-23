@@ -1,7 +1,7 @@
 /* CrossPost96 PWA service worker. Offline shell only:
    account, OAuth and posting traffic is never cached. */
 "use strict";
-var CACHE = "crosspost96-pwa-v70";
+var CACHE = "crosspost96-pwa-v71";
 var SHELL = [
   "./", "./index.html", "./offline.html", "./manifest.webmanifest?v=6",
   "./bootstrap-subset.css?v=2", "./theme.min.css?v=54", "./app.min.js?v=65", "./pwa.min.js?v=12", "./logout.min.js?v=1", "./logo.svg?v=6", "./logo-full.svg?v=1",
