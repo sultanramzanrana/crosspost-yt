@@ -90,16 +90,6 @@ test("both-only: publish targets are YouTube and TikTok together", () => {
   assert.equal(app.directionMeta("both").destination, "YouTube + TikTok");
 });
 
-test("shorts batch of five with next/previous pages", () => {
-  const items = Array.from({length:13},(_,i)=>i+1);
-  assert.deepEqual(app.batchPage(items,1).items,[1,2,3,4,5]);
-  assert.deepEqual(app.batchPage(items,2).items,[6,7,8,9,10]);
-  const last=app.batchPage(items,3);
-  assert.deepEqual(last.items,[11,12,13]); assert.equal(last.pages,3);
-  assert.equal(last.hasNext,false); assert.equal(last.hasPrev,true);
-  assert.equal(app.batchPage(items,99).page,3);
-  assert.equal(app.batchPage([],1).pages,1);
-});
 
 test("96 security never blocks normal publish", () => {
   const r = app.createPost(connected(), draft({ gateApproved: false }), "publish");
@@ -112,9 +102,10 @@ test("gate binding key changes with caption", () => {
   assert.notEqual(app.gateBindingKey(s, draft()), app.gateBindingKey(s, draft({ caption: "Other" })));
 });
 
-test("direction switcher labels both ways", () => {
-  assert.equal(app.directionMeta("tiktok-to-youtube").loadLabel, "Load my TikTok videos");
-  assert.equal(app.directionMeta("youtube-to-tiktok").loadLabel, "Load my YouTube Shorts");
+test("direction meta both ways, no dead labels", () => {
+  assert.equal(app.directionMeta("tiktok-to-youtube").destination, "YouTube");
+  assert.equal(app.directionMeta("youtube-to-tiktok").destination, "TikTok");
+  assert.equal(app.directionMeta("both").loadLabel, undefined);
   assert.equal(app.parseTikTokVideoUrl("https://www.tiktok.com/@beastmodeasia/video/123456789"), "123456789");
 });
 test("reverse post entry is honest, no fake live claim", () => {
@@ -219,14 +210,13 @@ test("header side by side no overlap, paired cards side by side on phone", () =>
   assert.match(css, /\.brand\{flex:0 0 auto;margin-right:0\}/);
   assert.match(css, /\.site-nav\{flex:1 1 auto;min-width:0;justify-content:flex-end/);
   assert.match(css, /\.header-inner\{justify-content:space-between\}/);
-  assert.match(html, /theme\.min\.css\?v=65/);
+  assert.match(html, /theme\.min\.css\?v=66/);
   assert.match(html, /<nav class="site-nav d-flex align-items-center"><a href="index\.html">Home<\/a><a href="privacy\.html">Privacy<\/a><a href="terms\.html">Terms<\/a>/);
   // Two-item rows/cards are side by side, not stacked.
   assert.match(css, /\.connect-grid:has\(>#panel-tiktok:not\(\[hidden\]\)\)\{grid-template-columns:1fr 1fr\}/);
   assert.match(css, /\.publish-row\{grid-template-columns:1fr 1fr/);
   assert.match(css, /\.cards\{grid-template-columns:1fr 1fr\}/);
   assert.match(css, /\.steps\{grid-template-columns:1fr 1fr\}/);
-  assert.match(css, /\.dash-columns\{grid-template-columns:1fr 1fr\}/);
   assert.doesNotMatch(html, / style=/);
 });
 
@@ -280,7 +270,7 @@ test("bootstrap 5 grid and utilities with one theme override, no inline style", 
   const pages = ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"];
   for (const f of pages) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
-    assert.match(h, /bootstrap-subset\.css\?v=2/); assert.doesNotMatch(h, /cdn\.jsdelivr/);
+    assert.match(h, /bootstrap-subset\.css\?v=3/); assert.doesNotMatch(h, /cdn\.jsdelivr/);
     assert.ok(h.indexOf("bootstrap-subset.css") < h.indexOf("theme.min.css"), f + ": theme overrides bootstrap");
     assert.doesNotMatch(h, / style=/);
     assert.doesNotMatch(h, /<style/);
@@ -313,7 +303,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=72/); assert.match(html, /theme\.min\.css\?v=65/);
+  assert.match(html, /app\.min\.js\?v=73/); assert.match(html, /theme\.min\.css\?v=66/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -447,21 +437,21 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /\.steps\.row,\.cards\.row\{[^}]*background:var\(--soft\);border:1px solid var\(--line\);border-radius:18px;padding:12px\}/);
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /theme\.min\.css\?v=65/);
+  assert.match(html, /theme\.min\.css\?v=66/);
   assert.doesNotMatch(html, /card featured/, "pricing/about first cards normal like the rest, no white-on-white featured");
 });
 
 test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
-  assert.match(css, /\.connect-grid\.row>\.connect-panel,\.kpi-grid\.row>\.kpi-card,\.dash-columns\.row>\.dash-card\{flex:0 0 calc\(50% - 6px\)/);
+  assert.match(css, /\.connect-grid\.row>\.connect-panel,\.kpi-grid\.row>\.kpi-card\{flex:0 0 calc\(50% - 6px\)/);
   assert.match(css, /\.connect-grid\.row>#panel-device\{flex-basis:100%/);
   assert.match(css, /\.cards\.three\.row>\.card:last-child\{flex-basis:100%/);
   assert.match(css, /\.footer-nav\{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.status-row\{flex-direction:row;gap:10px;padding:10px 12px/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /about-cards/);
-  assert.match(html, /theme\.min\.css\?v=65/);
+  assert.match(html, /theme\.min\.css\?v=66/);
 });
 
 test("hero box: bold left little right side by side on phone", () => {
@@ -474,7 +464,7 @@ test("hero box: bold left little right side by side on phone", () => {
   assert.ok(html.indexOf('class="hero-lead"') > html.indexOf('class="hero-little"')); assert.match(html, /One upload\. Every chosen stage\./); assert.doesNotMatch(html, /One video\. Select your platforms/);
   assert.match(css, /\.hero-box\{width:calc\(100% - 16px\);max-width:1120px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr/);
   assert.match(css, /\.hero-bold\{border-right:1px solid/);
-  assert.match(html, /theme\.min\.css\?v=65/);
+  assert.match(html, /theme\.min\.css\?v=66/);
 });
 
 test("justify only box/card words, not whole website", () => {
@@ -489,7 +479,7 @@ test("justify only box/card words, not whole website", () => {
   for (const f of ["index.html","privacy.html","terms.html","support.html","callback.html","offline.html"]) {
     const h = fs.readFileSync(path.join(__dirname, f), "utf8");
     assert.match(h, /<html lang="en">/, f);
-    assert.match(h, /theme\.min\.css\?v=65/, f);
+    assert.match(h, /theme\.min\.css\?v=66/, f);
   }
 });
 
@@ -535,8 +525,8 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
     assert.match(h, /<div class="footer-inner container-fluid">/, f);
     assert.match(h, /<nav class="footer-nav" aria-label="Footer">/, f);
     assert.doesNotMatch(h, /footer-nav col|footer-inner container-fluid row/, f);
-    assert.match(h, /theme\.min\.css\?v=65/, f);
-    assert.match(h, /bootstrap-subset\.css\?v=2/, f);
+    assert.match(h, /theme\.min\.css\?v=66/, f);
+    assert.match(h, /bootstrap-subset\.css\?v=3/, f);
     assert.doesNotMatch(h, / style=/, f);
   }
   // Dead classes removed from the one theme.
@@ -614,7 +604,7 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(terms, /stores your video in your own Google Drive/);
   assert.match(terms, /publishes it automatically at the scheduled minute/);
   assert.match(privacy, /drive\.file permission/);
-  assert.match(terms, /Extra handles are billed \+\$5\/month each/);
+  assert.match(terms, /When checkout opens, extra handles are billed \+\$5\/month each/);
   assert.match(terms, /payment method is not attached yet, so checkout is disabled and no charge is made today/);
   for (const platform of ["YouTube", "TikTok", "Facebook", "Instagram"]) {
     assert.match(terms, new RegExp(platform));
@@ -630,10 +620,14 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app\.min\.js\?v=72/);
+  assert.match(html, /app\.min\.js\?v=73/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v86/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app\.min\.js\?v=72/);
+  assert.match(sw, /crosspost96-pwa-v87/);
+  assert.doesNotMatch(sw, /data-deletion\.html|logo-full|icon-512/); // light precache
+  const appSrc = read("app.js");
+  assert.doesNotMatch(appSrc, /allShorts|renderShortsPage|batchPage|gateActiveCheck/); // logout/cache regression
+  assert.doesNotMatch(appSrc, /\/plan\/check|\/plan\/status/); // no duplicate preflight calls
+  assert.match(sw, /app\.min\.js\?v=73/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
@@ -661,19 +655,18 @@ test("tiktok creator settings: privacy manual, toggles, branded disclosure", () 
   assert.match(src, /tiktok_settings: draft\.tiktokSettings/);
 });
 
-test("preview placeholder centered fit, message wrap, pager fits", () => {
+test("dead preview/pager css removed, message wrap kept", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
-  assert.match(css, /\.video-embed\{display:block;width:min\(100%,270px\);aspect-ratio:9\/16;max-height:none;height:auto;margin:14px auto 0\}/);
+  assert.doesNotMatch(css, /\.video-embed|\.video-placeholder|\.shorts-pager/);
   assert.match(css, /\.queue-note,\.video-meta\{overflow-wrap:anywhere/);
-  assert.match(css, /\.shorts-pager\{grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);
 });
 
 test("gallery preview shows chosen video, no platform list", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  assert.match(html, /id="video-preview" controls playsinline hidden/);
+  assert.match(html, /id="video-preview" controls playsinline preload="metadata" hidden/);
   assert.doesNotMatch(html, /video-placeholder|input-short-url|btn-load-shorts/);
   assert.match(src, /input-gallery-video/);
   assert.match(src, /handleDirectFile\(file\)/);
@@ -793,7 +786,7 @@ test("publish button always answers: tap-through toasts, instant check, timeouts
   // Hung plan/prepare/settings requests time out instead of
   // leaving the button disabled and silent.
   assert.match(src, /function fetchWithTimeout/);
-  assert.match(src, /\/plan\/check"[\s\S]*?\}, 8000\)/);
+  assert.doesNotMatch(src, /\/plan\/check/); // prepare checks plan, no duplicate preflight
   assert.match(src, /\/post\/prepare"[\s\S]*?\}, 25000\)/);
   // One failed TikTok settings load retries; Publish tap retries too.
   assert.match(src, /function retryCreatorInfo/);
@@ -959,12 +952,12 @@ test("dashboard responsive 2 column phone tablet, 4 desktop", () => {
   const css = fs.readFileSync(path.join(__dirname, "theme.css"), "utf8");
   const min = fs.readFileSync(path.join(__dirname, "theme.min.css"), "utf8");
   // Phone/tablet: statistics + pricing exactly 2 columns, shrinkable.
-  assert.match(css, /#dashboard \.kpi-grid\.row>#dashboard|#dashboard \.kpi-grid\.row>\.kpi-card,#dashboard \.dash-pricing \.cards\.row>\.card\{flex:1 1 calc\(50% - 5px\)/);
+  assert.match(css, /#dashboard \.kpi-grid\.row>\.kpi-card,#dashboard \.dash-pricing \.cards\.row>\.card\{flex:1 1 calc\(50% - 5px\)/);
   assert.match(css, /#dashboard \.split-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
   // Desktop only (992px+) opens to 4; no 768px squeeze.
   const desk = css.lastIndexOf("@media(min-width:992px)");
   assert.ok(desk > 0 && css.indexOf("flex-basis:calc(25% - 7.5px)", desk) > desk, "4 columns only at desktop");
-  assert.match(min, /#dashboard \.kpi-grid\.row>\.kpi-card,#dashboard \.dash-pricing \.cards\.row>\.card\{flex:1 1 calc\(50% - 5px\)/);
+  assert.match(min, /#dashboard \.dash-pricing \.cards\.row>\.card,#dashboard \.kpi-grid\.row>\.kpi-card\{flex:1 1 calc\(50% - 5px\)/);
   assert.match(min, /@media\(min-width:992px\)/);
 });
 

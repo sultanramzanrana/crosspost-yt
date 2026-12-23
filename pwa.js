@@ -4,7 +4,7 @@
 (function () {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js?v=70", { updateViaCache: "none" }).then(function (reg) { return reg.update(); }).catch(function () {});
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
     });
   }
   var deferred = null;
@@ -36,6 +36,8 @@
       window.navigator.standalone === true ||
       /[?&]source=pwa/.test(window.location.search);
     if (!standalone) { splash.remove(); return; }
+    var splashImg = splash.querySelector("img[data-src]");
+    if (splashImg) splashImg.src = splashImg.getAttribute("data-src");
     try {
       if (window.sessionStorage.getItem("crosspost96-splash-shown")) { splash.remove(); return; }
       window.sessionStorage.setItem("crosspost96-splash-shown", "1");

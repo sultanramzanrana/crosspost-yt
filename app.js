@@ -13,14 +13,6 @@ function isValidHandle(handle) {
   return /^[a-z0-9._]{2,30}$/.test(handle);
 }
 
-var SHORTS_PER_PAGE = 5;
-function batchPage(items, page, perPage) {
-  var list = Array.isArray(items) ? items : [];
-  var size = perPage || SHORTS_PER_PAGE;
-  var pages = Math.max(1, Math.ceil(list.length / size));
-  var current = Math.min(Math.max(1, page || 1), pages);
-  return { items: list.slice((current-1)*size, current*size), page: current, pages: pages, total: list.length, hasPrev: current>1, hasNext: current<pages };
-}
 var DIRECTION_YT_TT = "youtube-to-tiktok";
 var DIRECTION_TT_YT = "tiktok-to-youtube";
 var DIRECTION_BOTH = "both";
@@ -98,23 +90,12 @@ function videoSpecNote(duration, width, height, size) {
   return notes.join(" ");
 }
 function directionMeta(direction) {
-  if (normalizeDirection(direction) === DIRECTION_BOTH) {
-    return { direction: DIRECTION_BOTH, source: "Gallery",
-      destination: "YouTube + TikTok",
-      loadLabel: "Load my YouTube Shorts",
-      pasteLabel: "Or paste a YouTube Shorts link",
-      pastePlaceholder: "https://youtube.com/shorts/VIDEO_ID",
-      note: "One gallery video publishes to YouTube and TikTok together." };
-  }
-  return normalizeDirection(direction) === DIRECTION_TT_YT
-    ? { direction: DIRECTION_TT_YT, source: "TikTok", destination: "YouTube",
-        loadLabel: "Load my TikTok videos", pasteLabel: "Or paste a TikTok video link",
-        pastePlaceholder: "https://www.tiktok.com/@handle/video/VIDEO_ID",
-        note: "Posting your TikTok video to your same-handle YouTube as a Short. One connect covers both directions." }
-    : { direction: DIRECTION_YT_TT, source: "YouTube", destination: "TikTok",
-        loadLabel: "Load my YouTube Shorts", pasteLabel: "Or paste a YouTube Shorts link",
-        pastePlaceholder: "https://youtube.com/shorts/VIDEO_ID",
-        note: "Posting your YouTube Short to your same-handle TikTok." };
+  var d = normalizeDirection(direction);
+  if (d === DIRECTION_BOTH)
+    return { direction: d, source: "Gallery", destination: "YouTube + TikTok" };
+  return d === DIRECTION_TT_YT
+    ? { direction: d, source: "TikTok", destination: "YouTube" }
+    : { direction: DIRECTION_YT_TT, source: "YouTube", destination: "TikTok" };
 }
 function textLimits(direction) {
   // Both: the stricter limit of each platform (YouTube title 100,
@@ -545,7 +526,6 @@ function detectAi(text, binary) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    batchPage: batchPage, SHORTS_PER_PAGE: SHORTS_PER_PAGE,
     normalizeHandle: normalizeHandle,
     isValidHandle: isValidHandle,
     createState: createState,
@@ -1059,25 +1039,6 @@ if (typeof document !== "undefined") {
          $("btn-publish").textContent = publishButtonLabel(state.metaConnected, state);
       };
       guardTimer = setTimeout(releasePost, 300000);
-      if (primaryHandle(state) && proofHeaders().Authorization) {
-        fetchWithTimeout(GATE_API + "/plan/check", { method: "POST",
-          headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-          body: JSON.stringify({ device_id: api96.deviceId, handle: primaryHandle(state),
-            direction: DIRECTION_TT_YT, mode: mode }) }, 8000)
-          .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
-          .then(function (res) {
-            if (res.j && res.j.plan) renderUsage(res.j);
-            if (res.status === 402) {
-              setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
-                "Your free 15 days for all 4 platforms have ended. Upgrade: $9/month (checkout code ready; payment method attaches later, so no charge is made today).", false);
-              releasePost();
-              return;
-            }
-            finishPost(mode, draft);
-          })
-          .catch(function () { finishPost(mode, draft); });
-        return;
-      }
       finishPost(mode, draft);
     }
     function prepareOne(direction, draft, mode, retriedWithoutApproval) {
@@ -1162,9 +1123,11 @@ if (typeof document !== "undefined") {
               state: "failed",
               j: { error: session.j.error || "upload session could not be opened; nothing was posted" } };
           var chunkSize = session.j.chunk_size || (1024 * 1024);
+          var maxChunkSize = session.j.max_chunk_size || chunkSize;
           var offset = session.j.offset || 0;
           var sendChunk = function (attempt) {
             var end = Math.min(offset + chunkSize, file.size);
+            var chunkStarted = Date.now();
             var pct = Math.round((offset / file.size) * 100);
             setMsg($("msg-post"), "Publishing to " + dest + "... " + pct +
               "% uploaded. Keep this page open...", true);
@@ -1186,6 +1149,10 @@ if (typeof document !== "undefined") {
                 }
                 if (res.j && res.j.done === false && typeof res.j.offset === "number") {
                   offset = res.j.offset;
+                  var elapsed = Date.now() - chunkStarted;
+                  if (elapsed < 2500) chunkSize = Math.min(maxChunkSize, chunkSize * 2);
+                  else if (elapsed > 10000 && dest === "YouTube")
+                    chunkSize = Math.max(256 * 1024, Math.floor(chunkSize / 2 / (256 * 1024)) * 256 * 1024);
                   return sendChunk(0);
                 }
                 if (res.j && res.j.retryable && attempt < 6)
@@ -1194,6 +1161,8 @@ if (typeof document !== "undefined") {
                   j: res.j, state: publishResultState(res.status, res.j) };
               })
               .catch(function (e) {
+                if (dest === "YouTube")
+                  chunkSize = Math.max(256 * 1024, Math.floor(chunkSize / 2 / (256 * 1024)) * 256 * 1024);
                 // Weak phone data: retry the same small chunk with
                 // backoff; server offset resync prevents duplicates.
                 if (attempt < 6)
@@ -1511,12 +1480,6 @@ if (typeof document !== "undefined") {
     function msrPost(path, body) { return fetch(MSR_API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error((j.error || ("MSR server HTTP " + r.status)) + " [" + path + " HTTP " + r.status + "]"); return j; }); })
       .catch(function (e) { if (e instanceof TypeError) throw new Error("MSR 4096 server unreachable or origin blocked for " + location.origin + " [" + path + "]: " + e.message); throw e; }); }
-    function gateActiveCheck() {
-      if (!state.youtube && !state.tiktok) return;
-      fetch(MSR_API + "/health").then(function (r) { return r.json().then(function (j) {
-        if (!r.ok || !j.ok) throw new Error("HTTP " + r.status);
-      }); }).catch(function (e) { gateMsg("96 Security status unavailable right now. Normal connecting and posting still work.", false); });
-    }
     function gateSaveSession(d) { var token = d.session_token || d.sessionToken || d.token;
       if (!token) throw new Error("MSR server returned no session token");
       sessionStorage.setItem("msr4096_session", token); return token; }
@@ -1721,8 +1684,8 @@ if (typeof document !== "undefined") {
       if (!file || !file.slice) { autoCheckAiText(); return; }
       var note = $("ai-check-note");
       if (note && !aiManual) note.textContent = "Auto-check: checking the video file for AI signs...";
-      var head = file.slice(0, 2 * 1024 * 1024);
-      var tail = file.size > 4 * 1024 * 1024 ? file.slice(file.size - 2 * 1024 * 1024) : null;
+      var head = file.slice(0, 512 * 1024);
+      var tail = file.size > 1024 * 1024 ? file.slice(file.size - 512 * 1024) : null;
       var read = function (blob) {
         return blob ? blob.arrayBuffer().then(function (buf) {
           return new TextDecoder("iso-8859-1").decode(buf); }).catch(function () { return ""; })
@@ -1915,7 +1878,7 @@ if (typeof document !== "undefined") {
     if (savedDraft.caption) $("input-caption").value = savedDraft.caption;
     if (savedDraft.ytPrivacy === "private" || savedDraft.ytPrivacy === "public")
       $("select-yt-privacy").value = savedDraft.ytPrivacy;
-    refresh(); applyDirection(); loadCreatorInfo(); showGoogleResult(); gateActiveCheck(); renderHabit();
+    refresh(); applyDirection(); loadCreatorInfo(); showGoogleResult(); renderHabit();
     try {
       var activatedFor = localStorage.getItem("crosspost96-96-activated") || "";
       if (activatedFor && primaryHandle(state) && activatedFor === primaryHandle(state)) setDeviceButton(true);
@@ -2057,7 +2020,6 @@ if (typeof document !== "undefined") {
         state.direction = DIRECTION_YT_TT;
         api96.deviceId = null; api96.session = null; gateApproval = null; creatorInfo = null;
         habit = { days: [], queue: [], defaults: {} };
-        allShorts = []; shortsPage = 1; renderShortsPage();
         ["input-title", "input-caption"]
           .forEach(function (id) { var el = $(id); if (el) el.value = ""; });
         $("input-confirm").checked = false; setDeclaredAi(null);
@@ -2104,13 +2066,6 @@ if (typeof document !== "undefined") {
     renderUsage(null);
     (hasSavedDevice ? api96Init() : Promise.resolve(null)).then(function () {
       if (primaryHandle(state)) {
-        fetch(GATE_API + "/plan/status", { method: "POST",
-          headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-          body: JSON.stringify({ device_id: api96.deviceId, handle: primaryHandle(state),
-            direction: state.direction, mode: "publish", touch: false }) })
-          .then(function (r) { return r.json(); })
-          .then(function (j) { renderUsage(j); renderPostings(j); })
-          .catch(function () {});
         loadPostings();
       }
     });
