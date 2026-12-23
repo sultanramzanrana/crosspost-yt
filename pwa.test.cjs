@@ -22,6 +22,8 @@ test("manifest installable fields and theme", () => {
   assert.ok(sizes.includes("192x192:any"));
   assert.ok(sizes.includes("512x512:any"));
   assert.ok(sizes.includes("512x512:maskable"));
+  assert.ok(m.icons.every((i) => i.src.includes("?v=6")), "new logo icon cache version");
+  assert.ok(m.shortcuts.every((s) => s.icons[0].src.includes("?v=6")));
 });
 test("icon files exact sizes", () => {
   assert.deepEqual(pngSize("icons/icon-192.png"), [192, 192]);
@@ -31,7 +33,7 @@ test("icon files exact sizes", () => {
 });
 test("service worker offline shell, no oauth/api cache", () => {
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v62/);
+  assert.match(sw, /crosspost96-pwa-v63/);
   assert.match(sw, /offline\.html/);
   assert.match(sw, /Promise\.allSettled/);
   assert.match(sw, /callback/);
@@ -41,11 +43,11 @@ test("service worker offline shell, no oauth/api cache", () => {
 });
 test("index links manifest theme install button and pwa script", () => {
   const html = read("index.html");
-  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest\?v=6"/);
   assert.match(html, /name="theme-color" content="#0a0a0a"/);
   assert.match(html, /apple-touch-icon/);
   assert.match(html, /id="btn-install-app"/);
-  assert.match(html, /pwa\.min\.js\?v=5/);
+  assert.match(html, /pwa\.min\.js\?v=6/);
   const pwa = read("pwa.js");
   assert.match(pwa, /beforeinstallprompt/);
   assert.match(pwa, /serviceWorker.*register\("sw\.js"\)/s);
@@ -57,13 +59,16 @@ test("final audit: sw never caches cross-origin api, shortcut anchor real", () =
   const sw = read("sw.js");
   assert.doesNotMatch(sw, /&& false/);
   assert.match(sw, /url\.origin !== self\.location\.origin && !isIcon/);
-  assert.match(sw, /theme\.min\.css\?v=49/);
+  assert.match(sw, /theme\.min\.css\?v=50/);
   assert.match(sw, /app.min.js\?v=63/);
   assert.match(sw, /bootstrap-subset\.css\?v=2/);
   const m = JSON.parse(read("manifest.webmanifest"));
   assert.equal(m.shortcuts[0].url, "./index.html#connect-section");
   assert.match(read("index.html"), /id="connect-section"/);
-  assert.match(read("pwa.js"), /show\("CrossPost96 installed on this device\.", false\)/);
+  const pwa2 = read("pwa.js");
+  assert.doesNotMatch(pwa2, /msg-install|msg ok|Install CrossPost96 on this device|installed on this device/);
+  assert.doesNotMatch(read("index.html"), /msg-install/);
+  assert.match(read("index.html"), /Install app \(optional\)/);
 });
 test("pwa splash full logo on app open", () => {
   const html = read("index.html");

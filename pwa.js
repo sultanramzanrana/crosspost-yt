@@ -1,4 +1,7 @@
-/* CrossPost96 PWA: service worker registration + install prompt. */
+/* CrossPost96 PWA: service worker registration + optional quiet install.
+   No install banner or message is shown automatically; nobody is forced.
+   The optional button only appears when the browser offers installation
+   (or on iPhone, where install is a manual Share-menu choice). */
 "use strict";
 (function () {
   if ("serviceWorker" in navigator) {
@@ -7,48 +10,33 @@
     });
   }
   var deferred = null;
-  function els() {
-    return { btn: document.getElementById("btn-install-app"),
-             msg: document.getElementById("msg-install") };
-  }
-  var msgTimer = null;
-  function show(text, showButton) {
-    var e = els(); if (!e.btn) return;
-    if (showButton !== false) e.btn.hidden = false;
-    if (e.msg && text) {
-      e.msg.hidden = false; e.msg.textContent = text;
-      e.msg.className = "msg ok";
-      clearTimeout(msgTimer);
-      msgTimer = setTimeout(function () { e.msg.hidden = true; }, 6000);
-    }
-  }
+  function btn() { return document.getElementById("btn-install-app"); }
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
     deferred = event;
-    show("Install CrossPost96 on this device for one-tap access.");
+    var b = btn(); if (b) b.hidden = false;
   });
   window.addEventListener("appinstalled", function () {
     deferred = null;
-    var e = els();
-    if (e.btn) e.btn.hidden = true;
-    show("CrossPost96 installed on this device.", false);
+    var b = btn(); if (b) b.hidden = true;
   });
   document.addEventListener("DOMContentLoaded", function () {
-    var e = els(); if (!e.btn) return;
+    var b = btn(); if (!b) return;
     var standalone = window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
-    if (standalone) { e.btn.hidden = true; return; }
+    if (standalone) { b.hidden = true; return; }
     var ios = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    if (ios) show("On iPhone: tap Share, then Add to Home Screen to install CrossPost96.");
-    e.btn.addEventListener("click", function () {
+    if (ios) b.hidden = false;
+    b.addEventListener("click", function () {
       if (!deferred) {
-        show(ios
-          ? "Tap Share, then Add to Home Screen to install CrossPost96."
-          : "Use your browser menu and choose Install app / Add to Home screen.");
+        if (ios) b.textContent = "Tap Share, then Add to Home Screen";
         return;
       }
       deferred.prompt();
-      deferred.userChoice.then(function () { deferred = null; });
+      deferred.userChoice.then(function () {
+        deferred = null;
+        b.hidden = true;
+      });
     });
   });
 

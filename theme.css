@@ -48,8 +48,8 @@ p{text-wrap:pretty}
 .button:disabled{opacity:.45;cursor:not-allowed}
 .button.is-on{background:#0a7a42;border-color:#0a7a42;color:#fff}
 .button.is-on:hover,.button.is-on:focus-visible{background:#0a7a42;border-color:#0a7a42;color:#fff}
-.install-button{background:var(--orange);border-color:var(--orange);color:var(--black)}
-.install-button:hover,.install-button:focus-visible{background:var(--black);border-color:var(--black);color:#fff}
+.install-button{background:transparent;border-color:rgba(255,255,255,.35);color:#c9cdd6;font-weight:700}
+.install-button:hover,.install-button:focus-visible{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.55);color:#fff}
 
 /* Sections */
 .wrap{max-width:1120px;margin:0 auto;padding:26px 16px}
