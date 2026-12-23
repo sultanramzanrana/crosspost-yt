@@ -1237,6 +1237,21 @@ if (typeof document !== "undefined") {
       setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
     });
+    var checkoutBtn = $("btn-checkout");
+    if (checkoutBtn) checkoutBtn.addEventListener("click", function () {
+      fetchWithTimeout(GATE_API + "/billing/checkout", { method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
+        body: JSON.stringify({ handle: state.tiktok }) }, 15000)
+        .then(function (r) { return r.json().catch(function () { return {}; })
+          .then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          if (res.j && res.j.checkout_url) { window.location.href = res.j.checkout_url; return; }
+          setMsg($("msg-billing"), (res.j && res.j.error) ||
+            "Payment method not attached yet; no charge was made.", false);
+        })
+        .catch(function () { setMsg($("msg-billing"),
+          "Payment server unreachable; no charge was made.", false); });
+    });
     $("btn-do-connect-facebook").addEventListener("click", function () {
       if (!state.tiktok) { setMsg($("msg-facebook") || $("msg-post"),
         "Connect YouTube and TikTok first, then Facebook + Instagram with the exact same handle.", false); return; }
