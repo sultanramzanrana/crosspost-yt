@@ -1,14 +1,31 @@
 /* CrossPost96 PWA: service worker registration + optional quiet install.
-   No install banner, button or message is shown; nobody is forced. */
+   Only an "Install app" button is shown when the browser offers installation; no banner or message, nobody is forced. */
 "use strict";
 (function () {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js?v=64", { updateViaCache: "none" }).then(function (reg) { return reg.update(); }).catch(function () {});
+      navigator.serviceWorker.register("sw.js?v=65", { updateViaCache: "none" }).then(function (reg) { return reg.update(); }).catch(function () {});
     });
   }
+  var deferred = null;
+  function btn() { return document.getElementById("btn-install-app"); }
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
+    deferred = event;
+    var b = btn(); if (b) b.hidden = false;
+  });
+  window.addEventListener("appinstalled", function () {
+    deferred = null;
+    var b = btn(); if (b) b.hidden = true;
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = btn(); if (!b) return;
+    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true) { b.hidden = true; return; }
+    b.addEventListener("click", function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function () { deferred = null; b.hidden = true; });
+    });
   });
 
   /* PWA splash: full logo once per app launch, tap or 1.8s to dismiss. */

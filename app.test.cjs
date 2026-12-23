@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=63/); assert.match(html, /theme\.min\.css\?v=50/);
+  assert.match(html, /app.min.js\?v=64/); assert.match(html, /theme\.min\.css\?v=50/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -388,7 +388,7 @@ test("gallery once, both together, no server storage, Meta pending honest", () =
   assert.match(html, /id="btn-publish" disabled>Publish</);
   assert.match(html, /id="platform-facebook" disabled/);
   assert.match(html, /id="platform-instagram" disabled/);
-  assert.match(html, /Meta approval pending/);
+  assert.match(html, /Coming soon/); assert.doesNotMatch(html, /Meta approval pending/);
   assert.match(html, /id="select-yt-privacy"/);
   assert.match(html, /id="select-privacy"/);
   assert.doesNotMatch(html, /btn-dir-|Load my YouTube Shorts|Load my TikTok videos/);
@@ -533,7 +533,7 @@ test("final audit: compact footer all pages, dead code gone, guards fixed", () =
   assert.doesNotMatch(css, /\.hero-inner|\.hero-card|\.notice|\.plan-box|\.button-note|\.logout-button/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.doesNotMatch(html, /msg-install/);
-  assert.doesNotMatch(html, /btn-install-app|Install app|Install CrossPost96/);
+  assert.match(html, /id="btn-install-app"[^>]*>Install app<\/button>/); assert.doesNotMatch(html, /Install CrossPost96|Install app \(optional\)|msg-install/);
   assert.match(html, /id="input-gallery-video" type="file"/);
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   assert.doesNotMatch(src, /__cp96ReleasePost|setTimeout\(release, 15000\)/);
@@ -620,10 +620,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle \+\$5\/month each/);
   assert.match(html, /<h3>Extra handle<\/h3><p>\+\$5\/month each\. Billing code ready\./);
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=63/);
+  assert.match(html, /app.min.js\?v=64/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v64/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=63/);
+  assert.match(sw, /crosspost96-pwa-v65/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=64/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);

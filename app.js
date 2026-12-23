@@ -804,9 +804,9 @@ if (typeof document !== "undefined") {
       setStep("status-step-youtube", !!state.youtube, state.youtube ? "@" + state.youtube : "Not connected");
       setStep("status-step-tiktok", !!state.tiktok, state.tiktok ? "@" + state.tiktok : "Not connected");
       setStep("status-step-facebook", !!state.metaConnected,
-        state.metaConnected ? (state.facebookPage || "Connected") : "Meta approval pending");
+        state.metaConnected ? (state.facebookPage || "Connected") : "Coming soon");
       setStep("status-step-instagram", !!state.metaConnected,
-        state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending");
+        state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Coming soon");
       var connected = connectedPlatforms(state);
       PLATFORMS.forEach(function (name) {
         var chip = $("platform-" + name); if (!chip) return;
@@ -818,7 +818,7 @@ if (typeof document !== "undefined") {
           var note = label.querySelector(".platform-note");
           if (note) note.textContent = isConnected ? "Connected"
             : (name === "facebook" || name === "instagram")
-              ? (state.metaConnected ? "Not linked" : "Meta approval pending")
+              ? (state.metaConnected ? "Not linked" : "Coming soon")
               : "Not connected"; }
         var panel = $(name + "-settings");
         if (panel && name !== "tiktok")
@@ -826,8 +826,8 @@ if (typeof document !== "undefined") {
       });
       renderCreatorInfo();
       var fbAcc = $("facebook-account"), igAcc = $("instagram-account");
-      if (fbAcc) fbAcc.textContent = state.metaConnected ? (state.facebookPage || "Facebook Page") : "Meta approval pending";
-      if (igAcc) igAcc.textContent = state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Meta approval pending";
+      if (fbAcc) fbAcc.textContent = state.metaConnected ? (state.facebookPage || "Facebook Page") : "Coming soon";
+      if (igAcc) igAcc.textContent = state.metaConnected ? "@" + (state.instagramHandle || state.tiktok || "") : "Coming soon";
       var fbSt = $("facebook-state"), igSt = $("instagram-state");
       if (fbSt) fbSt.textContent = state.metaConnected ? "Connected" : "Not connected";
       if (igSt) igSt.textContent = state.metaConnected ? "Connected" : "Not connected";
