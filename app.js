@@ -716,7 +716,11 @@ if (typeof document !== "undefined") {
       var deviceOn = $("btn-do-add-device") && $("btn-do-add-device").classList.contains("is-on");
       setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (bothLinked ? "Ready" : "Waiting"));
       var addBtn = $("btn-do-add-device"); if (addBtn) addBtn.disabled = !bothLinked && !deviceOn;
-      var ready = bothLinked;
+      // Sultan: composer + pricing show only after device is added.
+      var deviceReady = !!(bothLinked && deviceOn);
+      var pub = $("publish"); if (pub) pub.hidden = !deviceReady;
+      var pr = $("pricing"); if (pr) pr.hidden = !deviceReady;
+      var ready = deviceReady;
       var cc = $("composer-controls"); if (cc) cc.hidden = !ready;
       var cn = $("composer-locked-note"); if (cn) cn.hidden = ready;
       ["input-gallery-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","input-title","input-caption","input-confirm","select-yt-privacy","input-schedule-time","btn-schedule"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
