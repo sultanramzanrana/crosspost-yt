@@ -440,6 +440,7 @@ test("how-it-works and pricing cards: 2 columns inside box on phone", () => {
   assert.match(css, /#pricing \.cards\.row>\.card\{flex-basis:calc\(25% - 9px\)/);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   assert.match(html, /theme\.min\.css\?v=47/);
+  assert.doesNotMatch(html, /card featured/, "pricing/about first cards normal like the rest, no white-on-white featured");
 });
 
 test("equal 2-column grids, no empty side, footer/dashboard compact", () => {
