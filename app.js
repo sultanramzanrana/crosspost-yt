@@ -841,7 +841,10 @@ if (typeof document !== "undefined") {
         sn.textContent = "One schedule for selected platforms" + (tz ? " (" + tz + " time)" : "") + ". Video stored in your Google Drive, published automatically at that time."; }
       var fbBtn = $("btn-do-connect-facebook");
       if (fbBtn) fbBtn.textContent = state.metaConnected
-        ? "Facebook + Instagram connected" : "Connect Facebook + Instagram";
+        ? "Facebook connected" : "Connect Facebook";
+      var igBtn = $("btn-do-connect-instagram");
+      if (igBtn) igBtn.textContent = state.metaConnected
+        ? "Instagram connected" : "Connect Instagram";
       var anyLinked = connectedPlatforms(state).length > 0;
       var deviceOn = $("btn-do-add-device") && $("btn-do-add-device").classList.contains("is-on");
       setStep("status-step-device", deviceOn, deviceOn ? "Activated" : (anyLinked ? "Ready" : "Waiting"));
@@ -856,14 +859,6 @@ if (typeof document !== "undefined") {
       var cn = $("composer-locked-note"); if (cn) { cn.hidden = ready;
         cn.textContent = "Connect at least one platform, same handle, add device to unlock."; }
       ["input-gallery-video","btn-ai-yes","btn-ai-no","btn-gate-approve-post","btn-publish","input-title","input-caption","input-confirm","select-yt-privacy","input-schedule-time","btn-schedule"].forEach(function (id) { var el = $(id); if (el) el.disabled = !ready; });
-      var ytState = $("youtube-connect-state");
-      if (ytState) ytState.textContent = state.youtube
-        ? "Connected @" + state.youtube + " - Google confirmed."
-        : "Google sign-in confirms your handle.";
-      var ttState = $("tiktok-connect-state");
-      if (ttState) ttState.textContent = state.tiktok
-        ? "Connected @" + state.tiktok + " - same handle checked."
-        : "Same handle as your other connected accounts.";
       var match = sameHandle(state);
       var banner = $("handle-check-result");
       if (match === true) {
@@ -1365,11 +1360,14 @@ if (typeof document !== "undefined") {
     if (checkoutBtn) checkoutBtn.addEventListener("click", function () { startCheckout(0); });
     var checkoutExtraBtn = $("btn-checkout-extra");
     if (checkoutExtraBtn) checkoutExtraBtn.addEventListener("click", function () { startCheckout(1); });
-    $("btn-do-connect-facebook").addEventListener("click", function () {
-      // Facebook + Instagram connect alone too; same handle enforced
-      // against any already-connected account.
-      window.location.href = GATE_API + "/auth/meta/start" +
-        (primaryHandle(state) ? "?handle=" + encodeURIComponent(primaryHandle(state)) : "");
+    // One Meta login connects Facebook + its linked Instagram, so both
+    // connect buttons start the same flow.
+    ["btn-do-connect-facebook", "btn-do-connect-instagram"].forEach(function (id) {
+      var btn = $(id); if (!btn) return;
+      btn.addEventListener("click", function () {
+        window.location.href = GATE_API + "/auth/meta/start" +
+          (primaryHandle(state) ? "?handle=" + encodeURIComponent(primaryHandle(state)) : "");
+      });
     });
     if (params.get("tiktok_connected") === "1" && state.tiktok) {
       $("panel-tiktok").hidden = false; $("panel-device").hidden = false;

@@ -313,7 +313,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=64/); assert.match(html, /theme\.min\.css\?v=50/);
+  assert.match(html, /app.min.js\?v=65/); assert.match(html, /theme\.min\.css\?v=50/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -389,6 +389,13 @@ test("gallery once, both together, no server storage, Meta pending honest", () =
   assert.match(html, /id="platform-facebook" disabled/);
   assert.match(html, /id="platform-instagram" disabled/);
   assert.match(html, /Coming soon/); assert.doesNotMatch(html, /Meta approval pending/);
+  // Connect cards: platform + status + connect button only, no extra words.
+  assert.match(html, /id="btn-do-connect-youtube">Connect YouTube<\/button>/);
+  assert.match(html, /id="btn-do-connect-tiktok">Connect TikTok<\/button>/);
+  assert.match(html, /id="btn-do-connect-facebook">Connect Facebook<\/button>/);
+  assert.match(html, /id="btn-do-connect-instagram">Connect Instagram<\/button>/);
+  assert.doesNotMatch(html, /Google sign-in confirms|Same handle as your other|One login: Page|Auto-connects with Facebook|Instagram auto-connects|After at least one account links|Connect the accounts you have/);
+  assert.match(src, /"btn-do-connect-facebook", "btn-do-connect-instagram"/);
   assert.match(html, /id="select-yt-privacy"/);
   assert.match(html, /id="select-privacy"/);
   assert.doesNotMatch(html, /btn-dir-|Load my YouTube Shorts|Load my TikTok videos/);
@@ -620,10 +627,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle \+\$5\/month each/);
   assert.match(html, /<h3>Extra handle<\/h3><p>\+\$5\/month each\. Billing code ready\./);
   assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app.min.js\?v=64/);
+  assert.match(html, /app.min.js\?v=65/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v65/); assert.match(sw, /data-deletion\.html/);
-  assert.match(sw, /app.min.js\?v=64/);
+  assert.match(sw, /crosspost96-pwa-v66/); assert.match(sw, /data-deletion\.html/);
+  assert.match(sw, /app.min.js\?v=65/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
