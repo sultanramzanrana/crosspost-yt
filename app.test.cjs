@@ -303,7 +303,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=76/); assert.match(html, /theme\.min\.css\?v=68/);
+  assert.match(html, /app\.min\.js\?v=77/); assert.match(html, /theme\.min\.css\?v=68/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -620,17 +620,17 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app\.min\.js\?v=76/);
+  assert.match(html, /app\.min\.js\?v=77/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v90/);
+  assert.match(sw, /crosspost96-pwa-v91/);
   assert.doesNotMatch(sw, /data-deletion\.html|logo-full|icon-512/); // light precache
   const appSrc = read("app.js");
   assert.doesNotMatch(appSrc, /allShorts|renderShortsPage|batchPage|gateActiveCheck/); // logout/cache regression
   assert.doesNotMatch(appSrc, /\/plan\/check|\/plan\/status/); // no duplicate preflight calls
-  assert.match(sw, /app\.min\.js\?v=76/);
+  assert.match(sw, /app\.min\.js\?v=77/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
-  assert.match(src, /Publishing to " \+ targetNames\(state.metaConnected, state\) \+ " at the same time/);
+  assert.match(src, /"Publishing\.\.\. Keep this page open\."/);
 });
 
 test("tiktok creator settings: privacy manual, toggles, branded disclosure", () => {
@@ -1048,7 +1048,7 @@ test("upload progress speed/ETA + resume record (2026-12-23)", () => {
   // 3-minute same-chunk retry + offline wait + resume persistence.
   assert.match(src, /Date\.now\(\) - since > 180000/);
   assert.match(src, /navigator\.onLine === false/);
-  assert.match(src, /Resuming .* upload from/);
+  assert.match(src, /Resuming upload from/);
   assert.match(src, /Waiting for platform processing/);
 });
 
@@ -1100,4 +1100,20 @@ test("every selected platform has a live status line during publish", () => {
   assert.match(src, /setLiveLine\(r\.dest, r\.state === "published" \? "Published"/);
   // Prepare refusal marks every platform; none silently missing.
   assert.match(src, /"Not posted — stopped before upload"/);
+  // No double status (Sultan 2026-12-23): chunk progress/retry live
+  // only on the per-platform line, never repeated in the headline.
+  assert.doesNotMatch(src, /setMsg\(\$\("msg-post"\),\s*\n?\s*uploadProgressText/);
+  assert.doesNotMatch(src, /Connection dropped\. Retrying/);
+  assert.match(src, /"Publishing\.\.\. Keep this page open\."/);
+  // Session open retries network drops (TikTok Failed to fetch):
+  // idempotent server open, terminal refusals answer at once.
+  assert.match(src, /openSessionRetry\(Date\.now\(\)\)/);
+  assert.match(src, /res\.status !== 429 && res\.status < 500/);
+  assert.match(src, /retrying " \+ dest \+ " session/);
+  // Gallery video survives refresh from device storage only;
+  // Remove/logout delete the device copy.
+  assert.match(src, /indexedDB\.open\("crosspost96-gallery", 1\)/);
+  assert.match(src, /idbGallery\("put", \{ file: file/);
+  assert.match(src, /idbGallery\("get"\)\.then/);
+  assert.match(src, /clearVideo\(true\); invalidateDraft/);
 });

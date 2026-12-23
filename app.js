@@ -1123,8 +1123,8 @@ if (typeof document !== "undefined") {
       if (approveBtn) approveBtn.disabled = true;
       $("btn-publish").textContent = mode === "schedule" ? "Scheduling..." : "Publishing...";
       setMsg($("msg-post"), mode === "schedule"
-        ? "Scheduling " + targetNames(state.metaConnected, state) + " together..."
-        : "Publishing to " + targetNames(state.metaConnected, state) + " together. Keep this page open...", true);
+        ? "Scheduling..."
+        : "Publishing... Keep this page open.", true);
       var guardTimer = null;
       releasePostGuard = function () {
         if (guardTimer) clearTimeout(guardTimer);
@@ -1224,17 +1224,43 @@ if (typeof document !== "undefined") {
       var saved = null;
       try { saved = resumeRecord(localStorage.getItem(rKey), Date.now()); }
       catch (e) { saved = null; }
+      // Session open retries like chunks (Sultan 2026-12-23 TikTok
+      // "Failed to fetch" at session open): the open is idempotent
+      // server-side, so a lost response returns the SAME session and
+      // can never open a second platform upload. Only network drops
+      // and transient 429/5xx retry; a real refusal (403 private
+      // account, 401 permission) answers at once.
+      var openSessionOnce = function () {
+        return fetch(GATE_API + "/post/upload-session", { method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirmation_token: token, confirmed: true,
+            file_size: file.size, file_name: file.name || draft.video.name || "video.mp4" }) })
+          .then(function (r) { return r.json().catch(function () { return {}; })
+            .then(function (j) { return { status: r.status, j: j }; }); });
+      };
+      var openSessionRetry = function (since) {
+        return openSessionOnce().then(function (res) {
+          if (res.j && res.j.ok) return res;
+          if (res.status !== 429 && res.status < 500) return res;
+          throw new Error((res.j && res.j.error) || ("HTTP " + res.status));
+        }).catch(function (e) {
+          if (Date.now() - since > 180000) throw e;
+          var offline = typeof navigator !== "undefined" &&
+            navigator.onLine === false;
+          setLiveLine(dest, (offline
+            ? "No connection — waiting to open " + dest + " session..."
+            : "Connection dropped — retrying " + dest + " session..."), "active");
+          return wait(offline ? 3000
+            : Math.min(1500 + (Date.now() - since) / 10, 15000))
+            .then(function () { return openSessionRetry(since); });
+        });
+      };
       var openSession = saved
         ? Promise.resolve({ status: 200, j: { ok: true, resumed: true,
             session_token: saved.session_token,
             chunk_size: saved.chunk_size, max_chunk_size: saved.max_chunk_size,
             offset: saved.offset || 0 } })
-        : fetch(GATE_API + "/post/upload-session", { method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ confirmation_token: token, confirmed: true,
-              file_size: file.size, file_name: file.name || draft.video.name || "video.mp4" }) })
-            .then(function (r) { return r.json().catch(function () { return {}; })
-              .then(function (j) { return { status: r.status, j: j }; }); });
+        : openSessionRetry(Date.now());
       return openSession
         .then(function (session) {
           if (!session.j.ok || !session.j.session_token)
@@ -1252,9 +1278,9 @@ if (typeof document !== "undefined") {
           };
           persist();
           if (session.j.resumed && offset > 0)
-            setMsg($("msg-post"), "Resuming " + dest + " upload from " +
+            setLiveLine(dest, "Resuming upload from " +
               Math.round((offset / file.size) * 100) + "% (" +
-              formatBytes(offset) + " already transferred)...", true);
+              formatBytes(offset) + " already transferred)...", "active");
           var sendChunk = function (failSince) {
             var end = Math.min(offset + chunkSize, file.size);
             var chunkStarted = Date.now();
@@ -1262,8 +1288,13 @@ if (typeof document !== "undefined") {
               uploadProgressText(dest, offset, file.size, speedBps)
                 .replace("Publishing to " + dest + "... ", "")
                 .replace(". Keep this page open...", ""), "active");
-            setMsg($("msg-post"),
-              uploadProgressText(dest, offset, file.size, speedBps), true);
+            // No duplicate headline (Sultan 2026-12-23 "Showing
+            // double status"): the per-platform line above is the
+            // one progress status; the headline stays short and
+            // only the progress bar moves here.
+            var statusBar = $("msg-post-bar");
+            if (statusBar) statusBar.style.width =
+              (file.size > 0 ? Math.min(100, Math.round((offset / file.size) * 100)) : 0) + "%";
             return fetch(GATE_API + "/post/upload-chunk", { method: "POST",
               headers: { "Content-Type": "video/mp4",
                 "X-Upload-Session": session.j.session_token,
@@ -1296,8 +1327,8 @@ if (typeof document !== "undefined") {
                   return retryChunk(failSince, res);
                 clearResume();
                 if (res.j && res.j.ok)
-                  setMsg($("msg-post"), "Upload complete to " + dest +
-                    ". Waiting for platform processing...", true);
+                  setLiveLine(dest,
+                    "Upload complete. Waiting for platform processing...", "active");
                 return { direction: direction, dest: dest, status: res.status,
                   j: res.j, state: publishResultState(res.status, res.j) };
               })
@@ -1325,12 +1356,8 @@ if (typeof document !== "undefined") {
               navigator.onLine === false;
             setLiveLine(dest, (offline ? "No connection — waiting to resume at "
               : "Connection dropped — retrying at ") +
-              Math.round((offset / file.size) * 100) + "%", "active");
-            setMsg($("msg-post"), (offline
-              ? "No connection. Waiting to resume " + dest + " upload at "
-              : "Connection dropped. Retrying " + dest + " upload at ") +
               Math.round((offset / file.size) * 100) +
-              "% — nothing is duplicated...", true);
+              "% — nothing is duplicated", "active");
             return wait(offline ? 3000
               : Math.min(1500 + (Date.now() - since) / 10, 15000))
               .then(function () { return sendChunk(since); });
@@ -1353,7 +1380,7 @@ if (typeof document !== "undefined") {
       if (errors0.length) { setMsg($("msg-post"), errors0[0], false);
         releasePost(); return; }
       setMsg($("msg-post"),
-        mode === "schedule" ? "Approval received. Scheduling " + targetNames(state.metaConnected, state) + " together..." : "Approval received. Preparing " + targetNames(state.metaConnected, state) + " together...", true);
+        mode === "schedule" ? "Scheduling..." : "Publishing... Keep this page open.", true);
       var targets = (draft.targets || selectedPlatforms(state)).map(platformDirection);
       resetLiveLines(targets.map(destinationName),
         mode === "schedule" ? "Preparing schedule..." : "Preparing...");
@@ -1418,8 +1445,7 @@ if (typeof document !== "undefined") {
                 releasePost(); return null;
               });
           }
-          setMsg($("msg-post"),
-            "Approved. Publishing to " + targetNames(state.metaConnected, state) + " at the same time. Keep this page open...", true);
+          setMsg($("msg-post"), "Publishing... Keep this page open.", true);
           // One upload at a time from the same gallery file: sending
           // the same large file to both platforms in parallel from a
           // phone saturates the connection and both fail to fetch.
@@ -1501,14 +1527,39 @@ if (typeof document !== "undefined") {
         time: habit.defaults.time || "" };
       saveHabit(); renderHabit();
       setMsg($("msg-post"), (allOk
-        ? "Done. Published to selected platforms. "
-        : "Partly done — check each platform. ") + parts.join(" · ") +
-        ". AI label " + (draft.isAi ? "on." : "off."), allOk);
+        ? "Done."
+        : "Partly done — check each platform above.") +
+        " AI label " + (draft.isAi ? "on." : "off."), allOk);
       releasePost();
     }
 
-    function clearVideo() {
+    // Gallery video restore (Sultan 2026-12-23 "why gallery
+    // remove"): a page refresh clears the file input (browser
+    // security), so the chosen video looked removed and had to be
+    // picked again before a retry. The file copy now stays in this
+    // device's browser storage only (IndexedDB, never our server)
+    // and restores after refresh; Remove video / logout delete it.
+    function idbGallery(mode, value) {
+      return new Promise(function (resolve) {
+        if (!window.indexedDB) { resolve(null); return; }
+        var open = indexedDB.open("crosspost96-gallery", 1);
+        open.onupgradeneeded = function () { open.result.createObjectStore("video"); };
+        open.onerror = function () { resolve(null); };
+        open.onsuccess = function () {
+          var db = open.result;
+          var tx = db.transaction("video", mode === "get" ? "readonly" : "readwrite");
+          var store = tx.objectStore("video");
+          var req = mode === "get" ? store.get("current")
+            : mode === "delete" ? store.delete("current")
+            : store.put(value, "current");
+          req.onsuccess = function () { resolve(mode === "get" ? (req.result || null) : true); };
+          req.onerror = function () { resolve(null); };
+        };
+      });
+    }
+    function clearVideo(keepStored) {
       selectedVideo = null;
+      var cleared = keepStored ? Promise.resolve(true) : idbGallery("delete");
       var gallery = $("input-gallery-video"); if (gallery) gallery.value = "";
       if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
       var preview = $("video-preview");
@@ -1518,6 +1569,7 @@ if (typeof document !== "undefined") {
       var specEl = $("video-spec-note"); if (specEl) specEl.hidden = true;
       $("btn-remove-video").hidden = true;
       renderDirect();
+      return cleared;
     }
     function showVideoMeta() {
       if (!selectedVideo) return;
@@ -1558,14 +1610,32 @@ if (typeof document !== "undefined") {
           spec.textContent = note; spec.hidden = !note; }
       };
       if (!aiManual) autoCheckAiFile(file);
+      if (!restoringGallery)
+        idbGallery("put", { file: file, name: file.name,
+          type: file.type || "video/mp4", lastModified: file.lastModified || 0 });
       renderDirect();
       setMsg($("msg-post"), "Video ready: " + file.name +
         ". It will publish to the selected platforms together and is not stored on CrossPost96. Check title, caption and AI answer, tick confirmation and tap Publish.", true);
     }
+    var restoringGallery = false;
     $("btn-remove-video").addEventListener("click", function () { clearVideo(); resetAiCheck(); });
+    // Restore the gallery video after a refresh (device copy only).
+    idbGallery("get").then(function (savedGallery) {
+      if (!savedGallery || !savedGallery.file || selectedVideo) return;
+      var restored = savedGallery.file;
+      try {
+        if (!(restored instanceof File))
+          restored = new File([restored], savedGallery.name || "video.mp4",
+            { type: savedGallery.type || "video/mp4",
+              lastModified: savedGallery.lastModified || Date.now() });
+      } catch (e) { return; }
+      restoringGallery = true;
+      handleDirectFile(restored);
+      restoringGallery = false;
+    });
     $("input-gallery-video").addEventListener("change", function () {
       var file = this.files && this.files[0];
-      if (file) { clearVideo(); invalidateDraft(); handleDirectFile(file); }
+      if (file) { clearVideo(true); invalidateDraft(); handleDirectFile(file); }
     });
     var composerEl = $("composer-controls");
     if (composerEl) {
@@ -2206,7 +2276,7 @@ if (typeof document !== "undefined") {
         $("status-list").innerHTML =
           '<div class="status-row" id="status-empty"><span class="badge">Queue</span>' +
           "<div><strong>No posts yet</strong><p>Your queued and published posts will appear here.</p></div></div>";
-        clearVideo(); setDeviceButton(false); applyDirection(); renderHabit();
+        var galleryCleared = clearVideo(); setDeviceButton(false); applyDirection(); renderHabit();
         renderUsage(null); renderPostings(null);
         // Sultan: logout clears cache and refreshes the page, so no
         // stale logged-in shell or old assets survive logout.
@@ -2229,7 +2299,7 @@ if (typeof document !== "undefined") {
             }));
           return Promise.all(jobs);
         };
-        Promise.race([clearAll(),
+        Promise.race([Promise.all([clearAll(), galleryCleared]),
           new Promise(function (resolve) { setTimeout(resolve, 2500); })
         ]).then(refresh).catch(refresh);
       };
