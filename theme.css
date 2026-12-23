@@ -838,3 +838,5 @@ html,body{overflow-x:clip}
 .tt-check-row .confirm-row{min-width:0}
 .tt-check-row .confirm-row input{width:20px;height:20px;flex:0 0 20px}
 .tt-check-row .confirm-row span{min-width:0;overflow-wrap:anywhere}
+
+.confirm-row.is-needed{outline:3px solid var(--orange-deep);outline-offset:2px}

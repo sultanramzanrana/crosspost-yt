@@ -87,8 +87,10 @@ function scheduleButtonLabel(metaConnected, state) {
     : "Select a platform";
   return metaConnected ? "Schedule all 4" : "Schedule both";
 }
-function videoSpecNote(duration, width, height) {
+function videoSpecNote(duration, width, height, size) {
   var notes = [];
+  if (size && size > 25 * 1024 * 1024)
+    notes.push("Large video (" + formatBytes(size) + "): upload will be slow on weak data. A smaller file posts faster.");
   if (width && height && height <= width)
     notes.push("Not vertical: Shorts and Reels work best at 9:16 vertical.");
   if (duration && duration > 180)
@@ -986,7 +988,7 @@ if (typeof document !== "undefined") {
         [/Declare if this video is AI/, "label-ai"],
         [/privacy|TikTok account settings/, "tiktok-settings"],
         [/YouTube \(Public or Private\)/, "select-yt-privacy"],
-        [/confirmation box/, "input-confirm"],
+        [/confirmation box/, "confirm-row"],
         [/Connect YouTube/, "panel-youtube"],
         [/Connect TikTok|Handles do not match/, "panel-tiktok"]
       ];
@@ -1028,7 +1030,14 @@ if (typeof document !== "undefined") {
       if (localErrors.length) {
         setMsg($("msg-post"), localErrors[0], false);
         var target = firstMissingField(localErrors[0]);
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (target.id === "confirm-row") {
+            target.classList.add("is-needed");
+            setTimeout(function () { var box = $("input-confirm");
+              if (box) box.focus({ preventScroll: true }); }, 450);
+          }
+        }
         return;
       }
       postInFlight = true;
@@ -1398,7 +1407,7 @@ if (typeof document !== "undefined") {
         if (selectedVideo) selectedVideo.duration = preview.duration;
         showVideoMeta();
         var spec = $("video-spec-note");
-        if (spec) { var note = videoSpecNote(preview.duration, preview.videoWidth, preview.videoHeight);
+        if (spec) { var note = videoSpecNote(preview.duration, preview.videoWidth, preview.videoHeight, file.size);
           spec.textContent = note; spec.hidden = !note; }
       };
       if (!aiManual) autoCheckAiFile(file);
@@ -1865,8 +1874,19 @@ if (typeof document !== "undefined") {
     }
     $("btn-do-add-device").addEventListener("click", addDevice);
     $("btn-gate-approve-post").addEventListener("click", approvePost96);
-    $("btn-ai-yes").addEventListener("click", function () { aiManual = true; setDeclaredAi(true); invalidateDraft(); });
-    $("btn-ai-no").addEventListener("click", function () { aiManual = true; setDeclaredAi(false); invalidateDraft(); });
+    function manualAi(value) {
+      aiManual = true; setDeclaredAi(value);
+      var note = $("ai-check-note");
+      if (note) note.textContent = value
+        ? "You selected Yes, AI — the AI label will be on."
+        : "You selected No, not AI — no AI label will be added.";
+      invalidateDraft();
+    }
+    $("btn-ai-yes").addEventListener("click", function () { manualAi(true); });
+    $("btn-ai-no").addEventListener("click", function () { manualAi(false); });
+    $("input-confirm").addEventListener("change", function () {
+      var row = $("confirm-row"); if (row) row.classList.remove("is-needed");
+    });
     ["input-title", "input-caption"].forEach(function (id) {
       $(id).addEventListener("input", function () { updateTextCounters(); invalidateDraft(); saveDraft();
         if (!aiManual && selectedVideo) autoCheckAiText(); });
