@@ -303,7 +303,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app\.min\.js\?v=77/); assert.match(html, /theme\.min\.css\?v=68/);
+  assert.match(html, /app\.min\.js\?v=78/); assert.match(html, /theme\.min\.css\?v=68/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -620,14 +620,14 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(html, /Extra handle/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Per month, each\./);
   assert.match(html, /No charge today/); assert.match(html, /btn-checkout-extra/);
-  assert.match(html, /app\.min\.js\?v=77/);
+  assert.match(html, /app\.min\.js\?v=78/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v91/);
+  assert.match(sw, /crosspost96-pwa-v92/);
   assert.doesNotMatch(sw, /data-deletion\.html|logo-full|icon-512/); // light precache
   const appSrc = read("app.js");
   assert.doesNotMatch(appSrc, /allShorts|renderShortsPage|batchPage|gateActiveCheck/); // logout/cache regression
   assert.doesNotMatch(appSrc, /\/plan\/check|\/plan\/status/); // no duplicate preflight calls
-  assert.match(sw, /app\.min\.js\?v=77/);
+  assert.match(sw, /app\.min\.js\?v=78/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /"Publishing\.\.\. Keep this page open\."/);
@@ -1116,4 +1116,12 @@ test("every selected platform has a live status line during publish", () => {
   assert.match(src, /idbGallery\("put", \{ file: file/);
   assert.match(src, /idbGallery\("get"\)\.then/);
   assert.match(src, /clearVideo\(true\); invalidateDraft/);
+});
+test("processing posts auto-poll every 10s until terminal (why taking long)", () => {
+  const fs = require("node:fs"); const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
+  assert.match(src, /function watchProcessing\(rows\)/);
+  assert.match(src, /watchProcessing\(rows\);/);
+  assert.match(src, /\}, 10000\);/);
+  assert.match(src, /checking automatically every 10 seconds/);
 });

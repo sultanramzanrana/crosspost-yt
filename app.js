@@ -2158,7 +2158,7 @@ if (typeof document !== "undefined") {
         var detail = document.createElement("p");
         detail.textContent = (r.date ? r.date.slice(0, 10) + " · " : "") +
           (p.status === "published" ? "Live on " + (p.destination || "destination")
-            : p.status === "processing" ? "Processing \u2014 not published yet"
+            : p.status === "processing" ? "Processing on the platform \u2014 checking automatically every 10 seconds, not published yet"
             : ["scheduled-approved","scheduled-drive","scheduled-due","publishing-scheduled"].includes(p.status)
               ? "Scheduled" + (p.scheduled_at ? " for " + String(p.scheduled_at).slice(0, 16).replace("T", " ") : "") +
                 (p.drive_file_id ? " · stored in your Google Drive" : "")
@@ -2170,11 +2170,43 @@ if (typeof document !== "undefined") {
         list.appendChild(row);
       });
     }
+    // Processing poll (Sultan 2026-12-23 "why taking long"): TikTok
+    // processing used to sit on screen forever because nothing
+    // refreshed the queue after Publish. While any post is
+    // processing, re-check every 10 seconds (the server polls
+    // TikTok on each check) and update the live line + queue the
+    // moment it turns Published/Failed. Stops when nothing is
+    // processing, or after 5 minutes (cron keeps polling server-side).
+    var processingPollTimer = null, processingPollCount = 0;
+    var processingSeen = {};
+    function watchProcessing(rows) {
+      var still = [];
+      (rows || []).forEach(function (p) {
+        var key = (p.id || p.title || "") + "|" + postingRow(p).platform;
+        if (p.status === "processing") { processingSeen[key] = p; still.push(p); }
+        else if (processingSeen[key]) {
+          delete processingSeen[key];
+          if (p.status === "published")
+            setLiveLine(postingRow(p).platform, "Published", "done");
+          else if (p.status === "failed")
+            setLiveLine(postingRow(p).platform,
+              "Failed — " + (p.error || "check the platform"), "failed");
+        }
+      });
+      if (still.length && !processingPollTimer && processingPollCount < 30) {
+        processingPollTimer = setTimeout(function () {
+          processingPollTimer = null; processingPollCount++;
+          loadPostings();
+        }, 10000);
+      }
+      if (!still.length) processingPollCount = 0;
+    }
     function renderPostings(j) {
       var body = $("postings-body"); if (!body) return;
       var rows = (j && j.postings) || [];
       lastPostings = rows;
       renderQueue(rows);
+      watchProcessing(rows);
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr"); var td = document.createElement("td");
