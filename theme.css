@@ -793,3 +793,43 @@ html,body{overflow-x:clip}
 .dash-flow-head:first-child{margin-top:0}
 .dash-split{margin:0 0 4px}
 .dash-pricing{margin:0}
+
+/* Dashboard responsive 2-column layout (Sultan 2026-12-23): phone and
+   tablet stay exactly 2 columns for statistics and pricing, desktop
+   opens to 4. Before this, KPI cards jumped to 4 squeezed columns at
+   768px while pricing stayed 2 until 992px, so the dashboard looked
+   broken between those widths. Columns can always shrink (minmax 0),
+   nothing overflows the box. */
+#dashboard .dash-overview{padding:16px 12px}
+#dashboard .kpi-grid.row,#dashboard .dash-pricing .cards.row{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-left:0;margin-right:0}
+#dashboard .kpi-grid.row>.kpi-card,#dashboard .dash-pricing .cards.row>.card{flex:1 1 calc(50% - 5px);width:calc(50% - 5px);max-width:calc(50% - 5px);min-width:0;height:auto;padding:14px 12px}
+#dashboard .kpi-label,#dashboard .kpi-sub,#dashboard .card h3,#dashboard .card p{overflow-wrap:anywhere}
+#dashboard .split-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px}
+#dashboard .split-grid>div{min-width:0}
+#dashboard .upgrade-row>.button{min-width:0;overflow-wrap:anywhere}
+#dashboard .postings-table{table-layout:fixed;width:100%}
+#dashboard .postings-table th:nth-child(1),#dashboard .postings-table td:nth-child(1){width:34%}
+#dashboard .postings-table th:nth-child(2),#dashboard .postings-table td:nth-child(2){width:18%}
+#dashboard .postings-table th:nth-child(3),#dashboard .postings-table td:nth-child(3){width:16%}
+#dashboard .postings-table th:nth-child(4),#dashboard .postings-table td:nth-child(4){width:14%}
+#dashboard .postings-table th:nth-child(5),#dashboard .postings-table td:nth-child(5){width:18%}
+@media(max-width:640px){
+  #dashboard .dash-overview{padding:12px 8px}
+  #dashboard .kpi-grid.row{padding:10px}
+  #dashboard .kpi-value{font-size:1.5rem}
+  #dashboard .kpi-value-sm{font-size:1.1rem}
+  #dashboard .kpi-label{font-size:.68rem;letter-spacing:.08em}
+  #dashboard .split-grid{gap:8px 12px}
+  #dashboard .split-grid .meter-row{font-size:.84rem}
+  #dashboard .upgrade-row{gap:8px}
+  #dashboard .upgrade-row>.button{font-size:.9rem;padding:12px 6px}
+  #dashboard .postings-table{font-size:.72rem}
+  #dashboard .postings-table th{font-size:.62rem;padding:7px 5px}
+  #dashboard .postings-table td{padding:7px 5px}
+}
+@media(min-width:992px){
+  #dashboard .dash-overview{padding:22px 20px}
+  #dashboard .kpi-grid.row>.kpi-card,#dashboard .dash-pricing .cards.row>.card{flex-basis:calc(25% - 7.5px);width:calc(25% - 7.5px);max-width:calc(25% - 7.5px)}
+  #dashboard .split-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #dashboard .postings-table{font-size:.9rem}
+}
