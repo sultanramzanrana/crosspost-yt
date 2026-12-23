@@ -383,7 +383,7 @@ function postingRow(p) {
 }
 // Dashboard stats from posting records: published only counts as a
 // post; approved/scheduled/processing stay in the queue, never in
-// posts today, posts total or the direction split.
+// posts today, posts total or the platform split.
 function dashboardStats(postings, nowMs) {
   var rows = Array.isArray(postings) ? postings : [];
   var published = rows.filter(function (p) { return p.status === "published"; });
@@ -391,13 +391,24 @@ function dashboardStats(postings, nowMs) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
       "-" + String(d.getDate()).padStart(2, "0"); };
   var today = day(nowMs || Date.now());
+  var platformOf = function (p) {
+    var raw = String(p.platform || p.destination || "").toLowerCase();
+    if (raw.indexOf("youtube") >= 0) return "youtube";
+    if (raw.indexOf("tiktok") >= 0) return "tiktok";
+    if (raw.indexOf("facebook") >= 0) return "facebook";
+    if (raw.indexOf("instagram") >= 0) return "instagram";
+    return p.direction === "tiktok-to-youtube" ? "youtube" : "tiktok";
+  };
+  var platforms = { youtube: 0, tiktok: 0, facebook: 0, instagram: 0 };
+  published.forEach(function (p) { platforms[platformOf(p)] += 1; });
   return {
     postsToday: published.filter(function (p) {
       return day(Date.parse(p.published_at || p.date || "")) === today; }).length,
     postsTotal: published.length,
     scheduled: rows.filter(function (p) { return p.status === "scheduled-approved"; }).length,
-    youtubeToTiktok: published.filter(function (p) { return p.direction !== "tiktok-to-youtube"; }).length,
-    tiktokToYoutube: published.filter(function (p) { return p.direction === "tiktok-to-youtube"; }).length,
+    platforms: platforms,
+    youtubeToTiktok: platforms.tiktok,
+    tiktokToYoutube: platforms.youtube,
     queue: rows.filter(function (p) { return p.status !== "published"; })
   };
 }
@@ -1621,11 +1632,17 @@ if (typeof document !== "undefined") {
         ? plan.trial_days_left : plan.schedule_days_left) : null;
       set("plan-trial-days", trial === null || trial === undefined ? "Not started" : trial + " days");
       bar("plan-trial-bar", trial ? trial / PLAN.trialDays * 100 : 0);
-      var yt = stats ? stats.youtubeToTiktok : (u ? (u.youtube_to_tiktok || 0) : 0),
-        tt = stats ? stats.tiktokToYoutube : (u ? (u.tiktok_to_youtube || 0) : 0),
-        max = Math.max(yt, tt, 1);
-      set("dir-yt-tt-count", String(yt)); bar("dir-yt-tt-bar", yt / max * 100);
-      set("dir-tt-yt-count", String(tt)); bar("dir-tt-yt-bar", tt / max * 100);
+      var split = stats ? stats.platforms : (u ? (u.platform_counts || {
+        youtube: u.youtube_posts || u.tiktok_to_youtube || 0,
+        tiktok: u.tiktok_posts || u.youtube_to_tiktok || 0,
+        facebook: u.facebook_posts || 0, instagram: u.instagram_posts || 0 }) :
+        { youtube: 0, tiktok: 0, facebook: 0, instagram: 0 });
+      var max = Math.max(split.youtube || 0, split.tiktok || 0,
+        split.facebook || 0, split.instagram || 0, 1);
+      ["youtube", "tiktok", "facebook", "instagram"].forEach(function (name) {
+        set("platform-" + name + "-count", String(split[name] || 0));
+        bar("platform-" + name + "-bar", (split[name] || 0) / max * 100);
+      });
       var loggedIn = !!(state.youtube || state.tiktok || api96.deviceId);
       ["btn-logout"].forEach(function (id) { var b = $(id); if (b) b.hidden = !loggedIn; });
     }

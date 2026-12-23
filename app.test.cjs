@@ -185,7 +185,7 @@ test("dashboard KPI, toast vanish, logout clears session", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-trial-bar","dir-yt-tt-bar","btn-logout","toast-region"])
+  for (const id of ["kpi-today","kpi-scheduled","kpi-streak","kpi-device","plan-trial-bar","platform-youtube-bar","btn-logout","toast-region"])
     assert.ok(html.includes(`id="${id}"`), id);
   assert.doesNotMatch(html, /plan-box|msg-plan|Next scheduled post|Publishing to TikTok/);
   assert.match(src, /showToast/);
@@ -315,7 +315,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=54/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=55/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -412,6 +412,7 @@ test("dashboard: published only counts, queue sync, no device ids, stats 2x2", (
   assert.equal(st.postsToday, 1); assert.equal(st.postsTotal, 1);
   assert.equal(st.scheduled, 1); assert.equal(st.queue.length, 4);
   assert.equal(st.tiktokToYoutube, 1); assert.equal(st.youtubeToTiktok, 0);
+  assert.deepEqual(st.platforms, { youtube: 1, tiktok: 0, facebook: 0, instagram: 0 });
   assert.equal(app.postingRow({ status: "approved", approved_by: { handle: "beastmodeasia", device_id: "dev-secret-1" } }).approvedBy, "@beastmodeasia");
   assert.equal(app.postingRow({ status: "approved" }).status, "Approved — not published");
   assert.equal(app.postingRow({ status: "published" }).status, "Published");
@@ -604,10 +605,10 @@ test("privacy/terms/home honesty: retention, deletion, record-only scheduling, e
   assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
   assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
   assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app\.min\.js\?v=54/);
+  assert.match(html, /app\.min\.js\?v=55/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v49/);
-  assert.match(sw, /app\.min\.js\?v=54/);
+  assert.match(sw, /crosspost96-pwa-v50/);
+  assert.match(sw, /app\.min\.js\?v=55/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
@@ -787,4 +788,23 @@ test("pricing: 4 platforms 15 days free everywhere", () => {
   assert.match(html, /plan-trial-days/);
   assert.doesNotMatch(html, /One direction|Both directions|Free 1 month/);
   assert.match(terms, /free trial is 15 days for all four platforms/);
+});
+
+test("dashboard platform split: all 4 platform counts", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /Platform split/);
+  for (const name of ["youtube", "tiktok", "facebook", "instagram"]) {
+    assert.match(html, new RegExp('id="platform-' + name + '-count"'));
+    assert.match(html, new RegExp('id="platform-' + name + '-bar"'));
+  }
+  assert.doesNotMatch(html, /dir-yt-tt|dir-tt-yt|Published split/);
+  const st = app.dashboardStats([
+    { status: "published", direction: "youtube-to-tiktok" },
+    { status: "published", direction: "tiktok-to-youtube" },
+    { status: "published", platform: "facebook" },
+    { status: "published", destination: "Instagram" },
+    { status: "approved", platform: "facebook" },
+  ]);
+  assert.deepEqual(st.platforms, { youtube: 1, tiktok: 1, facebook: 1, instagram: 1 });
 });
