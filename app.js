@@ -953,7 +953,7 @@ if (typeof document !== "undefined") {
             if (res.j && res.j.plan) renderUsage(res.j);
             if (res.status === 402) {
               setMsg($("msg-post"), (res.j.plan && res.j.plan.upgrade_message) ||
-                "Your free 15 days for all 4 platforms have ended. Upgrade: $9/month (payment is not added yet, so no charge is made).", false);
+                "Your free 15 days for all 4 platforms have ended. Upgrade: $9/month (checkout code ready; payment method attaches later, so no charge is made today).", false);
               releasePost();
               return;
             }
@@ -1237,11 +1237,10 @@ if (typeof document !== "undefined") {
       setMsg($("msg-tiktok"), "Opening TikTok sign-in for @" + state.youtube + "...", true);
       window.location.href = "https://crosspost96-connector.sultanramzanrana.workers.dev/auth/tiktok/start?youtube_handle=" + encodeURIComponent(state.youtube);
     });
-    var checkoutBtn = $("btn-checkout");
-    if (checkoutBtn) checkoutBtn.addEventListener("click", function () {
+    function startCheckout(extraHandles) {
       fetchWithTimeout(GATE_API + "/billing/checkout", { method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, proofHeaders()),
-        body: JSON.stringify({ handle: state.tiktok }) }, 15000)
+        body: JSON.stringify({ handle: state.tiktok, extra_handles: extraHandles }) }, 15000)
         .then(function (r) { return r.json().catch(function () { return {}; })
           .then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (res) {
@@ -1251,7 +1250,11 @@ if (typeof document !== "undefined") {
         })
         .catch(function () { setMsg($("msg-billing"),
           "Payment server unreachable; no charge was made.", false); });
-    });
+    }
+    var checkoutBtn = $("btn-checkout");
+    if (checkoutBtn) checkoutBtn.addEventListener("click", function () { startCheckout(0); });
+    var checkoutExtraBtn = $("btn-checkout-extra");
+    if (checkoutExtraBtn) checkoutExtraBtn.addEventListener("click", function () { startCheckout(1); });
     $("btn-do-connect-facebook").addEventListener("click", function () {
       if (!state.tiktok) { setMsg($("msg-facebook") || $("msg-post"),
         "Connect YouTube and TikTok first, then Facebook + Instagram with the exact same handle.", false); return; }

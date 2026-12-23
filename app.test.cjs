@@ -315,7 +315,7 @@ test("browser-check: boxed sections, one-row header, gated controls, destination
 test("pagespeed: local subset, minified assets, composer hidden until ready", () => {
   const fs = require("node:fs"); const path = require("node:path");
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /app.min.js\?v=60/); assert.match(html, /theme\.min\.css\?v=47/);
+  assert.match(html, /app.min.js\?v=61/); assert.match(html, /theme\.min\.css\?v=47/);
   assert.match(html, /id="composer-controls" hidden/);
   const sub = fs.readFileSync(path.join(__dirname, "bootstrap-subset.css"), "utf8");
   assert.ok(sub.length < 6000, "subset small: " + sub.length);
@@ -587,10 +587,10 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   assert.match(privacy, /verified deletion requests within 30 days/);
   const terms = read("terms.html");
   assert.match(terms, /stores your video in your own Google Drive/);
-  assert.match(terms, /publishes it automatically at the scheduled time/);
+  assert.match(terms, /publishes it automatically at the scheduled minute/);
   assert.match(privacy, /drive\.file permission/);
-  assert.match(terms, /extra-handle add-on is not yet available/);
-  assert.match(terms, /payment is not added yet, so no charge is made today/);
+  assert.match(terms, /Extra handles are billed \+\$5\/month each/);
+  assert.match(terms, /payment method is not attached yet, so checkout is disabled and no charge is made today/);
   for (const platform of ["YouTube", "TikTok", "Facebook", "Instagram"]) {
     assert.match(terms, new RegExp(platform));
     assert.match(privacy, new RegExp(platform));
@@ -602,13 +602,13 @@ test("privacy/terms/home honesty: retention, deletion, Drive scheduling, extra h
   const html = read("index.html");
   assert.match(html, /id="btn-schedule"/); assert.match(html, /id="input-schedule-time"/);
   assert.match(html, /Publish at the same time to/);
-  assert.match(html, /Extra handle \+\$5 \(not yet available\)/);
-  assert.match(html, /<h3>Extra handle<\/h3><p>Not yet available\./);
-  assert.match(html, /Payment is not added yet, so no charge is made today\./);
-  assert.match(html, /app.min.js\?v=60/);
+  assert.match(html, /Extra handle \+\$5\/month each/);
+  assert.match(html, /<h3>Extra handle<\/h3><p>\+\$5\/month each\. Billing code ready\./);
+  assert.match(html, /payment method attaches later, so no charge is made today/); assert.match(html, /btn-checkout-extra/);
+  assert.match(html, /app.min.js\?v=61/);
   const sw = read("sw.js");
-  assert.match(sw, /crosspost96-pwa-v55/);
-  assert.match(sw, /app.min.js\?v=60/);
+  assert.match(sw, /crosspost96-pwa-v56/);
+  assert.match(sw, /app.min.js\?v=61/);
   assert.doesNotMatch(html + sw, /app\.min\.js\?v=44/);
   const src = read("app.js");
   assert.match(src, /Publishing to YouTube and TikTok at the same time/);
