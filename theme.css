@@ -672,3 +672,11 @@ html,body{overflow-x:clip}
   .site-footer .footer-nav{width:100%;justify-self:stretch;justify-content:space-between}
   .site-footer .footer-nav a{padding:6px 4px;font-size:.8rem}
 }
+
+/* Footer tagline like the header (Sultan 2026-12-23): name with
+   "Post Once. Share Everywhere." under it in the footer brand. */
+.footer-brand-text{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.footer-tagline{display:block;font-size:.58rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:#9aa3b2;white-space:nowrap;line-height:1.15}
+@media(max-width:640px){
+  .footer-tagline{font-size:.5rem;letter-spacing:.09em}
+}
