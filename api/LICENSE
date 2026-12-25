@@ -1,0 +1,30 @@
+MSR 4096 Public Package Licence
+Copyright (c) 2026 MSR 4096. All rights reserved.
+
+This package is the public client contract only. The protection
+core, its formula and all customer data are private, are not
+included, and are never licensed by this document.
+
+Tiers
+1. Personal: FREE. One named person may try and use this package
+   for their own personal use with one 96 login.
+2. Company: $499 per month. Required for any company, team or
+   commercial use beyond one personal user.
+3. Enterprise: from $4,999 per month. Required for enterprise,
+   regulated, high-volume or custom-deployment use; final price
+   is agreed in writing.
+
+Payment is not live yet. Until payment and written licence
+activation are available, company and enterprise use requires
+prior written permission from MSR 4096. Trying the Personal tier
+does not grant company or enterprise rights.
+
+You may read, run and test this package under your tier. You may
+not redistribute it as your own product, remove this licence,
+reverse-engineer any private core (none is included), or use it
+to process another person's data without that person's consent
+and the correct tier.
+
+No warranty. Honest status: productionReady is false. Do not use
+this package to protect real customer data until MSR 4096 states
+production readiness in writing.
